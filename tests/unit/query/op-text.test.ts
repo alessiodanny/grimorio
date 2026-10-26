@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import '#lib/query/operators/all';
 import { findOperator } from '#lib/query/operators';
-import { nameMatchLang } from '#lib/query/operators/text';
+import { nameMatchLang, requiredLiteral } from '#lib/query/operators/text';
 import { normalize } from '#lib/query/normalize';
 import type { Op, Value } from '#lib/query/ast';
 import type { CardFace, IndexedCard, Localized, Predicate } from '#lib/query/types';
@@ -299,5 +299,30 @@ describe('name: flavor names (Scryfall)', () => {
 		expect(compile('__exact', word('Zinogre, Lord of Lightning'))(sarulf)).toBe(true);
 		expect(compile('__exact', word('Zinogre'))(sarulf)).toBe(false);
 		expect(nameMatchLang(sarulf, 'zinogre')).toBe('en');
+	});
+});
+
+describe('requiredLiteral (prefiltro delle regex)', () => {
+	it('il testo letterale più lungo fuori da gruppi e classi, in minuscolo', () => {
+		expect(requiredLiteral('^when .* dies')).toBe('when ');
+		expect(requiredLiteral('\\bdestroy target (creature|artifact)\\b')).toBe('destroy target ');
+		expect(requiredLiteral('Deals \\d+ damage')).toBe(' damage');
+		expect(requiredLiteral('\\{t\\}: add')).toBe('{t}: add');
+	});
+	it('un carattere seguito da ?, * o {n,m} è facoltativo', () => {
+		expect(requiredLiteral('cards?')).toBe('card');
+		expect(requiredLiteral('abcd*x')).toBe('abc');
+		expect(requiredLiteral('abcde{0,2}')).toBe('abcd');
+	});
+	it('nessun prefiltro con | fuori dai gruppi o senza almeno 3 caratteri', () => {
+		expect(requiredLiteral('flying|reach')).toBeNull();
+		expect(requiredLiteral('[a-z]+ ab')).toBe(' ab');
+		expect(requiredLiteral('[a-z]+ a')).toBeNull();
+		expect(requiredLiteral('\\d+')).toBeNull();
+	});
+	it('il prefiltro non cambia i risultati', () => {
+		const p = compile('o', regex('DEALS \\d'));
+		expect(p(bolt)).toBe(true);
+		expect(p(goblin)).toBe(false);
 	});
 });

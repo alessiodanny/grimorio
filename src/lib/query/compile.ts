@@ -33,6 +33,11 @@ export interface CompiledQuery {
 	 * una sua stampa soddisfa l'intero predicato (come Scryfall), non termine per termine.
 	 */
 	printingLevel: boolean;
+	/**
+	 * Con `printingLevel`, nessun termine di stampa è negato: allora `predicate(card)` (basta una
+	 * stampa per termine) è una condizione necessaria e la ricerca lo usa come filtro rapido.
+	 */
+	cardPrefilter: boolean;
 	isEmpty: boolean; // ast null
 }
 
@@ -62,6 +67,7 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 	const options: Options = { order: 'name', dir: 'asc', unique: 'cards', includeExtras: false };
 	const nameTerms: string[] = [];
 	let printingLevel = false;
+	let printingNegated = false;
 	const suggestable = [...knownKeys(), ...MODIFIER_KEYS].filter((k) => !k.startsWith('__'));
 
 	const warn = (node: Node, message: string): null => {
@@ -94,7 +100,14 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 		return null;
 	}
 
-	function leaf(node: Node, key: string, op: Op, value: Value, internal = false): Predicate | null {
+	function leaf(
+		node: Node,
+		key: string,
+		op: Op,
+		value: Value,
+		negated: boolean,
+		internal = false
+	): Predicate | null {
 		if (value.raw === '') return warn(node, 'Valore vuoto');
 		// Le chiavi interne (`__name`, `__exact`) non sono digitabili dall'utente.
 		const def = key.startsWith('__') && !internal ? undefined : findOperator(key);
@@ -109,7 +122,10 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 		}
 		const out = def.compile(op, value);
 		if (typeof out !== 'function') return warn(node, out.warning);
-		if (def.printing) printingLevel = true;
+		if (def.printing) {
+			printingLevel = true;
+			if (negated || op === '!=') printingNegated = true;
+		}
 		if (def.revealsExtras?.(value.raw)) options.includeExtras = true;
 		return out;
 	}
@@ -130,16 +146,16 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 				return child && ((card, p) => !child(card, p));
 			}
 			case 'exact':
-				return leaf(node, '__exact', ':', { type: 'string', raw: node.value }, true);
+				return leaf(node, '__exact', ':', { type: 'string', raw: node.value }, negated, true);
 			case 'term': {
 				if (node.key === null) {
-					const out = leaf(node, '__name', node.op, node.value, true);
+					const out = leaf(node, '__name', node.op, node.value, negated, true);
 					if (out && !negated) nameTerms.push(normalize(node.value.raw));
 					return out;
 				}
 				const key = node.key.toLowerCase();
 				if (MODIFIER_KEYS.includes(key)) return modifier(node, key);
-				return leaf(node, key, node.op, node.value);
+				return leaf(node, key, node.op, node.value, negated);
 			}
 		}
 	}
@@ -150,7 +166,14 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 		(options.includeExtras || !card.isExtra) && filter(card, p);
 
 	return {
-		query: { predicate, ...options, nameTerms, printingLevel, isEmpty: ast === null },
+		query: {
+			predicate,
+			...options,
+			nameTerms,
+			printingLevel,
+			cardPrefilter: printingLevel && !printingNegated,
+			isEmpty: ast === null
+		},
 		warnings
 	};
 }

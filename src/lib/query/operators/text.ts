@@ -95,6 +95,66 @@ registerOperator({
 		})
 });
 
+const MIN_LITERAL = 3;
+
+/**
+ * Il testo letterale più lungo (in minuscolo) che ogni corrispondenza della regex deve contenere,
+ * o null. Prudente: guarda solo fuori da gruppi e classi, rinuncia con `|` di primo livello e
+ * scarta un carattere seguito da `?`, `*` o `{`. Serve a scartare con `includes` i testi che non
+ * possono corrispondere, perché RE2JS è lento.
+ */
+export function requiredLiteral(pattern: string): string | null {
+	let depth = 0;
+	let inClass = false;
+	let run = '';
+	let best = '';
+	const flush = () => {
+		if (run.length > best.length) best = run;
+		run = '';
+	};
+	for (let i = 0; i < pattern.length; i++) {
+		const ch = pattern[i];
+		if (inClass) {
+			if (ch === '\\') i++;
+			else if (ch === ']') inClass = false;
+			continue;
+		}
+		if (ch === '\\') {
+			const next = pattern[++i];
+			if (depth > 0) continue;
+			if (next !== undefined && !/[0-9A-Za-z]/.test(next)) run += next;
+			else flush(); // \b, \d, \w…: non è un carattere letterale
+			continue;
+		}
+		if (ch === '[') {
+			if (depth === 0) flush();
+			inClass = true;
+		} else if (ch === '(') {
+			if (depth === 0) flush();
+			depth++;
+		} else if (ch === ')') {
+			depth--;
+		} else if (depth > 0) {
+			continue;
+		} else if (ch === '|') {
+			return null;
+		} else if (ch === '?' || ch === '*' || ch === '{') {
+			run = run.slice(0, -1);
+			flush();
+			if (ch === '{') {
+				const close = pattern.indexOf('}', i);
+				i = close === -1 ? pattern.length : close;
+			}
+		} else if ('+.^$}'.includes(ch)) {
+			flush();
+		} else {
+			run += ch;
+		}
+	}
+	flush();
+	return best.length >= MIN_LITERAL ? best.toLowerCase() : null;
+}
+
 function compileRegex(raw: string): Predicate | { warning: string } {
 	if (raw.length > MAX_REGEX_LENGTH) {
 		return { warning: `Regex troppo lunga (massimo ${MAX_REGEX_LENGTH} caratteri)` };
@@ -105,7 +165,10 @@ function compileRegex(raw: string): Predicate | { warning: string } {
 	} catch {
 		return { warning: 'Regex non valida' };
 	}
-	const test = (text: string) => re.matcher(text).find();
+	const literal = requiredLiteral(raw);
+	const test = literal
+		? (text: string) => text.includes(literal) && re.test(text)
+		: (text: string) => re.test(text);
 	return (card) => {
 		for (const face of card.faces) if (test(face.textNorm)) return true;
 		for (const l of card.localized) if (test(l.textNorm)) return true;
@@ -158,11 +221,16 @@ function compileOracleText(value: string): Predicate {
 		const comma = nameNorm.indexOf(',');
 		return comma > 0 && text.includes(expand(nameNorm.slice(0, comma)));
 	};
+	// prefiltro: il pezzo letterale più lungo deve comparire comunque
+	const literal = parts.reduce((a, b) => (b.length > a.length ? b : a));
+	const candidate = (text: string) => text.includes(literal);
 	return (card) => {
 		for (const face of card.faces) {
+			if (!candidate(face.textNorm)) continue;
 			if (matchesName(face.textNorm, face.nameNorm) || selfRef.test(face.textNorm)) return true;
 		}
-		for (const l of card.localized) if (matchesName(l.textNorm, l.nameNorm)) return true;
+		for (const l of card.localized)
+			if (candidate(l.textNorm) && matchesName(l.textNorm, l.nameNorm)) return true;
 		return false;
 	};
 }

@@ -59,7 +59,8 @@ let cachedFor: SearchIndex | null = null;
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const compareName = (a: IndexedCard, b: IndexedCard) =>
 	compareText(a.nameNorm, b.nameNorm) || compareText(a.name, b.name);
-const compareCn = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+const cnCollator = new Intl.Collator('en', { numeric: true });
+const compareCn = (a: string, b: string) => cnCollator.compare(a, b);
 
 /** Come Scryfall, le stampe nascoste (memorabilia, playtest) contano solo con include:extras. */
 const isVisible = (query: CompiledQuery, p: IndexedPrinting) => query.includeExtras || !p.hidden;
@@ -120,29 +121,42 @@ const SORT_KEYS: Record<OrderKey, (row: Row) => Key> = {
 	usd: ({ p }) => p.usd
 };
 
-function sortRows(rows: Row[], query: CompiledQuery): void {
+// Posizione di ogni carta nell'ordine per nome, calcolata una volta per indice: i confronti
+// dell'ordinamento diventano sottrazioni invece di confronti tra stringhe.
+const nameRanks = new WeakMap<SearchIndex, Map<IndexedCard, number>>();
+function nameRankOf(index: SearchIndex): Map<IndexedCard, number> {
+	let ranks = nameRanks.get(index);
+	if (!ranks) {
+		ranks = new Map([...index.cards].sort(compareName).map((card, i) => [card, i]));
+		nameRanks.set(index, ranks);
+	}
+	return ranks;
+}
+
+function sortRows(rows: Row[], query: CompiledQuery, index: SearchIndex): void {
 	const { order, dir } = query;
 	const sign = dir === 'desc' ? -1 : 1;
-	const key = SORT_KEYS[order];
-	const byName = (a: Row, b: Row) => compareName(a.card, b.card);
+	const ranks = nameRankOf(index);
+	// chiavi calcolate una volta per riga, non a ogni confronto
+	const keyOf = SORT_KEYS[order];
+	const keyed = rows.map((row) => ({ row, rank: ranks.get(row.card) ?? 0, key: keyOf(row) }));
+	type Keyed = (typeof keyed)[number];
 
-	if (order === 'name') {
-		rows.sort((a, b) => sign * byName(a, b) || byName(a, b));
-		return;
-	}
-	const compare = (a: Row, b: Row): number => {
-		const ka = key(a);
-		const kb = key(b);
+	const compare = (a: Keyed, b: Keyed): number => {
+		if (order === 'name') return sign * (a.rank - b.rank);
+		const ka = a.key;
+		const kb = b.key;
 		if (ka === null || kb === null) {
 			if (ka !== kb) return ka === null ? 1 : -1; // i null in fondo, qualunque sia `dir`
-			return 0;
+			return a.rank - b.rank;
 		}
 		let result =
 			typeof ka === 'number' && typeof kb === 'number' ? ka - kb : compareText(`${ka}`, `${kb}`);
-		if (result === 0 && order === 'set') result = compareCn(a.p.cn, b.p.cn);
-		return sign * result;
+		if (result === 0 && order === 'set') result = compareCn(a.row.p.cn, b.row.p.cn);
+		return sign * result || a.rank - b.rank;
 	};
-	rows.sort((a, b) => compare(a, b) || byName(a, b));
+	keyed.sort(compare);
+	for (let i = 0; i < keyed.length; i++) rows[i] = keyed[i].row;
 }
 
 /** I suggerimenti hanno senso solo per query fatte di soli termini nome in AND, senza negazioni. */
@@ -174,14 +188,18 @@ function run(index: SearchIndex, q: string, page: number): SearchResponse {
 	const rows: Row[] = [];
 	for (const card of index.cards) {
 		if (query.unique === 'prints') {
+			const cardLevel = !query.printingLevel;
+			if ((cardLevel || query.cardPrefilter) && !query.predicate(card)) continue;
 			for (const p of card.printings)
-				if (isVisible(query, p) && query.predicate(card, p)) rows.push({ card, p });
-		} else if (query.printingLevel || query.predicate(card)) {
+				if (isVisible(query, p) && (cardLevel || query.predicate(card, p))) rows.push({ card, p });
+		} else if (
+			query.printingLevel ? !query.cardPrefilter || query.predicate(card) : query.predicate(card)
+		) {
 			const p = displayedPrinting(card, query);
 			if (p) rows.push({ card, p });
 		}
 	}
-	sortRows(rows, query);
+	sortRows(rows, query, index);
 
 	const offset = (page - 1) * PAGE_SIZE;
 	const results = rows.slice(offset, offset + PAGE_SIZE).map(toResultItem);

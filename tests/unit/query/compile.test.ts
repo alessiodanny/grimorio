@@ -234,3 +234,14 @@ describe('compileQuery: printingLevel', () => {
 		expect(compile('r:nope t:elf').query.printingLevel).toBe(false);
 	});
 });
+
+describe('compileQuery: cardPrefilter', () => {
+	it('vale se nessun termine a livello di stampa è negato o con !=', () => {
+		expect(compile('s:lea t:elf').query.cardPrefilter).toBe(true);
+		expect(compile('(s:lea or r:rare) -t:elf').query.cardPrefilter).toBe(true);
+		expect(compile('t:elf -r:common').query.cardPrefilter).toBe(false);
+		expect(compile('-(s:lea t:elf)').query.cardPrefilter).toBe(false);
+		expect(compile('s!=lea').query.cardPrefilter).toBe(false);
+		expect(compile('t:elf').query.cardPrefilter).toBe(false);
+	});
+});
