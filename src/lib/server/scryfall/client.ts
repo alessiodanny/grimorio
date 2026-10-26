@@ -1,7 +1,8 @@
 import { createWriteStream } from 'node:fs';
-import { Readable } from 'node:stream';
+import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
+import { createGunzip } from 'node:zlib';
 
 export interface BulkMeta {
 	type: 'oracle_cards' | 'all_cards' | 'rulings';
@@ -40,6 +41,31 @@ const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 
 /** Only transient failures are retried: rate limiting and server errors. */
 const isRetryable = (status: number) => status === 429 || status >= 500;
+
+/** JSON Lines (one object per line) → a top-level JSON array, streaming: the import reads arrays. */
+function jsonLinesToArray(): Transform {
+	let rest = '';
+	let first = true;
+	const decoder = new TextDecoder();
+	const emit = (stream: Transform, line: string) => {
+		if (line.trim() === '') return;
+		stream.push(first ? `[${line}` : `,\n${line}`);
+		first = false;
+	};
+	return new Transform({
+		transform(chunk: Buffer, _enc, done) {
+			const lines = (rest + decoder.decode(chunk, { stream: true })).split('\n');
+			rest = lines.pop() ?? '';
+			for (const line of lines) emit(this, line);
+			done();
+		},
+		flush(done) {
+			emit(this, rest + decoder.decode());
+			this.push(first ? '[]' : ']');
+			done();
+		}
+	});
+}
 
 export function createScryfallSource(opts: ScryfallSourceOptions): ScryfallClient {
 	const fetchImpl = opts.fetchImpl ?? fetch;
@@ -88,7 +114,8 @@ export function createScryfallSource(opts: ScryfallSourceOptions): ScryfallClien
 				.filter((d) => BULK_TYPES.has(d.type))
 				.map((d) => ({
 					type: d.type as BulkMeta['type'],
-					download_uri: d.download_uri,
+					// Since 2026 bulk-data only lists gzipped JSON Lines files (`jsonl_download_uri`).
+					download_uri: d.download_uri ?? d.jsonl_download_uri,
 					updated_at: d.updated_at
 				}));
 		},
@@ -100,7 +127,13 @@ export function createScryfallSource(opts: ScryfallSourceOptions): ScryfallClien
 				throw new Error(`download expects an http(s) URI, got "${uri}"`);
 			const res = await request(uri);
 			if (!res.body) throw new Error(`Empty response body for ${uri}`);
-			await pipeline(Readable.fromWeb(res.body as NodeReadableStream), createWriteStream(destPath));
+			const body = Readable.fromWeb(res.body as NodeReadableStream);
+			const path = new URL(uri).pathname;
+			if (path.endsWith('.jsonl.gz')) {
+				await pipeline(body, createGunzip(), jsonLinesToArray(), createWriteStream(destPath));
+			} else {
+				await pipeline(body, createWriteStream(destPath));
+			}
 		}
 	};
 }

@@ -1,4 +1,5 @@
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -64,6 +65,24 @@ describe('createScryfallSource', () => {
 		]);
 	});
 
+	it('getBulkMeta falls back to jsonl_download_uri (bulk-data without download_uri)', async () => {
+		const { fetchImpl } = fakeFetch(() =>
+			json({
+				data: [
+					{ type: 'oracle_cards', jsonl_download_uri: 'https://x/o.jsonl.gz', updated_at: 'T1' },
+					{ type: 'all_cards', jsonl_download_uri: 'https://x/a.jsonl.gz', updated_at: 'T3' },
+					{ type: 'rulings', jsonl_download_uri: 'https://x/r.jsonl.gz', updated_at: 'T4' }
+				]
+			})
+		);
+		const src = createScryfallSource({ ...opts, fetchImpl, minIntervalMs: 0 });
+		expect((await src.getBulkMeta()).map((m) => m.download_uri)).toEqual([
+			'https://x/o.jsonl.gz',
+			'https://x/a.jsonl.gz',
+			'https://x/r.jsonl.gz'
+		]);
+	});
+
 	it('getSets returns the data array', async () => {
 		const { fetchImpl } = fakeFetch(() => json({ data: [{ code: 'lea' }, { code: 'leb' }] }));
 		const src = createScryfallSource({ ...opts, fetchImpl, minIntervalMs: 0 });
@@ -115,6 +134,27 @@ describe('createScryfallSource', () => {
 		await src.download('https://data.scryfall.io/o.json', dest);
 		expect(await readFile(dest, 'utf8')).toBe('[{"a":1}]');
 		expect(calls[0].headers.get('user-agent')).toBe('Grimorio/1.2.3 (+dev@example.test)');
+	});
+
+	it('download turns a gzipped JSONL file into a JSON array file', async () => {
+		const dir = await mkdtemp(join(tmpdir(), 'grimorio-dl-'));
+		tmpDirs.push(dir);
+		const dest = join(dir, 'out.json');
+		const body = gzipSync('{"a":1}\n{"b":"x\\ny"}\n\n{"c":[]}\n');
+		const { fetchImpl } = fakeFetch(() => new Response(body));
+		const src = createScryfallSource({ ...opts, fetchImpl, minIntervalMs: 0 });
+		await src.download('https://data.scryfall.io/o-1.jsonl.gz', dest);
+		expect(JSON.parse(await readFile(dest, 'utf8'))).toEqual([{ a: 1 }, { b: 'x\ny' }, { c: [] }]);
+	});
+
+	it('download writes an empty array for an empty JSONL file', async () => {
+		const dir = await mkdtemp(join(tmpdir(), 'grimorio-dl-'));
+		tmpDirs.push(dir);
+		const dest = join(dir, 'out.json');
+		const { fetchImpl } = fakeFetch(() => new Response(gzipSync('')));
+		const src = createScryfallSource({ ...opts, fetchImpl, minIntervalMs: 0 });
+		await src.download('https://data.scryfall.io/o.jsonl.gz', dest);
+		expect(JSON.parse(await readFile(dest, 'utf8'))).toEqual([]);
 	});
 
 	it('download rejects a non-http(s) uri without fetching', async () => {
