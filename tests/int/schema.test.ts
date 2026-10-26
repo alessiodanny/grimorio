@@ -82,7 +82,7 @@ describe('database schema', () => {
 			const snapshot = {
 				printingId: '22222222-2222-4222-8222-222222222222',
 				date: '2026-10-26',
-				eur: '1.23'
+				eur: 1.23
 			};
 			// 23514 = check_violation: "no partition of relation found for row"
 			await expect(db.insert(priceSnapshots).values(snapshot)).rejects.toMatchObject({
@@ -99,7 +99,7 @@ describe('database schema', () => {
 				{
 					printingId: snapshot.printingId,
 					date: '2026-10-26',
-					eur: '1.23',
+					eur: 1.23,
 					eurFoil: null,
 					usd: null,
 					usdFoil: null,

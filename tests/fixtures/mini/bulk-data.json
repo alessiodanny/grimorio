@@ -1,0 +1,5 @@
+[
+{"object":"bulk_data","type":"oracle_cards","name":"oracle_cards","content_type":"application/json","content_encoding":"utf-8","download_uri":"oracle_cards.json","updated_at":"2026-10-01T09:00:00.000+00:00"},
+{"object":"bulk_data","type":"all_cards","name":"all_cards","content_type":"application/json","content_encoding":"utf-8","download_uri":"all_cards.json","updated_at":"2026-10-01T09:00:00.000+00:00"},
+{"object":"bulk_data","type":"rulings","name":"rulings","content_type":"application/json","content_encoding":"utf-8","download_uri":"rulings.json","updated_at":"2026-10-01T09:00:00.000+00:00"}
+]
