@@ -1,0 +1,203 @@
+import type { Node, ParseError } from '../../query/ast.ts';
+import {
+	compileQuery,
+	type CompiledQuery,
+	type OrderKey,
+	type Warning
+} from '../../query/compile.ts';
+import { isCJK, normalize } from '../../query/normalize.ts';
+import { nameMatchLang } from '../../query/operators/text.ts';
+import { parse } from '../../query/parser.ts';
+import type { ImageRef, IndexedCard, IndexedPrinting } from '../../query/types.ts';
+import type { SearchIndex } from '../index/build.ts';
+import { LruCache } from './cache.ts';
+
+export const PAGE_SIZE = 60;
+export const CACHE_SIZE = 1000;
+const MAX_SUGGESTIONS = 5;
+const MIN_SUGGESTION_SIMILARITY = 0.3;
+
+export interface ResultItem {
+	oracleId: string;
+	printingId: string;
+	name: string;
+	displayName: string;
+	lang: string;
+	manaCost: string;
+	typeLine: string;
+	power: string | null;
+	toughness: string | null;
+	set: string;
+	cn: string;
+	image: ImageRef | null;
+	eur: number | null;
+	usd: number | null;
+}
+
+export type SearchResponse =
+	| {
+			ok: true;
+			total: number;
+			page: number;
+			hasMore: boolean;
+			tookMs: number;
+			warnings: Warning[];
+			results: ResultItem[];
+			suggestions: string[];
+	  }
+	| { ok: false; error: ParseError };
+
+interface Row {
+	card: IndexedCard;
+	p: IndexedPrinting;
+}
+
+// La cache vale per un solo indice: quando cambia l'identità di `SearchIndex` si svuota.
+const cache = new LruCache<SearchResponse>(CACHE_SIZE);
+let cachedFor: SearchIndex | null = null;
+
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const compareName = (a: IndexedCard, b: IndexedCard) =>
+	compareText(a.nameNorm, b.nameNorm) || compareText(a.name, b.name);
+const compareCn = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
+
+/** Stampa da mostrare: quella nella lingua in cui un termine nome corrisponde, altrimenti la preferita. */
+function displayedPrinting(card: IndexedCard, nameTerms: string[]): IndexedPrinting | undefined {
+	for (const term of nameTerms) {
+		const lang = nameMatchLang(card, term);
+		if (lang === null || lang === 'en') continue;
+		const match = card.printings.find((p) => p.lang === lang);
+		if (match) return match;
+	}
+	return card.printings[card.preferred];
+}
+
+function toResultItem({ card, p }: Row): ResultItem {
+	const localized = p.lang === 'en' ? undefined : card.localized.find((l) => l.lang === p.lang);
+	return {
+		oracleId: card.oracleId,
+		printingId: p.id,
+		name: card.name,
+		displayName: localized?.name ?? card.name,
+		lang: p.lang,
+		manaCost: card.manaCost,
+		typeLine: card.faces.map((f) => f.typeLine).join(' // '),
+		power: card.powerRaw,
+		toughness: card.toughnessRaw,
+		set: p.set,
+		cn: p.cn,
+		image: p.image,
+		eur: p.eur,
+		usd: p.usd
+	};
+}
+
+type Key = number | string | null;
+
+/** Chiave di ordinamento di una riga; `null` = valore mancante (sempre in fondo). */
+const SORT_KEYS: Record<OrderKey, (row: Row) => Key> = {
+	name: () => null, // il confronto per nome è già lo spareggio
+	mv: ({ card }) => card.cmc,
+	released: ({ p }) => p.released,
+	edhrec: ({ card }) => card.edhrecRank,
+	rarity: ({ p }) => p.rarityRank,
+	color: ({ card }) => card.colorMask,
+	power: ({ card }) => card.power,
+	toughness: ({ card }) => card.toughness,
+	set: ({ p }) => p.released,
+	eur: ({ p }) => p.eur,
+	usd: ({ p }) => p.usd
+};
+
+function sortRows(rows: Row[], query: CompiledQuery): void {
+	const { order, dir } = query;
+	const sign = dir === 'desc' ? -1 : 1;
+	const key = SORT_KEYS[order];
+	const byName = (a: Row, b: Row) => compareName(a.card, b.card);
+
+	if (order === 'name') {
+		rows.sort((a, b) => sign * byName(a, b) || byName(a, b));
+		return;
+	}
+	const compare = (a: Row, b: Row): number => {
+		const ka = key(a);
+		const kb = key(b);
+		if (ka === null || kb === null) {
+			if (ka !== kb) return ka === null ? 1 : -1; // i null in fondo, qualunque sia `dir`
+			return 0;
+		}
+		let result =
+			typeof ka === 'number' && typeof kb === 'number' ? ka - kb : compareText(`${ka}`, `${kb}`);
+		if (result === 0 && order === 'set') result = compareCn(a.p.cn, b.p.cn);
+		return sign * result;
+	};
+	rows.sort((a, b) => compare(a, b) || byName(a, b));
+}
+
+/** I suggerimenti hanno senso solo per query fatte di soli termini nome in AND, senza negazioni. */
+function isNameOnly(node: Node | null): boolean {
+	if (node === null) return false;
+	if (node.kind === 'term') return node.key === null;
+	if (node.kind === 'and') return node.children.every(isNameOnly);
+	return false;
+}
+
+function run(index: SearchIndex, q: string, page: number): SearchResponse {
+	const started = performance.now();
+	const parsed = parse(q);
+	if (!parsed.ok) return { ok: false, error: parsed.error };
+
+	const { query, warnings } = compileQuery(parsed.ast);
+	const finish = (total: number, results: ResultItem[], suggestions: string[]): SearchResponse => ({
+		ok: true,
+		total,
+		page,
+		hasMore: page * PAGE_SIZE < total,
+		tookMs: Math.round((performance.now() - started) * 100) / 100,
+		warnings,
+		results,
+		suggestions
+	});
+	if (query.isEmpty) return finish(0, [], []);
+
+	const rows: Row[] = [];
+	for (const card of index.cards) {
+		if (query.unique === 'prints') {
+			for (const p of card.printings) if (query.predicate(card, p)) rows.push({ card, p });
+		} else if (query.predicate(card)) {
+			const p = displayedPrinting(card, query.nameTerms);
+			if (p) rows.push({ card, p });
+		}
+	}
+	sortRows(rows, query);
+
+	const offset = (page - 1) * PAGE_SIZE;
+	const results = rows.slice(offset, offset + PAGE_SIZE).map(toResultItem);
+
+	let suggestions: string[] = [];
+	if (rows.length === 0 && isNameOnly(parsed.ast)) {
+		const text = query.nameTerms.join(' ');
+		if (!isCJK(text)) {
+			suggestions = index.trigrams.similar(
+				normalize(text),
+				MAX_SUGGESTIONS,
+				MIN_SUGGESTION_SIMILARITY
+			);
+		}
+	}
+	return finish(rows.length, results, suggestions);
+}
+
+/** Esegue una ricerca: parse → compile → filtro → ordinamento → pagina (60), con cache LRU. */
+export function search(index: SearchIndex, q: string, opts: { page: number }): SearchResponse {
+	if (cachedFor !== index) {
+		cache.clear();
+		cachedFor = index;
+	}
+	const key = `${q.trim()}\u0000${opts.page}`;
+	const hit = cache.get(key);
+	if (hit) return hit;
+	const response = run(index, q, opts.page);
+	cache.set(key, response);
+	return response;
+}
