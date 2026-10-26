@@ -7,6 +7,7 @@ import postgres from 'postgres';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureMonthPartitions } from '../../src/lib/server/import/partitions.ts';
 import { runImport } from '../../src/lib/server/import/run-import.ts';
+import { createStaging, swapStaging } from '../../src/lib/server/import/staging.ts';
 import {
 	importRuns,
 	oracleCards,
@@ -322,6 +323,56 @@ describe('runImport', () => {
 			expect(await count(ctx, 'rulings')).toBe(175);
 			expect(await count(ctx, 'sets')).toBe(87);
 			expect(await stagingTables(ctx)).toHaveLength(0);
+		});
+	});
+
+	it('refuses to run while another import holds the lock, leaving the first run intact', async () => {
+		await withTestDb(async (ctx) => {
+			const good = createFakeSource();
+			let release!: () => void;
+			const gate = new Promise<void>((resolve) => (release = resolve));
+			let started!: () => void;
+			const downloading = new Promise<void>((resolve) => (started = resolve));
+			const slow: ScryfallSource = {
+				...good,
+				download: async (uri, dest) => {
+					started();
+					await gate;
+					await good.download(uri, dest);
+				}
+			};
+
+			const first = runImport(baseDeps(ctx, slow));
+			await downloading;
+
+			const second = await runImport(baseDeps(ctx, createFakeSource()));
+			expect(second).toEqual({ status: 'failed', error: 'Import già in corso' });
+			expect(await count(ctx, 'oracle_cards')).toBe(0);
+
+			release();
+			expect((await first).status).toBe('succeeded');
+			expect(await count(ctx, 'oracle_cards')).toBe(50);
+			expect(await count(ctx, 'printings')).toBe(393);
+			const runs = await ctx.db.select().from(importRuns).orderBy(importRuns.id);
+			expect(runs.map((r) => r.status)).toEqual(['succeeded', 'failed']);
+			expect(runs[1].error).toBe('Import già in corso');
+
+			// The lock is released at the end: a later run goes through (here: nothing new -> skipped).
+			expect((await runImport(baseDeps(ctx, good))).status).toBe('skipped');
+		});
+	});
+
+	it('swap re-checks sanity inside its transaction and rolls back on emptied staging', async () => {
+		await withTestDb(async (ctx) => {
+			await runImport(baseDeps(ctx, createFakeSource()));
+			await createStaging(ctx.sql); // empty staging, as if another run had recreated it
+
+			await expect(swapStaging(ctx.sql)).rejects.toThrow('sanità');
+
+			expect(await count(ctx, 'oracle_cards')).toBe(50);
+			expect(await count(ctx, 'printings')).toBe(393);
+			expect(await count(ctx, 'rulings')).toBe(175);
+			expect(await count(ctx, 'sets')).toBe(87);
 		});
 	});
 

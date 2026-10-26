@@ -7,14 +7,12 @@ import type { Db } from '../db/client.ts';
 import type { BulkMeta, ScryfallSource } from '../scryfall/client.ts';
 import { ensureMonthPartitions } from './partitions.ts';
 import {
-	assertSanity,
 	createStaging,
 	dropStaging,
 	loadOracleCards,
 	loadPrintings,
 	loadRulings,
 	loadSets,
-	stagingCounts,
 	swapStaging
 } from './staging.ts';
 
@@ -43,6 +41,9 @@ export interface ImportDeps {
 const BULK_TYPES = ['oracle_cards', 'all_cards', 'rulings'] as const;
 const DOWNLOAD_ATTEMPTS = 3;
 const HEALTHCHECK_TIMEOUT_MS = 10_000;
+/** Session-level advisory lock key: one import at a time (staging tables have fixed names). */
+const IMPORT_LOCK_KEY = 7_364_201;
+export const ALREADY_RUNNING = 'Import già in corso';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -98,6 +99,28 @@ async function ping(url: string, fetchImpl: typeof fetch): Promise<void> {
 
 /** The daily import: bulk files -> staging -> sanity check -> atomic swap (spec §4.2-4.3). */
 export async function runImport(deps: ImportDeps): Promise<ImportResult> {
+	const { db, sql } = deps;
+	// The advisory lock is per session, so it lives on a connection reserved for the whole run.
+	const reserved = await sql.reserve();
+	try {
+		const [{ locked }] = await reserved<{ locked: boolean }[]>`
+			SELECT pg_try_advisory_lock(${IMPORT_LOCK_KEY}) AS locked`;
+		if (!locked) {
+			const error = ALREADY_RUNNING;
+			await db.insert(importRuns).values({ status: 'failed', finishedAt: new Date(), error });
+			return { status: 'failed', error };
+		}
+		try {
+			return await runLocked(deps);
+		} finally {
+			await reserved`SELECT pg_advisory_unlock(${IMPORT_LOCK_KEY})`;
+		}
+	} finally {
+		reserved.release();
+	}
+}
+
+async function runLocked(deps: ImportDeps): Promise<ImportResult> {
 	const { db, sql, source, today } = deps;
 	const [run] = await db.insert(importRuns).values({ status: 'running' }).returning();
 	let dir: string | undefined;
@@ -127,10 +150,8 @@ export async function runImport(deps: ImportDeps): Promise<ImportResult> {
 			await loadRulings(sql, paths.rulings);
 			await loadSets(sql, await source.getSets());
 
-			const counts = await stagingCounts(sql);
-			await assertSanity(sql, counts);
 			await ensureMonthPartitions(sql, today);
-			await swapStaging(sql);
+			const counts = await swapStaging(sql); // sanity check runs inside its transaction
 
 			result = { status: 'succeeded', counts };
 			await db

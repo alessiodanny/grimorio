@@ -15,6 +15,8 @@ export const MAX_DROP = 0.05;
 type Json = Record<string, any>;
 
 type Sql = postgres.Sql;
+/** Anything that can run a query: the pool or a transaction. */
+type Queryer = Pick<Sql, 'unsafe'>;
 
 /** Live table -> its staging table, in swap (insert) order: parents before children. */
 const STAGED = [
@@ -147,11 +149,11 @@ function push(batches: Map<string, Record<string, unknown>[]>, name: string, row
 	batches.set(name, list);
 }
 
-const countOf = async (sql: Sql, table: string): Promise<number> =>
+const countOf = async (sql: Queryer, table: string): Promise<number> =>
 	(await sql.unsafe<{ n: number }[]>(`SELECT count(*)::int AS n FROM ${table}`))[0].n;
 
 /** Row counts of the staging tables, keyed by live table name. */
-export async function stagingCounts(sql: Sql): Promise<Record<string, number>> {
+export async function stagingCounts(sql: Queryer): Promise<Record<string, number>> {
 	const counts: Record<string, number> = {};
 	for (const [name] of STAGED) counts[name] = await countOf(sql, stagingName(name));
 	return counts;
@@ -161,7 +163,7 @@ export async function stagingCounts(sql: Sql): Promise<Record<string, number>> {
  * Fails when oracle_cards or printings would shrink by more than MAX_DROP versus the live
  * tables. An empty live table (first import) is never compared.
  */
-export async function assertSanity(sql: Sql, staged: Record<string, number>): Promise<void> {
+export async function assertSanity(sql: Queryer, staged: Record<string, number>): Promise<void> {
 	for (const name of ['oracle_cards', 'printings']) {
 		const live = await countOf(sql, name);
 		if (live === 0) continue;
@@ -182,12 +184,18 @@ const columnList = (table: Table, skip: string[] = []) =>
 		.join(', ');
 
 /**
- * Replaces the live data with the staged one in a single transaction (DELETE + INSERT...SELECT,
+ * Replaces the live data with the staged one in a single transaction, after re-running the
+ * sanity check inside it (DELETE + INSERT...SELECT,
  * not table renames, so foreign keys stay valid and readers are never blocked), records the
  * day's price snapshots and sends NOTIFY, which Postgres delivers only if the transaction commits.
+ * Returns the staged row counts.
  */
-export async function swapStaging(sql: Sql): Promise<void> {
-	await sql.begin(async (tx) => {
+export async function swapStaging(sql: Sql): Promise<Record<string, number>> {
+	return sql.begin(async (tx) => {
+		// The binding sanity check: counts are taken inside the transaction, right before the
+		// first DELETE, so they describe exactly what is about to replace the live data.
+		const staged = await stagingCounts(tx);
+		await assertSanity(tx, staged);
 		// Children first, then parents.
 		for (const name of ['rulings', 'printings', 'oracle_cards', 'sets']) {
 			await tx.unsafe(`DELETE FROM ${name}`);
@@ -209,5 +217,6 @@ export async function swapStaging(sql: Sql): Promise<void> {
 		await copy('sets', sets);
 		await copy('price_snapshots', priceSnapshots, [], '', 'ON CONFLICT DO NOTHING');
 		await tx.unsafe('NOTIFY cards_updated');
+		return staged;
 	});
 }
