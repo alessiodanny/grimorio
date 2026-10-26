@@ -54,6 +54,7 @@ export function mapOracle(json: Json): NewOracleCard {
 		legalities: (json.legalities ?? {}) as Record<string, LegalityStatus>,
 		reserved: json.reserved ?? false,
 		edhrecRank: json.edhrec_rank ?? null,
+		contentWarning: json.content_warning ?? false,
 		data: json
 	};
 }
@@ -94,6 +95,8 @@ export function mapPrinting(json: Json): NewPrinting {
 		highresImage: json.highres_image ?? false,
 		cardmarketId: json.cardmarket_id ?? null,
 		tcgplayerId: json.tcgplayer_id ?? null,
+		promoTypes: json.promo_types ?? [],
+		flavorName: joinedFaceField(json, 'flavor_name', FACE_SEPARATOR),
 		data: json
 	};
 }

@@ -40,6 +40,8 @@ export const oracleCards = pgTable('oracle_cards', {
 	legalities: jsonb('legalities').$type<Record<string, LegalityStatus>>().notNull(),
 	reserved: boolean('reserved').notNull(),
 	edhrecRank: integer('edhrec_rank'),
+	// Scryfall hides these cards unless include:extras
+	contentWarning: boolean('content_warning').notNull().default(false),
 	data: jsonb('data').$type<Record<string, unknown>>().notNull()
 });
 
@@ -69,6 +71,9 @@ export const printings = pgTable(
 		highresImage: boolean('highres_image').notNull(),
 		cardmarketId: integer('cardmarket_id'),
 		tcgplayerId: integer('tcgplayer_id'),
+		promoTypes: text('promo_types').array().notNull().default([]),
+		// Alternate in-universe name (Godzilla series, crossovers): name search matches it
+		flavorName: text('flavor_name'),
 		data: jsonb('data').$type<Record<string, unknown>>().notNull()
 	},
 	(t) => [

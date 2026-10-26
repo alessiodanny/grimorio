@@ -10,6 +10,7 @@ const MAX_REGEX_LENGTH = 200;
 export function nameMatchLang(card: IndexedCard, termNorm: string): string | null {
 	if (card.nameNorm.includes(termNorm)) return 'en';
 	for (const face of card.faces) if (face.nameNorm.includes(termNorm)) return 'en';
+	for (const flavor of card.flavorNamesNorm) if (flavor.includes(termNorm)) return 'en';
 	for (const l of card.localized) if (l.nameNorm.includes(termNorm)) return l.lang;
 	return null;
 }
@@ -44,6 +45,7 @@ registerOperator({
 			return (card) => {
 				if (card.nameNorm === term) return true;
 				for (const face of card.faces) if (face.nameNorm === term) return true;
+				if (card.flavorNamesNorm.includes(term)) return true;
 				for (const l of card.localized) if (l.nameNorm === term) return true;
 				return false;
 			};

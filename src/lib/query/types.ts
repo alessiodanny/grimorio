@@ -76,6 +76,8 @@ export interface IndexedCard {
 	isExtra: boolean;
 	edhrecRank: number | null;
 	localized: Localized[];
+	/** Nomi alternativi (`flavor_name`) delle stampe, normalizzati: la ricerca per nome li include. */
+	flavorNamesNorm: string[];
 	printings: IndexedPrinting[];
 	preferred: number; // indice in printings
 }

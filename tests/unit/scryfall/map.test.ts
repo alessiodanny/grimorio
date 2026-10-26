@@ -34,6 +34,10 @@ describe('mapOracle', () => {
 			standard: 'not_legal'
 		});
 		expect(row.data).toBe(byName('Lightning Bolt'));
+		expect(row.contentWarning).toBe(false);
+		expect(mapOracle({ ...byName('Lightning Bolt'), content_warning: true }).contentWarning).toBe(
+			true
+		);
 	});
 
 	it('maps a split card: name "A // B", faces populated', () => {
@@ -158,6 +162,26 @@ describe('mapPrinting', () => {
 		expect(mapPrinting(withIds).cardmarketId).toBe(withIds.cardmarket_id);
 		const tcg = prints.find((p) => p.tcgplayer_id != null)!;
 		expect(mapPrinting(tcg).tcgplayerId).toBe(tcg.tcgplayer_id);
+	});
+
+	it('maps promo types and the flavor name (top level, else joined from the faces)', () => {
+		const { promo_types: _drop, ...plain } = prints[0];
+		void _drop;
+		expect(mapPrinting(plain)).toMatchObject({ promoTypes: [], flavorName: null });
+		const row = mapPrinting({
+			...prints[0],
+			promo_types: ['playtest'],
+			flavor_name: 'Zinogre, Lord of Lightning'
+		});
+		expect(row).toMatchObject({
+			promoTypes: ['playtest'],
+			flavorName: 'Zinogre, Lord of Lightning'
+		});
+		const faces = mapPrinting({
+			...prints[0],
+			card_faces: [{ flavor_name: 'A' }, { flavor_name: 'B' }]
+		});
+		expect(faces.flavorName).toBe('A // B');
 	});
 
 	it('maps the boolean flags', () => {

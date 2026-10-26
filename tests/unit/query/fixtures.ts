@@ -78,6 +78,7 @@ export function makeCard(partial: Partial<IndexedCard> = {}): IndexedCard {
 		isExtra: false,
 		edhrecRank: null,
 		localized: [],
+		flavorNamesNorm: [],
 		printings: [makePrinting()],
 		preferred: 0,
 		...partial

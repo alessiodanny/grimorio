@@ -1,4 +1,4 @@
-import { getTableColumns, sql } from 'drizzle-orm';
+import { eq, getTableColumns, sql } from 'drizzle-orm';
 import type { CardFace, IndexedCard, IndexedPrinting, Localized } from '../../query/types.ts';
 import { maskFromLetters } from '../../query/colors.ts';
 import { normalize } from '../../query/normalize.ts';
@@ -7,6 +7,7 @@ import {
 	oracleCards,
 	priceSnapshots,
 	printings,
+	sets,
 	type OracleCardRow,
 	type PrintingRow
 } from '../db/schema.ts';
@@ -14,7 +15,8 @@ import { buildTrigrams, type TrigramIndex } from './trigrams.ts';
 
 /** Le righe di input non hanno bisogno del JSON grezzo `data` (che `loadIndex` non legge). */
 export type OracleInput = Omit<OracleCardRow, 'data'>;
-export type PrintingInput = Omit<PrintingRow, 'data'>;
+/** `setType` comes from the `sets` table (absent when the set is unknown). */
+export type PrintingInput = Omit<PrintingRow, 'data'> & { setType?: string | null };
 export type Price = { eur: number | null; usd: number | null };
 export type PriceMap = Map<string, Price>;
 
@@ -34,6 +36,8 @@ const EXTRA_LAYOUTS = new Set([
 	'planar',
 	'scheme'
 ]);
+/** Sets whose cards Scryfall hides by default when they have no other printing. */
+const HIDDEN_SET_TYPES = new Set(['memorabilia', 'token']);
 const RARITY_RANK: Record<string, number> = {
 	common: 0,
 	uncommon: 1,
@@ -184,6 +188,19 @@ function buildLocalized(sorted: PrintingInput[]): Localized[] {
 	return [...byLang.values()].sort((a, b) => compareText(a.lang, b.lang));
 }
 
+/**
+ * Hidden unless include:extras, as on Scryfall: extra layouts, content warnings, cards that exist
+ * only as playtest cards or only in memorabilia/token sets (front cards, oversized, Celebration).
+ */
+function isExtraCard(oracle: OracleInput, prints: PrintingInput[]): boolean {
+	if (EXTRA_LAYOUTS.has(oracle.layout) || oracle.contentWarning) return true;
+	if (prints.length === 0) return false;
+	return (
+		prints.every((p) => p.promoTypes.includes('playtest')) ||
+		prints.every((p) => !!p.setType && HIDDEN_SET_TYPES.has(p.setType))
+	);
+}
+
 function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMap): IndexedCard {
 	const rawFaces = rawFacesOf(oracle);
 	const front = rawFaces[0];
@@ -228,9 +245,12 @@ function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMa
 		legalities: oracle.legalities,
 		layout: oracle.layout,
 		reserved: oracle.reserved,
-		isExtra: EXTRA_LAYOUTS.has(oracle.layout),
+		isExtra: isExtraCard(oracle, prints),
 		edhrecRank: oracle.edhrecRank,
 		localized: buildLocalized(sorted),
+		flavorNamesNorm: [
+			...new Set(sorted.flatMap((p) => (p.flavorName ? [normalize(p.flavorName)] : [])))
+		],
 		printings: indexed,
 		preferred: preferredAt >= 0 ? preferredAt : 0
 	};
@@ -272,7 +292,10 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 			.select(withoutData(getTableColumns(oracleCards)))
 			.from(oracleCards)
 			.orderBy(oracleCards.name),
-		db.select(withoutData(getTableColumns(printings))).from(printings),
+		db
+			.select({ ...withoutData(getTableColumns(printings)), setType: sets.setType })
+			.from(printings)
+			.leftJoin(sets, eq(sets.code, printings.setCode)),
 		db
 			.select({
 				printingId: priceSnapshots.printingId,

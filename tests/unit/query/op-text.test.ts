@@ -249,3 +249,16 @@ describe('artist (a:)', () => {
 		expect(p(card, other)).toBe(true);
 	});
 });
+
+describe('name: flavor names (Scryfall)', () => {
+	const sarulf = makeCard({
+		name: 'Sarulf, Realm Eater',
+		flavorNamesNorm: ['zinogre, lord of lightning']
+	});
+	it('free words and exact names also match the flavor names of the printings', () => {
+		expect(compile('__name', word('lightning'))(sarulf)).toBe(true);
+		expect(compile('__exact', word('Zinogre, Lord of Lightning'))(sarulf)).toBe(true);
+		expect(compile('__exact', word('Zinogre'))(sarulf)).toBe(false);
+		expect(nameMatchLang(sarulf, 'zinogre')).toBe('en');
+	});
+});

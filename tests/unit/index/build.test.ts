@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { normalize } from '#lib/query/normalize';
-import { buildIndex } from '#lib/server/index/build';
+import { buildIndex, type PrintingInput } from '#lib/server/index/build';
 import type { OracleCardRow, PrintingRow } from '#lib/server/db/schema';
 import { mapOracle, mapPrinting } from '#lib/server/scryfall/map';
 
@@ -39,6 +39,7 @@ const printing = (oracleId: string, over: Partial<PrintingRow> = {}): PrintingRo
 	...over
 });
 
+const oracle0 = () => oracleOf('Serra Angel');
 const noPrices = new Map<string, { eur: number | null; usd: number | null }>();
 const build = (name: string, over: Partial<OracleCardRow> = {}) => {
 	const oracle = oracleOf(name, over);
@@ -251,6 +252,40 @@ describe('buildIndex', () => {
 			];
 			expect(pick(prints).id).toBe(newest.id);
 		});
+	});
+
+	describe('cards Scryfall hides unless include:extras', () => {
+		const oracle = oracleOf('Lightning Bolt');
+		const hidden = (over: Partial<OracleCardRow>, prints: PrintingInput[]) =>
+			buildIndex([{ ...oracle, ...over }], prints, noPrices).cards[0].isExtra;
+
+		it('content warning cards', () => {
+			expect(hidden({ contentWarning: true }, [printing(oracle.oracleId)])).toBe(true);
+		});
+		it('cards with only playtest printings', () => {
+			const playtest = () => printing(oracle.oracleId, { promoTypes: ['playtest'] });
+			expect(hidden({}, [playtest(), playtest()])).toBe(true);
+			expect(hidden({}, [playtest(), printing(oracle.oracleId)])).toBe(false);
+		});
+		it('cards printed only in memorabilia or token sets', () => {
+			const inSet = (setType: string) => ({ ...printing(oracle.oracleId), setType });
+			expect(hidden({}, [inSet('memorabilia'), inSet('token')])).toBe(true);
+			expect(hidden({}, [inSet('memorabilia'), inSet('starter')])).toBe(false);
+			expect(hidden({}, [printing(oracle.oracleId)])).toBe(false);
+		});
+	});
+
+	it('collects the flavor names of the printings, normalized', () => {
+		const card = buildIndex(
+			[oracle0()],
+			[
+				printing(oracle0().oracleId, { flavorName: 'Zinogre, Lord of Lightning' }),
+				printing(oracle0().oracleId, { flavorName: 'Zinogre, Lord of Lightning' }),
+				printing(oracle0().oracleId)
+			],
+			noPrices
+		).cards[0];
+		expect(card.flavorNamesNorm).toEqual(['zinogre, lord of lightning']);
 	});
 
 	it('marks extra layouts', () => {
