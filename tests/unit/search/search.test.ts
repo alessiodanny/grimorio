@@ -1,9 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { normalize } from '#lib/query/normalize';
-import type { SearchIndex } from '#lib/server/index/build';
 import { LruCache } from '#lib/server/search/cache';
 import { search, type ResultItem, type SearchResponse } from '#lib/server/search/search';
+import { readFileSync } from 'node:fs';
+import { buildIndex, type PrintingInput, type SearchIndex } from '#lib/server/index/build';
+import type { OracleCardRow, PrintingRow } from '#lib/server/db/schema';
+import { mapOracle, mapPrinting } from '#lib/server/scryfall/map';
 import { buildMiniIndex } from './mini-index';
+
+const readMini = (f: string) =>
+	JSON.parse(readFileSync(`tests/fixtures/mini/${f}`, 'utf8')) as Record<string, unknown>[];
 
 let idx: SearchIndex;
 beforeAll(() => {
@@ -268,6 +274,26 @@ describe('search', () => {
 		expect(negated.total).toBe(1);
 		// the row shows a printing that satisfies the query
 		expect(negated.results[0].set).toBe(set);
+	});
+
+	it('ignores memorabilia and playtest printings unless extras are shown (Scryfall)', () => {
+		const oracles = readMini('oracle_cards.json').map(
+			(c) => mapOracle(c as never) as OracleCardRow
+		);
+		const rows: PrintingInput[] = readMini('all_cards.json').map(
+			(c) => mapPrinting(c as never) as PrintingRow
+		);
+		const bolt = oracles.find((o) => o.name === 'Lightning Bolt')!;
+		const gold = rows.find((p) => p.oracleId === bolt.oracleId)!;
+		Object.assign(gold, { setType: 'memorabilia', releasedAt: '1990-01-01', setCode: 'zzz' });
+		const index = buildIndex(oracles, rows, new Map());
+		const total = (q: string) => ok(search(index, q, { page: 1 })).total;
+		expect(total('!"Lightning Bolt" year=1990')).toBe(0);
+		expect(total('!"Lightning Bolt" year=1990 include:extras')).toBe(1);
+		expect(total('!"Lightning Bolt" s:zzz')).toBe(1); // a set term shows them
+		const prints = rows.filter((p) => p.oracleId === bolt.oracleId).length;
+		expect(total('!"Lightning Bolt" unique:prints')).toBe(prints - 1);
+		expect(total('!"Lightning Bolt"')).toBe(1);
 	});
 
 	it('serves an identical query from the cache (same response object)', () => {

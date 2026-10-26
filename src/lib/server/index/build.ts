@@ -146,6 +146,10 @@ function numericStat(raw: string | null | undefined): number | null {
 	return null;
 }
 
+/** Printings Scryfall ignores unless include:extras: playtest cards, memorabilia and token sets. */
+const isHiddenPrinting = (p: PrintingInput) =>
+	p.promoTypes.includes('playtest') || (!!p.setType && HIDDEN_SET_TYPES.has(p.setType));
+
 function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedPrinting {
 	const front = p.imageUris?.[0];
 	const back = p.imageUris?.[1];
@@ -163,7 +167,8 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
 		promo: p.promo,
 		digital: p.digital,
-		highres: p.highresImage
+		highres: p.highresImage,
+		hidden: isHiddenPrinting(p)
 	};
 }
 
@@ -197,11 +202,7 @@ function buildLocalized(sorted: PrintingInput[]): Localized[] {
 function isExtraCard(oracle: OracleInput, prints: PrintingInput[]): boolean {
 	if (EXTRA_LAYOUTS.has(oracle.layout) || oracle.contentWarning) return true;
 	if (prints.length === 0) return false;
-	if (
-		prints.every((p) => p.promoTypes.includes('playtest')) ||
-		prints.every((p) => !!p.setType && HIDDEN_SET_TYPES.has(p.setType))
-	)
-		return true;
+	if (prints.every(isHiddenPrinting)) return true;
 	// promotional cards nobody can play: Heroes of the Realm, Happy Holidays, Alchemy specializations
 	const playable = Object.values(oracle.legalities).some((status) => status !== 'not_legal');
 	return (

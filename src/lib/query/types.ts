@@ -20,6 +20,8 @@ export interface IndexedPrinting {
 	promo: boolean;
 	digital: boolean;
 	highres: boolean;
+	/** Stampa che Scryfall ignora senza include:extras (set memorabilia o token, playtest). */
+	hidden: boolean;
 }
 
 export interface Localized {

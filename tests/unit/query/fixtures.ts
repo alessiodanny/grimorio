@@ -20,6 +20,7 @@ export function makePrinting(partial: Partial<IndexedPrinting> = {}): IndexedPri
 		promo: false,
 		digital: false,
 		highres: true,
+		hidden: false,
 		...partial
 	};
 }

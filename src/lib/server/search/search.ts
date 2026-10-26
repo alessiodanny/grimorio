@@ -61,13 +61,17 @@ const compareName = (a: IndexedCard, b: IndexedCard) =>
 	compareText(a.nameNorm, b.nameNorm) || compareText(a.name, b.name);
 const compareCn = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
 
+/** Come Scryfall, le stampe nascoste (memorabilia, playtest) contano solo con include:extras. */
+const isVisible = (query: CompiledQuery, p: IndexedPrinting) => query.includeExtras || !p.hidden;
+
 /**
  * Stampa da mostrare: quella nella lingua in cui un termine nome corrisponde, altrimenti la preferita.
  * Con operatori a livello di stampa la carta corrisponde solo se una stampa soddisfa tutta la query
  * (Scryfall): si mostra la prima che la soddisfa nello stesso ordine di preferenza; nessuna → undefined.
  */
 function displayedPrinting(card: IndexedCard, query: CompiledQuery): IndexedPrinting | undefined {
-	const accepts = (p: IndexedPrinting) => !query.printingLevel || query.predicate(card, p);
+	const accepts = (p: IndexedPrinting) =>
+		!query.printingLevel || (isVisible(query, p) && query.predicate(card, p));
 	for (const term of query.nameTerms) {
 		const lang = nameMatchLang(card, term);
 		if (lang === null || lang === 'en') continue;
@@ -170,7 +174,8 @@ function run(index: SearchIndex, q: string, page: number): SearchResponse {
 	const rows: Row[] = [];
 	for (const card of index.cards) {
 		if (query.unique === 'prints') {
-			for (const p of card.printings) if (query.predicate(card, p)) rows.push({ card, p });
+			for (const p of card.printings)
+				if (isVisible(query, p) && query.predicate(card, p)) rows.push({ card, p });
 		} else if (query.printingLevel || query.predicate(card)) {
 			const p = displayedPrinting(card, query);
 			if (p) rows.push({ card, p });
