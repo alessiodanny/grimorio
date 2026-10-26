@@ -1,0 +1,258 @@
+import { getTableColumns, sql } from 'drizzle-orm';
+import type { CardFace, IndexedCard, IndexedPrinting, Localized } from '../../query/types.ts';
+import { maskFromLetters } from '../../query/colors.ts';
+import { normalize } from '../../query/normalize.ts';
+import type { Db } from '../db/client.ts';
+import {
+	oracleCards,
+	priceSnapshots,
+	printings,
+	type OracleCardRow,
+	type PrintingRow
+} from '../db/schema.ts';
+import { buildTrigrams, type TrigramIndex } from './trigrams.ts';
+
+/** Le righe di input non hanno bisogno del JSON grezzo `data` (che `loadIndex` non legge). */
+export type OracleInput = Omit<OracleCardRow, 'data'>;
+export type PrintingInput = Omit<PrintingRow, 'data'>;
+export type Price = { eur: number | null; usd: number | null };
+export type PriceMap = Map<string, Price>;
+
+export interface SearchIndex {
+	cards: IndexedCard[];
+	byOracleId: Map<string, IndexedCard>;
+	trigrams: TrigramIndex;
+	builtAt: Date;
+}
+
+const EXTRA_LAYOUTS = new Set([
+	'token',
+	'double_faced_token',
+	'emblem',
+	'art_series',
+	'vanguard',
+	'planar',
+	'scheme'
+]);
+const RARITY_RANK: Record<string, number> = {
+	common: 0,
+	uncommon: 1,
+	rare: 2,
+	mythic: 3,
+	special: 4,
+	bonus: 5
+};
+const UNKNOWN_RARITY_RANK = 4;
+const MANA_SYMBOL_RE = /\{([^}]+)\}/g;
+
+// Una faccia grezza come l'ha salvata Scryfall in `card_faces`; i campi si leggono con cautela.
+interface RawFace {
+	name?: string;
+	mana_cost?: string;
+	type_line?: string;
+	oracle_text?: string;
+	colors?: string[];
+	power?: string;
+	toughness?: string;
+	loyalty?: string;
+}
+
+const rawFacesOf = (oracle: OracleInput): RawFace[] =>
+	Array.isArray(oracle.cardFaces) && oracle.cardFaces.length > 0
+		? (oracle.cardFaces as RawFace[])
+		: [];
+
+const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+function buildFaces(oracle: OracleInput, raw: RawFace[]): CardFace[] {
+	const faces =
+		raw.length > 0
+			? raw.map((f) => ({
+					name: f.name ?? '',
+					manaCost: f.mana_cost ?? '',
+					typeLine: f.type_line ?? '',
+					text: f.oracle_text ?? ''
+				}))
+			: [
+					{
+						name: oracle.name,
+						manaCost: oracle.manaCost ?? '',
+						typeLine: oracle.typeLine,
+						text: oracle.oracleText ?? ''
+					}
+				];
+	return faces.map((f) => ({
+		...f,
+		nameNorm: normalize(f.name),
+		typeNorm: normalize(f.typeLine),
+		textNorm: normalize(f.text)
+	}));
+}
+
+function manaSymbolsOf(manaCost: string): Record<string, number> {
+	const symbols: Record<string, number> = {};
+	for (const [, inner] of manaCost.matchAll(MANA_SYMBOL_RE)) {
+		const key = inner.toUpperCase();
+		symbols[key] = (symbols[key] ?? 0) + 1;
+	}
+	return symbols;
+}
+
+/** Valore numerico di power/toughness/loyalty: `*` conta come 0 (`1+*` come 1), non numerico → null. */
+function numericStat(raw: string | null): number | null {
+	if (raw === null || raw.trim() === '') return null;
+	const value = Number(raw);
+	if (Number.isFinite(value)) return value;
+	if (raw.includes('*')) {
+		const lead = parseFloat(raw);
+		return Number.isFinite(lead) ? lead : 0;
+	}
+	return null;
+}
+
+function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedPrinting {
+	const front = p.imageUris?.[0];
+	const back = p.imageUris?.[1];
+	return {
+		id: p.id,
+		set: p.setCode.toLowerCase(),
+		cn: p.collectorNumber,
+		lang: p.lang.toLowerCase(),
+		rarityRank: RARITY_RANK[p.rarity] ?? UNKNOWN_RARITY_RANK,
+		year: Number(p.releasedAt.slice(0, 4)),
+		released: p.releasedAt,
+		artistNorm: p.artist ? normalize(p.artist) : null,
+		eur: price?.eur ?? null,
+		usd: price?.usd ?? null,
+		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
+		promo: p.promo,
+		digital: p.digital,
+		highres: p.highresImage
+	};
+}
+
+const byNewest = (a: PrintingInput, b: PrintingInput) =>
+	compareText(b.releasedAt, a.releasedAt) || compareText(a.id, b.id);
+
+/** Una voce per lingua non inglese: la stampa più recente che ha un `printed_name`. */
+function buildLocalized(sorted: PrintingInput[]): Localized[] {
+	const byLang = new Map<string, Localized>();
+	for (const p of sorted) {
+		const lang = p.lang.toLowerCase();
+		if (lang === 'en' || !p.printedName || byLang.has(lang)) continue;
+		byLang.set(lang, {
+			lang,
+			name: p.printedName,
+			nameNorm: normalize(p.printedName),
+			typeNorm: normalize(p.printedTypeLine ?? ''),
+			textNorm: normalize(p.printedText ?? ''),
+			typeLine: p.printedTypeLine,
+			text: p.printedText
+		});
+	}
+	return [...byLang.values()].sort((a, b) => compareText(a.lang, b.lang));
+}
+
+function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMap): IndexedCard {
+	const rawFaces = rawFacesOf(oracle);
+	const faces = buildFaces(oracle, rawFaces);
+	const front = rawFaces[0];
+
+	const sorted = [...prints].sort(byNewest);
+	const indexed = sorted.map((p) => toIndexedPrinting(p, prices.get(p.id)));
+	const preferredAt = sorted.findIndex(
+		(p) => p.lang.toLowerCase() === 'en' && !p.promo && !p.digital && p.highresImage
+	);
+
+	const manaCost =
+		oracle.manaCost ??
+		rawFaces
+			.map((f) => f.mana_cost ?? '')
+			.filter(Boolean)
+			.join(' // ');
+	const colors = oracle.colors.length > 0 ? oracle.colors : rawFaces.flatMap((f) => f.colors ?? []);
+	const powerRaw = oracle.power ?? front?.power ?? null;
+	const toughnessRaw = oracle.toughness ?? front?.toughness ?? null;
+	const loyaltyRaw = oracle.loyalty ?? front?.loyalty ?? null;
+
+	return {
+		oracleId: oracle.oracleId,
+		name: oracle.name,
+		nameNorm: normalize(oracle.name),
+		faces,
+		typeNorm: faces.map((f) => f.typeNorm).join('\n'),
+		textNorm: faces.map((f) => f.textNorm).join('\n'),
+		manaCost,
+		manaSymbols: manaSymbolsOf(manaCost),
+		cmc: oracle.cmc,
+		colorMask: maskFromLetters(colors),
+		identityMask: maskFromLetters(oracle.colorIdentity),
+		power: numericStat(powerRaw),
+		toughness: numericStat(toughnessRaw),
+		loyalty: numericStat(loyaltyRaw),
+		powerRaw,
+		toughnessRaw,
+		keywordsNorm: oracle.keywords.map(normalize),
+		legalities: oracle.legalities,
+		layout: oracle.layout,
+		reserved: oracle.reserved,
+		isExtra: EXTRA_LAYOUTS.has(oracle.layout),
+		edhrecRank: oracle.edhrecRank,
+		localized: buildLocalized(sorted),
+		printings: indexed,
+		preferred: preferredAt >= 0 ? preferredAt : 0
+	};
+}
+
+/** Costruisce l'indice in memoria (puro: nessun accesso al database). Mantiene l'ordine di `oracles`. */
+export function buildIndex(
+	oracles: OracleInput[],
+	printingRows: PrintingInput[],
+	prices: PriceMap
+): SearchIndex {
+	const byOracle = new Map<string, PrintingInput[]>();
+	for (const p of printingRows) {
+		const list = byOracle.get(p.oracleId);
+		if (list) list.push(p);
+		else byOracle.set(p.oracleId, [p]);
+	}
+
+	const cards = oracles.map((oracle) =>
+		buildCard(oracle, byOracle.get(oracle.oracleId) ?? [], prices)
+	);
+	const byOracleId = new Map(cards.map((card) => [card.oracleId, card]));
+	const names = cards.flatMap((card) => [card.name, ...card.localized.map((l) => l.name)]);
+
+	return { cards, byOracleId, trigrams: buildTrigrams(names), builtAt: new Date() };
+}
+
+/** Colonne tipizzate di una tabella, senza il JSON grezzo `data`. */
+function withoutData<T extends { data: unknown }>(columns: T): Omit<T, 'data'> {
+	const { data: _raw, ...rest } = columns;
+	void _raw;
+	return rest;
+}
+
+/** Legge Postgres (solo colonne tipizzate, mai `data`) e prezzi dell'ultimo snapshot, e costruisce l'indice. */
+export async function loadIndex(db: Db): Promise<SearchIndex> {
+	const [oracles, printingRows, priceRows] = await Promise.all([
+		db
+			.select(withoutData(getTableColumns(oracleCards)))
+			.from(oracleCards)
+			.orderBy(oracleCards.name),
+		db.select(withoutData(getTableColumns(printings))).from(printings),
+		db
+			.select({
+				printingId: priceSnapshots.printingId,
+				eur: priceSnapshots.eur,
+				usd: priceSnapshots.usd
+			})
+			.from(priceSnapshots)
+			.where(sql`${priceSnapshots.date} = (SELECT max(date) FROM price_snapshots)`)
+	]);
+
+	const prices: PriceMap = new Map(
+		priceRows.map((row) => [row.printingId, { eur: row.eur, usd: row.usd }])
+	);
+	return buildIndex(oracles, printingRows, prices);
+}

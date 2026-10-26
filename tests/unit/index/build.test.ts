@@ -1,0 +1,310 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { normalize } from '#lib/query/normalize';
+import { buildIndex } from '#lib/server/index/build';
+import type { OracleCardRow, PrintingRow } from '#lib/server/db/schema';
+import { mapOracle, mapPrinting } from '#lib/server/scryfall/map';
+
+type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+const read = (f: string) => JSON.parse(readFileSync(`tests/fixtures/mini/${f}`, 'utf8')) as Json[];
+const oracleJson = read('oracle_cards.json');
+const printJson = read('all_cards.json');
+
+const oracleOf = (name: string, over: Partial<OracleCardRow> = {}): OracleCardRow => ({
+	...(mapOracle(oracleJson.find((c) => c.name === name)!) as OracleCardRow),
+	...over
+});
+const printingsOf = (name: string): PrintingRow[] => {
+	const id = oracleJson.find((c) => c.name === name)!.oracle_id;
+	return printJson.filter((c) => c.oracle_id === id).map((c) => mapPrinting(c) as PrintingRow);
+};
+
+let counter = 0;
+const printing = (oracleId: string, over: Partial<PrintingRow> = {}): PrintingRow => ({
+	...(mapPrinting(printJson[0]) as PrintingRow),
+	id: `00000000-0000-4000-8000-${String(++counter).padStart(12, '0')}`,
+	oracleId,
+	setCode: 'tst',
+	collectorNumber: String(counter),
+	lang: 'en',
+	rarity: 'common',
+	releasedAt: '2020-01-01',
+	artist: null,
+	printedName: null,
+	printedTypeLine: null,
+	printedText: null,
+	promo: false,
+	digital: false,
+	highresImage: true,
+	...over
+});
+
+const noPrices = new Map<string, { eur: number | null; usd: number | null }>();
+const build = (name: string, over: Partial<OracleCardRow> = {}) => {
+	const oracle = oracleOf(name, over);
+	const index = buildIndex([oracle], printingsOf(name), noPrices);
+	return index.cards[0];
+};
+
+describe('buildIndex', () => {
+	it('indexes every card by oracle id', () => {
+		const oracles = oracleJson.map((c) => mapOracle(c) as OracleCardRow);
+		const prints = printJson.map((c) => mapPrinting(c) as PrintingRow);
+		const index = buildIndex(oracles, prints, noPrices);
+		expect(index.cards).toHaveLength(50);
+		expect(index.byOracleId.get(oracles[0].oracleId)).toBe(index.cards[0]);
+		expect(index.builtAt).toBeInstanceOf(Date);
+		expect(index.cards.reduce((n, c) => n + c.printings.length, 0)).toBe(393);
+	});
+
+	it('Fire // Ice has two faces and both texts in textNorm', () => {
+		const card = build('Fire // Ice');
+		expect(card.faces).toHaveLength(2);
+		expect(card.faces.map((f) => f.name)).toEqual(['Fire', 'Ice']);
+		expect(card.faces[0].manaCost).toBe('{1}{R}');
+		expect(card.textNorm).toContain('fire deals 2 damage divided as you choose');
+		expect(card.textNorm).toContain('tap target permanent');
+		expect(card.textNorm).toBe(card.faces.map((f) => f.textNorm).join('\n'));
+		expect(card.typeNorm).toBe(card.faces.map((f) => f.typeNorm).join('\n'));
+		expect(card.colorMask).toBe(2 | 8);
+		expect(card.manaSymbols).toEqual({ '1': 2, R: 1, U: 1 });
+	});
+
+	it('a single-face card gets one face from the top-level fields', () => {
+		const card = build('Lightning Bolt');
+		expect(card.faces).toEqual([
+			{
+				name: 'Lightning Bolt',
+				nameNorm: 'lightning bolt',
+				manaCost: '{R}',
+				typeLine: 'Instant',
+				typeNorm: 'instant',
+				text: 'Lightning Bolt deals 3 damage to any target.',
+				textNorm: 'lightning bolt deals 3 damage to any target.'
+			}
+		]);
+		expect(card).toMatchObject({
+			nameNorm: 'lightning bolt',
+			cmc: 1,
+			colorMask: 8,
+			identityMask: 8,
+			power: null,
+			powerRaw: null,
+			isExtra: false
+		});
+	});
+
+	it('keeps one localized entry per language, from the newest printing with a printed name', () => {
+		const card = build('Lightning Bolt');
+		const langs = card.localized.map((l) => l.lang);
+		expect(langs).toEqual([...new Set(langs)]);
+		expect(langs).not.toContain('en');
+		const it = card.localized.find((l) => l.lang === 'it')!;
+		expect(it.name).toBe('Fulmine');
+		expect(it.nameNorm).toBe('fulmine');
+		expect(it.typeNorm).toBe(normalize(it.typeLine ?? ''));
+		expect(it.textNorm).toBe(normalize(it.text ?? ''));
+		expect(card.localized.find((l) => l.lang === 'ja')!.name).toBe('稲妻');
+	});
+
+	it('takes the localized entry from the newest printing of that language', () => {
+		const oracle = oracleOf('Lightning Bolt');
+		const prints = [
+			printing(oracle.oracleId, { lang: 'it', printedName: 'Vecchio', releasedAt: '2010-01-01' }),
+			printing(oracle.oracleId, { lang: 'it', printedName: 'Nuovo', releasedAt: '2022-01-01' }),
+			printing(oracle.oracleId, { lang: 'it', printedName: null, releasedAt: '2025-01-01' }),
+			printing(oracle.oracleId, { lang: 'en', printedName: 'Ignorato', releasedAt: '2025-01-01' })
+		];
+		const [card] = buildIndex([oracle], prints, noPrices).cards;
+		expect(card.localized).toHaveLength(1);
+		expect(card.localized[0]).toMatchObject({ lang: 'it', name: 'Nuovo' });
+	});
+
+	it('normalizes names like the query side does', () => {
+		const oracle = oracleOf('Lightning Bolt', { name: 'ÀRIA' });
+		const prints = [printing(oracle.oracleId, { lang: 'it', printedName: 'l’Ira' })];
+		const [card] = buildIndex([oracle], prints, noPrices).cards;
+		expect(card.nameNorm).toBe(normalize('ÀRIA'));
+		expect(card.nameNorm).toBe('aria');
+		expect(card.localized[0].nameNorm).toBe(normalize('l’Ira'));
+		expect(card.localized[0].nameNorm).toBe("l'ira");
+	});
+
+	it('lowercases set and lang, derives rank, year, artist and images', () => {
+		const oracle = oracleOf('Lightning Bolt');
+		const prints = [
+			printing(oracle.oracleId, {
+				setCode: 'M10',
+				lang: 'ZHS',
+				rarity: 'mythic',
+				releasedAt: '2009-07-17',
+				artist: 'Christopher Rush',
+				imageUris: [
+					{ small: 's', normal: 'https://x/front.jpg', large: 'l', art_crop: 'a' },
+					{ small: 's', normal: 'https://x/back.jpg', large: 'l', art_crop: 'a' }
+				]
+			}),
+			printing(oracle.oracleId, { rarity: 'bonus', imageUris: null, artist: 'Zoë' }),
+			printing(oracle.oracleId, { rarity: 'weird' })
+		];
+		const [card] = buildIndex([oracle], prints, noPrices).cards;
+		const first = card.printings.find((p) => p.set === 'm10')!;
+		expect(first).toMatchObject({
+			set: 'm10',
+			lang: 'zhs',
+			rarityRank: 3,
+			year: 2009,
+			released: '2009-07-17',
+			artistNorm: 'christopher rush',
+			image: { normal: 'https://x/front.jpg', back: 'https://x/back.jpg' },
+			promo: false,
+			digital: false,
+			highres: true
+		});
+		const bonus = card.printings.find((p) => p.rarityRank === 5)!;
+		expect(bonus.image).toBeNull();
+		expect(bonus.artistNorm).toBe('zoe');
+		expect(card.printings.find((p) => p.cn === prints[2].collectorNumber)!.rarityRank).toBe(4);
+		// single-face image has no back
+		const [single] = buildIndex(
+			[oracle],
+			[
+				printing(oracle.oracleId, {
+					imageUris: [{ small: 's', normal: 'n', large: 'l', art_crop: 'a' }]
+				})
+			],
+			noPrices
+		).cards;
+		expect(single.printings[0].image).toEqual({ normal: 'n' });
+	});
+
+	it('sorts printings newest first and attaches the latest prices', () => {
+		const oracle = oracleOf('Lightning Bolt');
+		const a = printing(oracle.oracleId, { releasedAt: '2001-01-01' });
+		const b = printing(oracle.oracleId, { releasedAt: '2024-01-01' });
+		const c = printing(oracle.oracleId, { releasedAt: '2012-01-01' });
+		const prices = new Map([
+			[b.id, { eur: 1.5, usd: null }],
+			[c.id, { eur: null, usd: 2 }]
+		]);
+		const [card] = buildIndex([oracle], [a, b, c], prices).cards;
+		expect(card.printings.map((p) => p.id)).toEqual([b.id, c.id, a.id]);
+		expect(card.printings.map((p) => [p.eur, p.usd])).toEqual([
+			[1.5, null],
+			[null, 2],
+			[null, null]
+		]);
+	});
+
+	describe('preferred', () => {
+		const oracle = oracleOf('Lightning Bolt');
+		const pick = (prints: PrintingRow[]) => {
+			const [card] = buildIndex([oracle], prints, noPrices).cards;
+			return card.printings[card.preferred];
+		};
+
+		it('is the newest English, non-promo, non-digital, highres printing', () => {
+			const good = printing(oracle.oracleId, { releasedAt: '2015-01-01' });
+			const prints = [
+				printing(oracle.oracleId, { releasedAt: '2010-01-01' }),
+				good,
+				printing(oracle.oracleId, { releasedAt: '2026-01-01', promo: true }),
+				printing(oracle.oracleId, { releasedAt: '2026-01-01', digital: true }),
+				printing(oracle.oracleId, { releasedAt: '2026-01-01', highresImage: false }),
+				printing(oracle.oracleId, { releasedAt: '2026-01-01', lang: 'it', printedName: 'Fulmine' })
+			];
+			expect(pick(prints).id).toBe(good.id);
+		});
+
+		it('falls back to the newest printing overall', () => {
+			const newest = printing(oracle.oracleId, { releasedAt: '2026-01-01', promo: true });
+			const prints = [
+				printing(oracle.oracleId, { releasedAt: '2010-01-01', digital: true }),
+				newest,
+				printing(oracle.oracleId, { releasedAt: '2020-01-01', lang: 'ja', printedName: '稲妻' })
+			];
+			expect(pick(prints).id).toBe(newest.id);
+		});
+	});
+
+	it('marks extra layouts', () => {
+		const extras = [
+			'token',
+			'double_faced_token',
+			'emblem',
+			'art_series',
+			'vanguard',
+			'planar',
+			'scheme'
+		];
+		for (const layout of extras)
+			expect(build('Lightning Bolt', { layout }).isExtra, layout).toBe(true);
+		for (const layout of ['normal', 'split', 'transform', 'adventure', 'saga'])
+			expect(build('Lightning Bolt', { layout }).isExtra, layout).toBe(false);
+	});
+
+	it('counts mana symbols', () => {
+		expect(build('Lightning Bolt', { manaCost: '{2}{R}{R}' }).manaSymbols).toEqual({
+			'2': 1,
+			R: 2
+		});
+		expect(build('Lightning Bolt', { manaCost: '{X}{G/U}{g/u}{2/W}' }).manaSymbols).toEqual({
+			X: 1,
+			'G/U': 2,
+			'2/W': 1
+		});
+		expect(build('Black Lotus', { manaCost: null }).manaSymbols).toEqual({});
+	});
+
+	it('takes mana symbols and cost from the faces when the card has no top-level cost', () => {
+		const card = build('Fire // Ice', { manaCost: null });
+		expect(card.manaSymbols).toEqual({ '1': 2, R: 1, U: 1 });
+		expect(card.manaCost).toBe('{1}{R} // {1}{U}');
+	});
+
+	it('derives power, toughness and loyalty, with * values', () => {
+		const make = (over: Partial<OracleCardRow>) => build('Lightning Bolt', over);
+		expect(make({ power: '3', toughness: '4' })).toMatchObject({
+			power: 3,
+			toughness: 4,
+			powerRaw: '3',
+			toughnessRaw: '4'
+		});
+		expect(make({ power: '*', toughness: '1+*' })).toMatchObject({
+			power: 0,
+			toughness: 1,
+			powerRaw: '*',
+			toughnessRaw: '1+*'
+		});
+		expect(make({ power: '∞' })).toMatchObject({ power: null, powerRaw: '∞' });
+		expect(make({ loyalty: '4' }).loyalty).toBe(4);
+		expect(make({ loyalty: 'X' }).loyalty).toBeNull();
+		expect(make({ loyalty: '*' }).loyalty).toBe(0);
+		expect(make({}).loyalty).toBeNull();
+	});
+
+	it('reads power and toughness from the front face when the card has none', () => {
+		const card = build('Delver of Secrets // Insectile Aberration', {
+			power: null,
+			toughness: null
+		});
+		expect(card.power).toBe(1);
+		expect(card.toughness).toBe(1);
+		expect(card.powerRaw).toBe('1');
+	});
+
+	it('carries keywords, legalities and the plain card fields', () => {
+		const card = build('Serra Angel');
+		expect(card.keywordsNorm).toEqual(['flying', 'vigilance']);
+		expect(card.legalities.commander).toBe('legal');
+		expect(build('Black Lotus').reserved).toBe(true);
+		expect(card.oracleId).toBe(oracleOf('Serra Angel').oracleId);
+		expect(card.layout).toBe('normal');
+	});
+
+	it('uses the face colors when the card has no top-level colors', () => {
+		const card = build('Valki, God of Lies // Tibalt, Cosmic Impostor', { colors: [] });
+		expect(card.colorMask).toBe(4 | 8);
+		expect(build('Lightning Bolt', { colorIdentity: ['W', 'B'] }).identityMask).toBe(1 | 4);
+	});
+});

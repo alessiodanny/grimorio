@@ -1,0 +1,95 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadIndex } from '../../src/lib/server/index/build.ts';
+import { runImport } from '../../src/lib/server/import/run-import.ts';
+import { priceSnapshots } from '../../src/lib/server/db/schema.ts';
+import { createFakeSource } from '../fixtures/fake-source.ts';
+import { withTestDb, type TestDbContext } from './setup';
+
+const TODAY = '2026-10-26';
+
+let tmpDir: string;
+beforeEach(async () => {
+	tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-index-test-'));
+});
+afterEach(async () => {
+	await rm(tmpDir, { recursive: true, force: true });
+});
+
+const importMini = (ctx: TestDbContext) =>
+	runImport({
+		db: ctx.db,
+		sql: ctx.sql,
+		source: createFakeSource(),
+		tmpDir,
+		today: TODAY,
+		retryBaseMs: 1
+	});
+
+describe('loadIndex', () => {
+	it('builds the index from the imported rows, ordered by name, with prices', async () => {
+		await withTestDb(async (ctx) => {
+			expect((await importMini(ctx)).status).toBe('succeeded');
+
+			const index = await loadIndex(ctx.db);
+
+			expect(index.cards).toHaveLength(50);
+			expect(index.cards.reduce((n, c) => n + c.printings.length, 0)).toBe(393);
+			expect(index.cards[0].name).toBe("Atraxa, Praetors' Voice");
+
+			const bolt = index.cards.find((c) => c.name === 'Lightning Bolt')!;
+			expect(index.byOracleId.get(bolt.oracleId)).toBe(bolt);
+			expect(bolt.localized.map((l) => l.lang)).toEqual(expect.arrayContaining(['it', 'ja', 'ko']));
+			expect(bolt.printings[bolt.preferred].lang).toBe('en');
+
+			const prices = index.cards
+				.flatMap((c) => c.printings)
+				.filter((p) => p.eur !== null || p.usd !== null);
+			expect(prices.length).toBeGreaterThan(0);
+			expect(index.trigrams.similar('lightnin bolt', 5, 0.3)).toContain('Lightning Bolt');
+		});
+	});
+
+	it('reads prices only from the latest snapshot date', async () => {
+		await withTestDb(async (ctx) => {
+			await importMini(ctx);
+			const [priced] = await ctx.sql<
+				{ printing_id: string; eur: number | null; usd: number | null }[]
+			>`
+				SELECT printing_id, eur::float AS eur, usd::float AS usd FROM price_snapshots
+				WHERE date = ${TODAY} AND (eur IS NOT NULL OR usd IS NOT NULL) LIMIT 1`;
+			// an older snapshot with different values, and a newer one that only has a usd
+			await ctx.db
+				.insert(priceSnapshots)
+				.values([{ printingId: priced.printing_id, date: '2026-10-25', eur: 999, usd: 999 }]);
+
+			const find = async () => {
+				const index = await loadIndex(ctx.db);
+				return index.cards.flatMap((c) => c.printings).find((p) => p.id === priced.printing_id)!;
+			};
+			expect(await find()).toMatchObject({ eur: priced.eur, usd: priced.usd });
+
+			await ctx.db.insert(priceSnapshots).values({
+				printingId: priced.printing_id,
+				date: '2026-10-27',
+				eur: null,
+				usd: 7.77
+			});
+			expect(await find()).toMatchObject({ eur: null, usd: 7.77 });
+		});
+	});
+
+	it('works with no price snapshots at all', async () => {
+		await withTestDb(async (ctx) => {
+			await importMini(ctx);
+			await ctx.sql`DELETE FROM price_snapshots`;
+			const index = await loadIndex(ctx.db);
+			expect(index.cards).toHaveLength(50);
+			expect(
+				index.cards.flatMap((c) => c.printings).every((p) => p.eur === null && p.usd === null)
+			).toBe(true);
+		});
+	});
+});
