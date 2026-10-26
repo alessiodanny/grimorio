@@ -177,6 +177,19 @@ describe('compileQuery: extras', () => {
 	it('include:extras li include', () => {
 		expect(run('goblin include:extras', [token, bear])).toEqual([token]);
 	});
+	it('s:, a:, banned: e lang: non inglese li includono, anche negati (Scryfall)', () => {
+		const art = makeCard({
+			name: 'Cleric',
+			isExtra: true,
+			printings: [makePrinting({ set: 'tsoi', artistNorm: 'seb mckinnon', lang: 'ja' })],
+			legalities: { legacy: 'banned' }
+		});
+		for (const q of ['s:tsoi', '-s:lea', 'a:mckinnon', 'banned:legacy', 'lang:ja'])
+			expect(run(q, [art]), q).toEqual([art]);
+		for (const q of ['cleric', 'lang:en', 'lang:any', 'r:common', 'f:legacy -t:land'])
+			expect(run(q, [art]), q).toEqual([]);
+		expect(compile('s:tsoi').query.includeExtras).toBe(true);
+	});
 	it('la query vuota esclude comunque gli extra', () => {
 		const { query } = compileQuery(null);
 		expect(query.predicate(token)).toBe(false);

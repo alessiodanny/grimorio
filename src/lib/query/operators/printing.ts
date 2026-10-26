@@ -56,6 +56,7 @@ registerOperator({
 registerOperator({
 	printing: true,
 	keys: ['s', 'set', 'e', 'edition'],
+	revealsExtras: () => true,
 	compile: (op, value): CompileOutput => {
 		const bad = equalityOnly('s', op);
 		if (bad) return bad;
@@ -77,6 +78,7 @@ registerOperator({
 registerOperator({
 	printing: true,
 	keys: ['lang'],
+	revealsExtras: (raw) => !['en', 'any'].includes(raw.toLowerCase()),
 	compile: (op, value): CompileOutput => {
 		const bad = equalityOnly('lang', op);
 		if (bad) return bad;

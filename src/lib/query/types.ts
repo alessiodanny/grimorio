@@ -93,5 +93,10 @@ export interface OperatorDef {
 	keys: string[];
 	/** Operatore a livello di stampa: la ricerca valuta la query stampa per stampa. */
 	printing?: boolean;
+	/**
+	 * Come Scryfall, un termine con questo operatore (anche negato) mostra le carte nascoste di
+	 * default, come `include:extras` (s:, a:, banned:, lang: non inglese).
+	 */
+	revealsExtras?: (raw: string) => boolean;
 	compile(op: Op, value: Value): CompileOutput;
 }

@@ -84,6 +84,7 @@ registerOperator({
 registerOperator({
 	printing: true,
 	keys: ['a', 'artist'],
+	revealsExtras: () => true,
 	compile: (op, value) =>
 		withOp(op, 'a', () => {
 			const bad = noRegex('a', value);

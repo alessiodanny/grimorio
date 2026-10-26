@@ -110,6 +110,7 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 		const out = def.compile(op, value);
 		if (typeof out !== 'function') return warn(node, out.warning);
 		if (def.printing) printingLevel = true;
+		if (def.revealsExtras?.(value.raw)) options.includeExtras = true;
 		return out;
 	}
 
