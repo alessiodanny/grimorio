@@ -24,6 +24,29 @@ export function makePrinting(partial: Partial<IndexedPrinting> = {}): IndexedPri
 	};
 }
 
+/** Una faccia; i campi testuali normalizzati si derivano da quelli dati. */
+export function makeFace(partial: Partial<CardFace> = {}): CardFace {
+	const name = partial.name ?? 'Test Card';
+	const typeLine = partial.typeLine ?? 'Creature — Test';
+	const text = partial.text ?? '';
+	return {
+		name,
+		nameNorm: normalize(name),
+		manaCost: '',
+		typeLine,
+		typeNorm: normalize(typeLine),
+		text,
+		textNorm: normalize(text),
+		colorMask: 0,
+		manaSymbols: {},
+		power: null,
+		toughness: null,
+		loyalty: null,
+		...partial
+	};
+}
+
+/** Una carta; senza `faces` ne riceve una sola con i valori della carta (colori, mana, P/T). */
 export function makeCard(partial: Partial<IndexedCard> = {}): IndexedCard {
 	counter++;
 	const name = partial.name ?? 'Test Card';
@@ -31,20 +54,11 @@ export function makeCard(partial: Partial<IndexedCard> = {}): IndexedCard {
 	const typeNorm = partial.typeNorm ?? 'creature — test';
 	const textNorm = partial.textNorm ?? '';
 	const manaCost = partial.manaCost ?? '';
-	const face: CardFace = {
-		name,
-		nameNorm,
-		manaCost,
-		typeLine: typeNorm,
-		typeNorm,
-		text: textNorm,
-		textNorm
-	};
-	return {
+	const card: IndexedCard = {
 		oracleId: `oracle-${counter}`,
 		name,
 		nameNorm,
-		faces: [face],
+		faces: [],
 		typeNorm,
 		textNorm,
 		manaCost,
@@ -68,4 +82,23 @@ export function makeCard(partial: Partial<IndexedCard> = {}): IndexedCard {
 		preferred: 0,
 		...partial
 	};
+	if (!partial.faces) {
+		card.faces = [
+			{
+				name,
+				nameNorm,
+				manaCost,
+				typeLine: typeNorm,
+				typeNorm,
+				text: textNorm,
+				textNorm,
+				colorMask: card.colorMask,
+				manaSymbols: card.manaSymbols,
+				power: card.power,
+				toughness: card.toughness,
+				loyalty: card.loyalty
+			}
+		];
+	}
+	return card;
 }

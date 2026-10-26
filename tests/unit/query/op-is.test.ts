@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { makeCard } from './fixtures';
+import { makeCard, makeFace } from './fixtures';
 import { compile, warning } from './op-helpers';
 
 describe('is:', () => {
@@ -70,5 +70,20 @@ describe('is:', () => {
 		expect(warning('is', 'boh')).toMatch(/boh/);
 		expect(warning('is', 'toString')).toMatch(/toString/);
 		expect(warning('is', 'reserved', '>')).toMatch(/is/);
+	});
+});
+
+describe('is:vanilla su più facce', () => {
+	it('basta una faccia creatura senza testo (avventure)', () => {
+		const card = makeCard({
+			layout: 'adventure',
+			typeNorm: 'creature — merfolk\nsorcery — adventure',
+			textNorm: '\nventure into the dungeon.',
+			faces: [
+				makeFace({ typeLine: 'Creature — Merfolk', text: '' }),
+				makeFace({ typeLine: 'Sorcery — Adventure', text: 'Venture into the dungeon.' })
+			]
+		});
+		expect(compile('is', 'vanilla')(card)).toBe(true);
 	});
 });

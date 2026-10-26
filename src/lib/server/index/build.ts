@@ -64,28 +64,41 @@ const rawFacesOf = (oracle: OracleInput): RawFace[] =>
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-function buildFaces(oracle: OracleInput, raw: RawFace[]): CardFace[] {
+function buildFaces(oracle: OracleInput, raw: RawFace[], cardColorMask: number): CardFace[] {
 	const faces =
 		raw.length > 0
-			? raw.map((f) => ({
+			? raw.map((f, i) => ({
 					name: f.name ?? '',
 					manaCost: f.mana_cost ?? '',
 					typeLine: f.type_line ?? '',
-					text: f.oracle_text ?? ''
+					text: f.oracle_text ?? '',
+					// split cards and adventures carry their colors on the card only
+					colorMask: f.colors ? maskFromLetters(f.colors) : cardColorMask,
+					power: f.power ?? (i === 0 ? oracle.power : null),
+					toughness: f.toughness ?? (i === 0 ? oracle.toughness : null),
+					loyalty: f.loyalty ?? (i === 0 ? oracle.loyalty : null)
 				}))
 			: [
 					{
 						name: oracle.name,
 						manaCost: oracle.manaCost ?? '',
 						typeLine: oracle.typeLine,
-						text: oracle.oracleText ?? ''
+						text: oracle.oracleText ?? '',
+						colorMask: cardColorMask,
+						power: oracle.power,
+						toughness: oracle.toughness,
+						loyalty: oracle.loyalty
 					}
 				];
 	return faces.map((f) => ({
 		...f,
 		nameNorm: normalize(f.name),
 		typeNorm: normalize(f.typeLine),
-		textNorm: normalize(f.text)
+		textNorm: normalize(f.text),
+		manaSymbols: manaSymbolsOf(f.manaCost),
+		power: numericStat(f.power),
+		toughness: numericStat(f.toughness),
+		loyalty: numericStat(f.loyalty)
 	}));
 }
 
@@ -98,9 +111,13 @@ function manaSymbolsOf(manaCost: string): Record<string, number> {
 	return symbols;
 }
 
-/** Valore numerico di power/toughness/loyalty: `*` conta come 0 (`1+*` come 1), non numerico → null. */
-function numericStat(raw: string | null): number | null {
-	if (raw === null || raw.trim() === '') return null;
+/**
+ * Valore numerico di power/toughness/loyalty: `*` conta come 0 (`1+*` come 1), `∞` come Infinity
+ * (Scryfall), altrimenti non numerico → null.
+ */
+function numericStat(raw: string | null | undefined): number | null {
+	if (raw == null || raw.trim() === '') return null;
+	if (raw === '∞') return Infinity;
 	const value = Number(raw);
 	if (Number.isFinite(value)) return value;
 	if (raw.includes('*')) {
@@ -155,8 +172,10 @@ function buildLocalized(sorted: PrintingInput[]): Localized[] {
 
 function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMap): IndexedCard {
 	const rawFaces = rawFacesOf(oracle);
-	const faces = buildFaces(oracle, rawFaces);
 	const front = rawFaces[0];
+	const colors = oracle.colors.length > 0 ? oracle.colors : rawFaces.flatMap((f) => f.colors ?? []);
+	const colorMask = maskFromLetters(colors);
+	const faces = buildFaces(oracle, rawFaces, colorMask);
 
 	const sorted = [...prints].sort(byNewest);
 	const indexed = sorted.map((p) => toIndexedPrinting(p, prices.get(p.id)));
@@ -170,7 +189,6 @@ function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMa
 			.map((f) => f.mana_cost ?? '')
 			.filter(Boolean)
 			.join(' // ');
-	const colors = oracle.colors.length > 0 ? oracle.colors : rawFaces.flatMap((f) => f.colors ?? []);
 	const powerRaw = oracle.power ?? front?.power ?? null;
 	const toughnessRaw = oracle.toughness ?? front?.toughness ?? null;
 	const loyaltyRaw = oracle.loyalty ?? front?.loyalty ?? null;
@@ -185,7 +203,7 @@ function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMa
 		manaCost,
 		manaSymbols: manaSymbolsOf(manaCost),
 		cmc: oracle.cmc,
-		colorMask: maskFromLetters(colors),
+		colorMask,
 		identityMask: maskFromLetters(oracle.colorIdentity),
 		power: numericStat(powerRaw),
 		toughness: numericStat(toughnessRaw),

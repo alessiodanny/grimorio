@@ -40,8 +40,18 @@ export interface CardFace {
 	typeNorm: string;
 	text: string;
 	textNorm: string;
+	/** Colori della faccia; per le carte senza colori per faccia (split, avventure) quelli della carta. */
+	colorMask: number;
+	manaSymbols: Record<string, number>;
+	power: number | null;
+	toughness: number | null;
+	loyalty: number | null;
 }
 
+/**
+ * Come Scryfall, `c`, `m`, `pow`, `tou`, `loy` e `is:vanilla` corrispondono se basta una faccia;
+ * i campi omonimi della carta servono all'ordinamento e alla visualizzazione.
+ */
 export interface IndexedCard {
 	oracleId: string;
 	name: string;

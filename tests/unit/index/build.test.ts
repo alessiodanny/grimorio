@@ -80,7 +80,12 @@ describe('buildIndex', () => {
 				typeLine: 'Instant',
 				typeNorm: 'instant',
 				text: 'Lightning Bolt deals 3 damage to any target.',
-				textNorm: 'lightning bolt deals 3 damage to any target.'
+				textNorm: 'lightning bolt deals 3 damage to any target.',
+				colorMask: 8,
+				manaSymbols: { R: 1 },
+				power: null,
+				toughness: null,
+				loyalty: null
 			}
 		]);
 		expect(card).toMatchObject({
@@ -276,7 +281,9 @@ describe('buildIndex', () => {
 			powerRaw: '*',
 			toughnessRaw: '1+*'
 		});
-		expect(make({ power: '∞' })).toMatchObject({ power: null, powerRaw: '∞' });
+		// Scryfall: Infinity Elemental (∞/5) matches pow>=10
+		expect(make({ power: '∞' })).toMatchObject({ power: Infinity, powerRaw: '∞' });
+		expect(make({ power: '?' })).toMatchObject({ power: null, powerRaw: '?' });
 		expect(make({ loyalty: '4' }).loyalty).toBe(4);
 		expect(make({ loyalty: 'X' }).loyalty).toBeNull();
 		expect(make({ loyalty: '*' }).loyalty).toBe(0);
@@ -300,6 +307,28 @@ describe('buildIndex', () => {
 		expect(build('Black Lotus').reserved).toBe(true);
 		expect(card.oracleId).toBe(oracleOf('Serra Angel').oracleId);
 		expect(card.layout).toBe('normal');
+	});
+
+	it('gives every face its own colors, mana symbols and stats (Scryfall matches any face)', () => {
+		const valki = build('Valki, God of Lies // Tibalt, Cosmic Impostor');
+		expect(valki.faces.map((f) => f.colorMask)).toEqual([4, 4 | 8]);
+		expect(valki.faces.map((f) => f.manaSymbols)).toEqual([
+			{ '1': 1, B: 1 },
+			{ '5': 1, B: 1, R: 1 }
+		]);
+		expect(valki.faces.map((f) => [f.power, f.toughness, f.loyalty])).toEqual([
+			[2, 1, null],
+			[null, null, 5]
+		]);
+		// split cards have no face colors: every face takes the card colors
+		const fireIce = build('Fire // Ice');
+		expect(fireIce.faces.map((f) => f.colorMask)).toEqual([2 | 8, 2 | 8]);
+		expect(fireIce.faces.map((f) => f.manaSymbols)).toEqual([
+			{ '1': 1, R: 1 },
+			{ '1': 1, U: 1 }
+		]);
+		const giant = build('Bonecrusher Giant // Stomp');
+		expect(giant.faces.map((f) => f.power)).toEqual([4, null]);
 	});
 
 	it('uses the face colors when the card has no top-level colors', () => {

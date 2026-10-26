@@ -1,6 +1,6 @@
 import type { Op } from '../ast';
 import { matchColor, parseColorValue } from '../colors';
-import type { CompileOutput, IndexedCard } from '../types';
+import type { CardFace, CompileOutput, IndexedCard } from '../types';
 import { registerOperator } from './index';
 
 export type NumberTest = (n: number) => boolean;
@@ -35,7 +35,8 @@ export function invalidValue(key: string, raw: string): { warning: string } {
 	return { warning: `Valore non valido per ${key}: "${raw}"` };
 }
 
-function numericOperator(keys: string[], read: (card: IndexedCard) => number | null): void {
+/** Statistica di faccia: basta una faccia (Avacyn // Avacyn, the Purifier è pow>=6). */
+function numericOperator(keys: string[], read: (face: CardFace) => number | null): void {
 	const key = keys[0];
 	registerOperator({
 		keys,
@@ -44,8 +45,11 @@ function numericOperator(keys: string[], read: (card: IndexedCard) => number | n
 			if (n === null) return invalidValue(key, value.raw);
 			const test = numberTest(op, n);
 			return (card) => {
-				const v = read(card);
-				return v !== null && test(v);
+				for (const face of card.faces) {
+					const v = read(face);
+					if (v !== null && test(v)) return true;
+				}
+				return false;
 			};
 		}
 	});
@@ -67,16 +71,17 @@ registerOperator({
 	}
 });
 
-numericOperator(['pow', 'power'], (card) => card.power);
-numericOperator(['tou', 'toughness'], (card) => card.toughness);
-numericOperator(['loy', 'loyalty'], (card) => card.loyalty);
+numericOperator(['pow', 'power'], (face) => face.power);
+numericOperator(['tou', 'toughness'], (face) => face.toughness);
+numericOperator(['loy', 'loyalty'], (face) => face.loyalty);
 
 registerOperator({
 	keys: ['c', 'color'],
 	compile: (op, value): CompileOutput => {
 		const v = parseColorValue(value.raw);
 		if (!v) return invalidValue('c', value.raw);
-		return (card) => matchColor(card.colorMask, op, v, '>=');
+		// per faccia: Archangel Avacyn (W // R) è c=w e c=r, non c=wr
+		return (card) => card.faces.some((face) => matchColor(face.colorMask, op, v, '>='));
 	}
 });
 
@@ -126,22 +131,25 @@ registerOperator({
 		const wanted = parseManaSymbols(value.raw);
 		if (!wanted) return invalidValue('m', value.raw);
 		const entries = [...wanted];
-		const contains = (card: IndexedCard) => {
+		const contains = (symbols: Record<string, number>) => {
 			for (const [symbol, count] of entries) {
-				if (!Object.hasOwn(card.manaSymbols, symbol) || card.manaSymbols[symbol] < count)
-					return false;
+				if (!Object.hasOwn(symbols, symbol) || symbols[symbol] < count) return false;
 			}
 			return true;
 		};
-		if (op === ':' || op === '>=') return contains;
-		const exact = (card: IndexedCard) => {
-			if (!contains(card)) return false;
-			for (const symbol of Object.keys(card.manaSymbols)) {
-				if (card.manaSymbols[symbol] > 0 && !wanted.has(symbol)) return false;
+		const exact = (symbols: Record<string, number>) => {
+			if (!contains(symbols)) return false;
+			for (const symbol of Object.keys(symbols)) {
+				if (symbols[symbol] > 0 && !wanted.has(symbol)) return false;
 			}
-			for (const [symbol, count] of entries) if (card.manaSymbols[symbol] !== count) return false;
+			for (const [symbol, count] of entries) if (symbols[symbol] !== count) return false;
 			return true;
 		};
-		return op === '=' ? exact : (card) => !exact(card);
+		// per faccia: Bonecrusher Giant // Stomp ({2}{R} // {1}{R}) non è m:rr
+		const anyFace = (test: (symbols: Record<string, number>) => boolean) => (card: IndexedCard) =>
+			card.faces.some((face) => test(face.manaSymbols));
+		if (op === ':' || op === '>=') return anyFace(contains);
+		const isExact = anyFace(exact);
+		return op === '=' ? isExact : (card) => !isExact(card);
 	}
 });

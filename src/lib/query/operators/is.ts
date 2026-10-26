@@ -15,7 +15,9 @@ const CHECKS: Record<string, (card: IndexedCard) => boolean> = {
 	adventure: (card) => card.layout === 'adventure',
 	permanent: (card) => !card.typeNorm.includes('instant') && !card.typeNorm.includes('sorcery'),
 	spell: (card) => !card.typeNorm.includes('land'),
-	vanilla: (card) => card.typeNorm.includes('creature') && card.textNorm === ''
+	// basta una faccia creatura senza testo (Merfolk Secretkeeper // Venture Deeper)
+	vanilla: (card) =>
+		card.faces.some((face) => face.typeNorm.includes('creature') && face.textNorm === '')
 };
 
 registerOperator({

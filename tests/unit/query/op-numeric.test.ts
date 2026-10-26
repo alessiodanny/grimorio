@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { B, G, R, U, W } from '#lib/query/colors';
-import { makeCard } from './fixtures';
+import { makeCard, makeFace } from './fixtures';
 import { compile, warning } from './op-helpers';
 
 describe('mv / cmc / manavalue', () => {
@@ -124,5 +124,58 @@ describe('m / mana', () => {
 		expect(warning('m', 'r!')).toMatch(/r!/);
 		expect(warning('m', '{R')).toMatch(/\{R/);
 		expect(warning('m', '{}')).toMatch(/m/);
+	});
+});
+
+describe('carte a più facce (Scryfall: basta una faccia)', () => {
+	// Archangel Avacyn // Avacyn, the Purifier: W 4/4 // R 6/5
+	const avacyn = makeCard({
+		colorMask: W | R,
+		power: 4,
+		toughness: 4,
+		faces: [
+			makeFace({ name: 'Archangel Avacyn', colorMask: W, power: 4, toughness: 4 }),
+			makeFace({ name: 'Avacyn, the Purifier', colorMask: R, power: 6, toughness: 5 })
+		]
+	});
+	// Nissa, Vastwood Seer // Nissa, Sage Animist: creature 2/2 // planeswalker loyalty 3
+	const nissa = makeCard({
+		power: 2,
+		faces: [
+			makeFace({ power: 2, toughness: 2 }),
+			makeFace({ typeLine: 'Legendary Planeswalker — Nissa', loyalty: 3 })
+		]
+	});
+	// Bonecrusher Giant // Stomp: {2}{R} // {1}{R}
+	const giant = makeCard({
+		manaSymbols: { '2': 1, '1': 1, R: 2 },
+		faces: [
+			makeFace({ manaSymbols: { '2': 1, R: 1 } }),
+			makeFace({ manaSymbols: { '1': 1, R: 1 } })
+		]
+	});
+
+	it('pow, tou e loy confrontano ogni faccia', () => {
+		expect(compile('pow', '5', '>=')(avacyn)).toBe(true);
+		expect(compile('tou', '5')(avacyn)).toBe(true);
+		expect(compile('pow', '7', '>=')(avacyn)).toBe(false);
+		expect(compile('loy', '3', '<=')(nissa)).toBe(true);
+	});
+	it('c usa i colori di ogni faccia: Avacyn è c=w e c=r ma non c=wr né multicolore', () => {
+		expect(compile('c', 'w', '=')(avacyn)).toBe(true);
+		expect(compile('c', 'r', '=')(avacyn)).toBe(true);
+		expect(compile('c', 'wr', '=')(avacyn)).toBe(false);
+		expect(compile('c', 'm')(avacyn)).toBe(false);
+		expect(compile('c', 'w', '<=')(avacyn)).toBe(true);
+	});
+	it('id resta sulla carta intera', () => {
+		const card = makeCard({ identityMask: W | R, faces: avacyn.faces });
+		expect(compile('id', 'wr', '=')(card)).toBe(true);
+	});
+	it('m confronta il costo di ogni faccia', () => {
+		expect(compile('m', 'rr')(giant)).toBe(false);
+		expect(compile('m', '{1}{R}', '=')(giant)).toBe(true);
+		expect(compile('m', '{2}{R}', '=')(giant)).toBe(true);
+		expect(compile('m', '{2}{R}', '!=')(giant)).toBe(false);
 	});
 });

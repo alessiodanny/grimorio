@@ -5,7 +5,7 @@ import { nameMatchLang } from '#lib/query/operators/text';
 import { normalize } from '#lib/query/normalize';
 import type { Op, Value } from '#lib/query/ast';
 import type { CardFace, IndexedCard, Localized, Predicate } from '#lib/query/types';
-import { makeCard, makePrinting } from './fixtures';
+import { makeCard, makeFace, makePrinting } from './fixtures';
 
 function word(raw: string): Value {
 	return { type: 'word', raw };
@@ -27,15 +27,7 @@ function warning(key: string, value: Value, op: Op = ':'): string {
 	return out.warning;
 }
 function face(name: string, typeLine: string, text: string): CardFace {
-	return {
-		name,
-		nameNorm: normalize(name),
-		manaCost: '',
-		typeLine,
-		typeNorm: normalize(typeLine),
-		text,
-		textNorm: normalize(text)
-	};
+	return makeFace({ name, typeLine, text });
 }
 function loc(lang: string, name: string, typeLine: string, text: string): Localized {
 	return {
