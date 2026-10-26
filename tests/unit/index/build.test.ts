@@ -99,6 +99,27 @@ describe('buildIndex', () => {
 		});
 	});
 
+	it('leaves reminder text out of the searchable text, like Scryfall o: (it stays in text)', () => {
+		const text = 'Flying\nCycling {2} ({2}, Discard this card: Draw a card.)\n(Only reminder.)';
+		const card = build('Lightning Bolt', { oracleText: text });
+		expect(card.faces[0].text).toBe(text);
+		expect(card.faces[0].textNorm).toBe('flying\ncycling {2}');
+		expect(card.textNorm).toBe('flying\ncycling {2}');
+		const [it] = buildIndex(
+			[oracleOf('Lightning Bolt')],
+			[
+				printing(oracleOf('Lightning Bolt').oracleId, {
+					lang: 'it',
+					printedName: 'Fulmine',
+					printedText: 'Volare (Questa creatura può bloccare.)'
+				})
+			],
+			noPrices
+		).cards[0].localized;
+		expect(it.textNorm).toBe('volare');
+		expect(it.text).toBe('Volare (Questa creatura può bloccare.)');
+	});
+
 	it('keeps one localized entry per language, from the newest printing with a printed name', () => {
 		const card = build('Lightning Bolt');
 		const langs = card.localized.map((l) => l.lang);

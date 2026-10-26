@@ -62,6 +62,20 @@ const rawFacesOf = (oracle: OracleInput): RawFace[] =>
 		? (oracle.cardFaces as RawFace[])
 		: [];
 
+const REMINDER_RE = /\s*\([^()]*\)/g;
+
+/** Testo cercabile: senza il testo di richiamo tra parentesi, come `o:` di Scryfall. */
+function searchableText(text: string): string {
+	return normalize(
+		text
+			.replace(REMINDER_RE, '')
+			.split('\n')
+			.map((line) => line.trim())
+			.filter(Boolean)
+			.join('\n')
+	);
+}
+
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 function buildFaces(oracle: OracleInput, raw: RawFace[], cardColorMask: number): CardFace[] {
@@ -94,7 +108,7 @@ function buildFaces(oracle: OracleInput, raw: RawFace[], cardColorMask: number):
 		...f,
 		nameNorm: normalize(f.name),
 		typeNorm: normalize(f.typeLine),
-		textNorm: normalize(f.text),
+		textNorm: searchableText(f.text),
 		manaSymbols: manaSymbolsOf(f.manaCost),
 		power: numericStat(f.power),
 		toughness: numericStat(f.toughness),
@@ -162,7 +176,7 @@ function buildLocalized(sorted: PrintingInput[]): Localized[] {
 			name: p.printedName,
 			nameNorm: normalize(p.printedName),
 			typeNorm: normalize(p.printedTypeLine ?? ''),
-			textNorm: normalize(p.printedText ?? ''),
+			textNorm: searchableText(p.printedText ?? ''),
 			typeLine: p.printedTypeLine,
 			text: p.printedText
 		});
