@@ -194,6 +194,24 @@ describe('type (t:)', () => {
 		expect(compile('t', word('esploratore'))(goblin)).toBe(true);
 		expect(compile('t', word('istantaneo'))(bolt)).toBe(true);
 	});
+	it('una parola di tipo inglese cerca solo nel tipo inglese (Scryfall)', () => {
+		// Portuguese prints Drake as "Dragonete", German Auras of old as "Verzaubere Land"
+		const drake = makeCard({
+			typeNorm: 'creature — drake',
+			localized: [loc('pt', 'Draco Azul', 'Criatura — Dragonete', '')]
+		});
+		const aura = makeCard({
+			typeNorm: 'enchantment — aura',
+			localized: [loc('de', 'Fäulnis', 'Verzaubere Land', '')]
+		});
+		expect(compile('t', word('dragon'))(drake)).toBe(false);
+		expect(compile('t', word('land'))(aura)).toBe(false);
+		expect(compile('t', word('legendary creature'))(drake)).toBe(false);
+		// non-English words still reach the printed type lines
+		expect(compile('t', word('dragonete'))(drake)).toBe(true);
+		expect(compile('t', word('verzaubere'))(aura)).toBe(true);
+		expect(compile('t', word('creatura'))(goblin)).toBe(true);
+	});
 	it('regex -> warning', () => {
 		expect(warning('t', regex('gob'))).toMatch(/regex/i);
 	});

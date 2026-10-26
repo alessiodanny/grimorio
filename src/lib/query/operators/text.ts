@@ -1,6 +1,7 @@
 import { RE2JS } from 're2js';
 import type { Op, Value } from '../ast';
 import { normalize } from '../normalize';
+import { isEnglishTypeTerm } from '../type-words';
 import type { CompileOutput, IndexedCard, IndexedPrinting, Predicate } from '../types';
 import { registerOperator } from './index';
 
@@ -59,8 +60,10 @@ registerOperator({
 			const bad = noRegex('t', value);
 			if (bad) return bad;
 			const term = normalize(value.raw);
+			const englishOnly = isEnglishTypeTerm(term);
 			return (card) => {
 				if (card.typeNorm.includes(term)) return true;
+				if (englishOnly) return false;
 				for (const l of card.localized) if (l.typeNorm.includes(term)) return true;
 				return false;
 			};
