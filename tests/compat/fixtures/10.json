@@ -1,0 +1,33 @@
+{
+	"query": "loy=4 t:planeswalker c:b",
+	"oracleIds": [
+		"092ceffb-1ee4-452c-b15e-5b79267d42a6",
+		"131096a3-2d53-4ec2-96d3-fcb58e698a13",
+		"15e3e226-0dd1-4c9b-a7ec-af67509cbfc5",
+		"1f1f1ae7-dd00-4825-832e-3a049cf8ce73",
+		"22b5721d-c187-4e0f-b752-52c2a26f3505",
+		"298fd21f-8ac8-49a4-8ed6-689576ff4241",
+		"3321c134-bf5b-4f63-8035-fca0bbdfa86b",
+		"33ad9da4-35d0-467f-be3b-abb77c00c3d3",
+		"4f66489c-5a19-40ad-9126-461fa8231f1b",
+		"581eedc4-efe4-4ae4-baf2-88071e7e6f6d",
+		"5cf86603-cc47-4644-890a-0997c694817f",
+		"753dcc18-3697-49c5-80c6-2d8dc8ee8c9a",
+		"79a1783f-ea7e-4cdf-95f5-53b383d38c66",
+		"7a8edf45-206e-4d0e-bd69-06f1ca70d17c",
+		"863a148c-596a-492b-b68e-3e1cbfcb140f",
+		"9a3d148c-e1bb-4e7a-a588-00a24041ebf7",
+		"a95d29b9-c30b-4e63-afcb-dec7ed522c5a",
+		"c151e8b7-4b28-4f03-8a81-9bf623f893d7",
+		"ce79bbd2-edf0-4d5e-9aaf-717ec3960c48",
+		"cffb615c-2de0-4c65-9d0b-08a649ba0695",
+		"d654dd73-763d-4dfb-a30f-a058fd7f27a6",
+		"e0df8e2a-96d2-4e4d-b065-aa2e162abbfe",
+		"e1105d84-86b5-44ef-9efc-d994ee1c35cc",
+		"f3ad60a6-05d0-48a1-a804-7900d306d613",
+		"fa43077b-5d8b-4fb1-8dda-2a9185e6715e",
+		"fbffaf9f-40e7-4113-a037-533b733cebce",
+		"fd769cfb-668c-4557-a907-c6c17539c96a",
+		"fee680c6-afe2-4321-9d8a-8f81a612a53b"
+	]
+}

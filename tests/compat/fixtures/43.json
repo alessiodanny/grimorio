@@ -1,0 +1,21 @@
+{
+	"query": "legal:pioneer t:land o:\"enters tapped\" o:\"scry 1\"",
+	"oracleIds": [
+		"0ca4e80e-c19c-4b74-b531-c5a4dc5a8ba9",
+		"172f86b6-9580-4eb2-b7dc-2a44277d978b",
+		"2b65eb80-6fb7-429f-81f2-2fe125eba634",
+		"33b9b3bd-33ca-46f3-b8bb-a978bc3d1085",
+		"3a3a1b35-ae4d-49d5-ae09-5a1693ad53ce",
+		"3baa8e38-ef93-435d-b63e-f781d5bfcc68",
+		"45773715-3f46-4671-b633-bf087e892e26",
+		"6cd58a88-6434-4c55-bf93-a739b5ed9bc1",
+		"6f0d94d9-64bb-4175-83bc-301e8f79f54f",
+		"79f94050-d850-41ca-b1db-5ae0cf743f0a",
+		"7c439c18-31dc-41fe-b03d-3fca06e6fc0b",
+		"7e26f0b7-20e6-46d5-8130-d98c14d6aa29",
+		"89f43e27-790b-4ca1-8ba7-0882b31e0783",
+		"dc55421f-dee8-4263-9df0-2365df5f14bb",
+		"e521322b-0e83-458c-8936-7021a80ee279",
+		"e6e6fce8-0f6a-4b84-865e-d4e4a4182f9f"
+	]
+}

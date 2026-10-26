@@ -19,13 +19,16 @@
 		"format": "prettier --write .",
 		"test": "vitest run --project unit",
 		"test:int": "vitest run --project int --passWithNoTests",
+		"test:compat": "vitest run --project compat --reporter=verbose",
+		"test:bench": "vitest run --project bench --reporter=verbose",
 		"test:e2e": "playwright test",
 		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
 		"import": "node worker/import.ts",
-		"seed:fixtures": "node scripts/seed-fixtures.ts"
+		"seed:fixtures": "node scripts/seed-fixtures.ts",
+		"compat:refresh": "node scripts/compat.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",

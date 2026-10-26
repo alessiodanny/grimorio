@@ -1,0 +1,13 @@
+{
+	"query": "e:mh2 o:evoke",
+	"oracleIds": [
+		"0d6b89dc-23fb-48e9-a54b-cea2838ae7c8",
+		"377179d5-ac83-4d34-b5b1-f3d8caa60f79",
+		"8b7a3613-f1bd-4262-9b11-b631167c2c2d",
+		"c85d824b-c190-4d04-ab99-918ad0e6516c",
+		"d1ec1e4e-faa6-4afc-9e00-a3327105c11b",
+		"dcb9c2a7-ae54-4ddc-a567-640bf4bf4366",
+		"f90ebf35-08f9-4277-92d9-75165f32a84e",
+		"fbf9f8c5-849f-45d5-8129-5fc683c21a04"
+	]
+}

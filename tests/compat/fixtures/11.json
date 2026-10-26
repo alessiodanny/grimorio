@@ -1,0 +1,33 @@
+{
+	"query": "o:\"draw a card\" c:u mv=1 t:instant",
+	"oracleIds": [
+		"116ee88e-9e13-4f21-bc6a-efa994b5bf75",
+		"279f3aa5-5807-4797-8cd1-e009984a3691",
+		"29d828fa-a813-48f6-8dcb-43f6047b88a3",
+		"4262a726-d1da-4bdc-ab14-73212aa83f9c",
+		"445c46d1-b571-4fe9-92cc-2873242d748f",
+		"4a40cee1-fc09-4f97-aef8-440778d8c0ca",
+		"4c9bcba6-87b5-4fb3-97ee-6fe5b739337d",
+		"66810ef7-ea3a-4afa-92f0-b21ec52cc8d0",
+		"713332c1-5bd8-400f-bfff-c1ca0697a043",
+		"74b8976a-15cb-4604-a65d-ca9735cd6000",
+		"76347258-71d5-4874-adde-ff7aa932b808",
+		"7ac49129-7da2-4729-b48c-b6da279c212e",
+		"7da64f81-64d0-4019-a208-9ee8b6782d85",
+		"83101ba8-a569-4827-8c53-9ca0dfcd59a7",
+		"851333be-d7d5-472a-95cb-0a28da09ce24",
+		"873abbf4-c9b5-4b8f-8cd0-613cf3b9b1d5",
+		"90fe98df-4f87-49ff-b562-0ed51d1d3a1c",
+		"a4a8af4e-8686-45ba-94fd-ccf6cc8adaae",
+		"a6605c50-558e-417c-8c75-6c45b06d6e13",
+		"b1f2b26c-91b2-4f3c-9f48-6429ec3fde48",
+		"b36271cb-cda2-434a-a580-6050dc460409",
+		"c68964df-51ae-43b0-abea-74735016c13f",
+		"c81ca8ff-92f3-481e-82f7-0673b6c74ea0",
+		"cf188dd3-1927-481b-b8c0-93b1222dbf53",
+		"d64feb23-8259-4445-9b40-efc8b4466679",
+		"e3ad9287-ef13-4b66-9df8-b17e15bb4b0f",
+		"e89a3ce0-6b38-4326-a7af-8575af371baa",
+		"e8d5f31c-7abf-4fbb-977e-8353a97daf7a"
+	]
+}

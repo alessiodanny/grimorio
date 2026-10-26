@@ -22,6 +22,27 @@ export default defineConfig({
 					hookTimeout: 120_000,
 					testTimeout: 30_000
 				}
+			},
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'compat',
+					environment: 'node',
+					include: ['tests/compat/**/*.{test,spec}.ts'],
+					// loading the full index from Postgres takes a while
+					hookTimeout: 300_000,
+					testTimeout: 300_000
+				}
+			},
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'bench',
+					environment: 'node',
+					include: ['tests/bench/**/*.{test,spec}.ts'],
+					hookTimeout: 120_000,
+					testTimeout: 300_000
+				}
 			}
 		]
 	}

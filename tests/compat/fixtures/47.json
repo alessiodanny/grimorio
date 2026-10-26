@@ -1,0 +1,25 @@
+{
+	"query": "restricted:vintage t:artifact",
+	"oracleIds": [
+		"0677f49e-f8bf-4349-af52-2ccde9287c2e",
+		"0c6c5336-9233-4ab1-9d55-79f20be7ea57",
+		"2c63e4e1-89d2-4bc6-a232-94e75c4b1c8a",
+		"32e5339e-9e4f-46f8-b305-f9d6d3ba8bb5",
+		"376ee366-e082-402f-b4db-6592fcfcacd2",
+		"4514777d-0589-4631-978b-ff244167c176",
+		"5089ec1a-f881-4d55-af14-5d996171203b",
+		"69d994f2-b8f6-425f-9655-977c2144d40c",
+		"6ad8011d-3471-4369-9d68-b264cc027487",
+		"736892cb-a34b-4bb9-b56c-e26e3db207a2",
+		"74027ba4-a6ba-4696-baf1-60ef0b27ee0a",
+		"824597b8-c89a-47ec-8526-7efc6e24ef0e",
+		"994bc16d-fdc6-475c-96df-beeb4d5aa03e",
+		"99d4d99d-cf56-45aa-aa39-a250695612f2",
+		"9b0abb58-4e2c-45dc-99b1-61a4cb79354b",
+		"a698c9f5-325a-49f6-8902-eef09f4260c5",
+		"d5ed1233-df87-4b90-8918-13922ec95249",
+		"eb9c9a34-88a8-4afe-a053-806f6b29834f",
+		"ed85fa82-e4fa-434b-92a8-36b6075708d1",
+		"ee6099b0-fb1f-42f1-b862-7708c6e36d05"
+	]
+}

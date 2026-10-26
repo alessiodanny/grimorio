@@ -1,0 +1,15 @@
+{
+	"query": "banned:commander c:b",
+	"oracleIds": [
+		"124c8663-21f3-4cd8-a060-9d04be35c43f",
+		"2d2fab27-8793-4212-a512-c4f0c8c55eeb",
+		"632de66b-2314-4299-847c-16a84bf9121f",
+		"65a9f643-063f-406a-8d5a-5ebbe0f04c3d",
+		"74f10b9a-a286-49b2-bfa1-a427ff041bd4",
+		"9e0ed4b0-28b5-44be-ab83-f1e8eb07138d",
+		"a6708b11-1bcd-4208-a967-fe91f2e3313c",
+		"d5d91377-fd66-4dbe-a092-07f2ea379ca7",
+		"f759d112-76db-4091-a22b-b9f19ab6fa5f",
+		"f7f76f39-a0de-4bda-86b6-0f291892fcec"
+	]
+}

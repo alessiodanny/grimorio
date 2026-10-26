@@ -1,0 +1,22 @@
+{
+	"query": "r:mythic s:dom",
+	"oracleIds": [
+		"060209fa-4b7d-4e08-bf8b-8759bba5641b",
+		"11173ad3-c007-478f-bce0-d756eac07ccb",
+		"1cdba3c1-19e1-43c3-a0d8-5fb2b88060d8",
+		"4b8bf64b-4800-45ff-81c6-2857f34999b5",
+		"562c9c68-e5a7-45ab-b098-5b649d165ff5",
+		"592c91fc-6430-4c76-9460-65f047350f67",
+		"667ece0e-a474-4e11-8ac4-6c8fc354457c",
+		"73b3682f-396a-4ebe-aaac-6ce3ee36283a",
+		"761bb894-d3f9-4248-af76-1559c502e342",
+		"7a43bd27-fdd8-41f0-9bc4-92568f3408f1",
+		"a56c5ca5-70eb-4d5f-8116-2acbe5f5a3cb",
+		"c15bb7eb-aaaa-4468-9641-8f706d6137e8",
+		"c2f42c67-ff88-4248-bfa5-79a18c6473d5",
+		"c803b788-4213-4fab-b841-7e5bbf66088e",
+		"d7315b3b-6e5d-4d28-a503-bfae1daf6c43",
+		"e4625704-1d52-44e4-804f-2f45644d76ac",
+		"f2f165b6-ef0a-42ad-9352-ba68be8248b0"
+	]
+}

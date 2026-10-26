@@ -1,0 +1,108 @@
+# Scryfall compatibility queries (spec §10): one per line, compared by oracle_id sets with
+# /cards/search?unique=cards. Lines starting with # are comments. Every query returns at most
+# 525 cards on Scryfall. Refresh the expected results with `pnpm compat:refresh`.
+lightning
+!"Lightning Bolt"
+!"Sol Ring"
+!"Jace, the Mind Sculptor"
+angel c:w pow>=5
+t:dragon c:r pow>=6
+t:"legendary creature" t:angel
+t:planeswalker loy>=6
+t:planeswalker c:g loy<=3
+loy=4 t:planeswalker c:b
+o:"draw a card" c:u mv=1 t:instant
+o:"destroy all creatures"
+o:/^when this creature enters, destroy target/
+o:"~ can't be countered"
+o:/scry [3-9]/ t:sorcery
+c=rg t:creature pow>=5
+c:c t:artifact t:creature mv>=8
+c:m t:legendary t:creature id=esper
+id=c t:legendary t:creature
+c:wubrg
+c>=br t:instant
+c!=c t:land
+id=mardu is:commander
+m:ggg t:creature
+m:rr t:instant
+m:{W/U}
+m:{2/G}
+m={X}{R}
+mv=0 t:artifact o:"sacrifice ~"
+# Known mismatch: Scryfall shows Unsanctioned (und) cards, which are legal nowhere and never in
+# boosters; our "unplayable promo" rule hides them together with Heroes of the Realm (no field tells them apart).
+mv>=10
+mv:odd t:dragon c:r mv>=7
+mv=even t:wurm
+pow=0 tou>=6 t:creature
+tou=1 pow>=5 t:creature
+tou>=12
+r:mythic s:dom
+r>=rare s:neo t:artifact
+r<uncommon s:lea
+e:mh2 o:evoke
+set:war t:planeswalker
+f:standard t:creature c:g mv=2
+f:pauper t:creature keyword:flying c:u mv<=2
+legal:pioneer t:land o:"enters tapped" o:"scry 1"
+banned:modern
+banned:legacy
+restricted:vintage
+restricted:vintage t:artifact
+restricted:vintage c:u
+banned:commander c:b
+keyword:flying keyword:vigilance c:w pow>=4
+keyword:cascade
+keyword:"first strike" keyword:lifelink
+keyword:convoke c:w
+# Known mismatch: Scryfall finds Persecute Artist, credited to Rebecca “Don't Mess with Me” Guay;
+# a: is a substring match here.
+a:"rebecca guay"
+a:"seb mckinnon" t:creature
+a:"john avon" t:land
+artist:terese t:land
+year=1994 t:creature c:r
+year>=2025 t:dragon
+year<1995 t:land
+lang:ja s:war t:planeswalker
+lang:it s:leg t:creature c:u
+lang:ko t:legendary s:4ed
+usd>=500
+usd>=100 t:planeswalker
+eur>=300
+eur>=50 t:land
+eur<0.10 t:legendary t:creature c:g
+usd<0.25 is:commander id=wubrg
+# Known mismatch: Surgeon General Commander (und) and Princess Twilight Sparkle (ptg), see mv>=10.
+is:commander id=wubrg
+is:reserved t:land
+is:mdfc t:land c:b
+is:split mv>=4
+is:vanilla t:creature mv=1
+is:permanent o:"flash" t:enchantment c:u
+is:spell t:artifact o:"destroy target artifact"
+unique:prints !"Sol Ring"
+unique:prints t:sliver mv=5
+unique:prints s:lea t:artifact
+order:edhrec t:sliver
+order:mv dir:desc t:eldrazi
+order:usd dir:desc s:lea r:rare
+dir:asc order:power t:hydra
+(t:elf or t:goblin) c:g mv=1 t:creature
+-t:creature c:g o:"search your library for a basic land"
+t:artifact -t:creature o:"{T}: Add {C}{C}"
+(c:r or c:b) t:instant o:"destroy target creature"
+t:legendary (t:elf or t:druid) id:g
+-is:permanent o:"counter target spell" c:u mv<=2
+(keyword:flying or keyword:reach) tou>=6 t:creature c:g
+t:vampire -c:b
+t:goblin (pow>=3 or tou>=3) mv<=2
+(o:"each opponent loses" or o:"each opponent discards") c:b mv<=2
+(bolt or blast) c:r t:instant
+-keyword:flying t:angel
+t:dragon -(c:r or c:b)
+(banned:modern or banned:pioneer) c:g
+-(f:commander) t:creature c:g mv=2
+lang:de -t:creature s:4ed
+(s:lea or s:leb) -r:common t:creature

@@ -1,0 +1,10 @@
+{
+	"query": "-keyword:flying t:angel",
+	"oracleIds": [
+		"1a89c623-c9c3-443c-bbd3-834767b6bdb8",
+		"57012049-06d7-4354-8125-9ea9e742f14d",
+		"683c81ae-38cd-4db1-b7e7-a09d34b6431e",
+		"c8c110db-4d98-4087-a3b0-c7fe88b5e38a",
+		"e8521fdf-0896-4747-8c66-ea3bb69eb876"
+	]
+}

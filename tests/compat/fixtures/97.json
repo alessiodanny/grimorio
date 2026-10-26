@@ -1,0 +1,22 @@
+{
+	"query": "(banned:modern or banned:pioneer) c:g",
+	"oracleIds": [
+		"002965be-a36f-4a09-9ce0-c6535bca1703",
+		"050f5733-7c0b-4991-9a6c-7ea12ccf0ca9",
+		"0ff11a61-6fe3-4c70-aba8-417023a5e54e",
+		"1197a595-3afc-4f18-b868-bbb096771922",
+		"1bf08ba0-4235-4dea-9722-ed991a3b6044",
+		"22f1a4a4-c423-4d1c-8775-0ed604a9fa51",
+		"5fae52ed-1b84-406e-951d-b0d329dc48a7",
+		"60c60923-ff1b-43f7-8768-731499fcffc9",
+		"686f4a37-b5e4-46d4-9e0e-11794b2d12cd",
+		"6f856f99-4cb4-479d-958d-964220965ed6",
+		"97acd977-164d-49d5-b3a1-72e0d75c9016",
+		"cf288b0a-a343-4ef7-ba02-4f83a6dabeaf",
+		"d00ade82-caab-43c6-9756-6e9e6edfc519",
+		"e5df4597-1647-4ac2-bdb3-a517598d1431",
+		"ee302659-59ed-4eef-babe-451b9ccf7f14",
+		"f0587c55-06c1-4930-a62e-668f37464ce9",
+		"f8b9dd54-0837-47f4-ad14-7a0322d46d5f"
+	]
+}

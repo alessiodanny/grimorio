@@ -1,0 +1,32 @@
+{
+	"query": "keyword:\"first strike\" keyword:lifelink",
+	"oracleIds": [
+		"0334a2f8-a74a-44c9-ba64-d9b7fabe160c",
+		"0e11792b-7fe5-4208-aa0b-e5d09b2b65fe",
+		"16a44586-ea1d-45f1-b9de-da1c11f729df",
+		"1c96772b-463c-4655-836b-cf6e9dc6319f",
+		"3eb02993-b2fc-4185-aa67-08c8f133ce42",
+		"43b5dbe9-41f7-4082-944b-ea9d6292c6fd",
+		"48a773d0-c433-4463-b50f-b6d4604a042c",
+		"4b6377da-83e7-4519-9582-16a9c16b8faa",
+		"4dd704bc-861a-420f-8016-c73e9bbcbb04",
+		"4e6c71e8-aeaf-404e-84c2-c79f2a1cbe4b",
+		"51622e89-aa5e-4dd6-a078-eb45e8ebb434",
+		"57170e91-6ebe-4b14-bf56-96d8cf6a4d03",
+		"585eb5bc-5a3d-44d8-b593-1ff0d67f96a7",
+		"592c91fc-6430-4c76-9460-65f047350f67",
+		"690f79f3-e6a5-4542-8401-61a9bf645d55",
+		"695ee4fe-356d-47fb-9442-d171b618151c",
+		"849741a3-9e64-41a9-a4f4-d146a7d42389",
+		"8652d88f-edca-4235-b942-6e7467608de8",
+		"8ae76292-daf2-4200-924f-58a92fa1ba29",
+		"a15547d0-bbcb-41ee-a9ae-8325a9e7fe1f",
+		"a3023de2-61e7-4f46-aa4a-09d08ee7d939",
+		"b23587e0-9fb7-492e-8bb4-f218e8e4ce6c",
+		"b4ce2c8f-a19c-461e-8a2e-0ec2bd3ebca3",
+		"be37ef9d-955a-417e-bde8-bb9e0bdf3612",
+		"f1d2f437-d474-4617-aea6-102daa5e5a15",
+		"f3e23d5e-bd88-4e7c-a3fb-db2a8cb05b22",
+		"fdf0fba8-f335-419c-b96b-e99037727c43"
+	]
+}

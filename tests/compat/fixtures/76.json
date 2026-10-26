@@ -1,0 +1,14 @@
+{
+	"query": "is:spell t:artifact o:\"destroy target artifact\"",
+	"oracleIds": [
+		"0c5a7772-8358-4549-a583-f54246869e20",
+		"3989308a-4c0f-493a-b38f-cb4f5019dfe7",
+		"3a07e22c-71cd-4723-b07e-0ff02009a878",
+		"549dc9f3-1fda-4ad3-87bc-8a990800380b",
+		"64c7e03d-ba38-4979-8889-9bf0e7b8c66e",
+		"91fc862d-fdde-45ea-a05d-30d38e7a735c",
+		"97818ed4-3590-4a3b-92ce-716f9cfdc78e",
+		"b400536c-ea8b-4237-90da-1d3ac139881d",
+		"ccc2eb6d-21cf-45cf-b4e4-4b2a2517136a"
+	]
+}

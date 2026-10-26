@@ -1,0 +1,29 @@
+{
+	"query": "t:goblin (pow>=3 or tou>=3) mv<=2",
+	"oracleIds": [
+		"0a028cee-0f23-43d5-991f-2d10de044d59",
+		"17cd8d1b-0099-4f01-af2d-da5cd1faf116",
+		"1bcac664-835a-4474-8ca4-263801bde08e",
+		"29f22168-21aa-4ca9-ab72-b09396a12c76",
+		"4b4c76e1-c480-4d10-93d4-483ef2debc4b",
+		"4d92b3d3-d34b-430f-af6a-db512d204d06",
+		"4dac142a-c8f8-45c8-85d3-40e170dee112",
+		"582c7e54-d64c-4ffb-ae5f-d2752b3ed10b",
+		"5d58aefe-a3df-4e0a-b679-b967cd5fd2c6",
+		"614feadd-b74f-4d9c-a0a3-3a63724956af",
+		"8676e917-17dd-4047-99c4-402f2e909e16",
+		"a66d8dc6-ced4-4b24-b0c2-3557b2a851be",
+		"a8c44bd9-6470-47d7-934f-77c76a44a984",
+		"aa5b06a4-90c3-45e7-ab83-cb5c96ded21d",
+		"ada3247e-ec5e-499d-bc15-1d9dd80a59ae",
+		"af38d683-77a3-4599-ad2a-1c293ae01d45",
+		"b7163800-41fc-410a-9650-50ae90842170",
+		"b92fc9c1-7264-4894-90b8-a193039489c5",
+		"c18ab011-c5e0-4174-b623-d89e4d745ce6",
+		"d5142292-446a-413b-85a0-be8a59cec1f8",
+		"dd5a9ea5-0f27-4492-97d1-1a9970094c19",
+		"f835a8d3-e117-4669-9952-6e9ce13b35fa",
+		"faf81ae0-0b35-45ef-a50d-6cecf0c0eeeb",
+		"fe769071-3f99-411b-878a-57a2200649a0"
+	]
+}

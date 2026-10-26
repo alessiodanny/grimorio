@@ -1,0 +1,9 @@
+{
+	"query": "usd<0.25 is:commander id=wubrg",
+	"oracleIds": [
+		"13a3e61d-c9ff-447d-9016-09a183b7af1d",
+		"5aafc6c3-14f2-45b1-bd5b-c27760d791dd",
+		"a7656948-4d7d-47f7-b8a1-fc9716155e37",
+		"cda39514-86c9-483e-8d95-fd08138ce33a"
+	]
+}

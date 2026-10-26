@@ -1,0 +1,58 @@
+# Nightly Scryfall compatibility (spec §10): real import into a throwaway Postgres, fresh
+# Scryfall fixtures, then the compat suite (≥ 95% of tests/compat/queries.txt must match).
+name: nightly-compat
+
+on:
+  schedule:
+    - cron: '0 5 * * *' # 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: grimorio
+          POSTGRES_PASSWORD: grimorio
+          POSTGRES_DB: grimorio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U grimorio -d grimorio"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://grimorio:grimorio@localhost:5432/grimorio
+      # Contact sent to Scryfall in the User-Agent: repository variable, or secret as a fallback.
+      SCRYFALL_CONTACT: ${{ vars.SCRYFALL_CONTACT || secrets.SCRYFALL_CONTACT }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - name: Import Scryfall bulk data (runImport with the real source)
+        run: node worker/import.ts
+      - name: Refresh the Scryfall fixtures
+        run: pnpm compat:refresh
+      - name: Compatibility suite
+        run: pnpm test:compat
+        env:
+          COMPAT_DATABASE_URL: ${{ env.DATABASE_URL }}
+      - name: Upload the refreshed fixtures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compat-fixtures
+          path: tests/compat/fixtures
+          if-no-files-found: ignore
