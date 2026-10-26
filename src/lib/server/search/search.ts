@@ -188,8 +188,16 @@ function run(index: SearchIndex, q: string, page: number): SearchResponse {
 	return finish(rows.length, results, suggestions);
 }
 
-/** Esegue una ricerca: parse → compile → filtro → ordinamento → pagina (60), con cache LRU. */
-export function search(index: SearchIndex, q: string, opts: { page: number }): SearchResponse {
+/**
+ * Esegue una ricerca: parse → compile → filtro → ordinamento → pagina (60), con cache LRU.
+ * `cache: false` esegue sempre la query senza leggere né scrivere la cache (benchmark).
+ */
+export function search(
+	index: SearchIndex,
+	q: string,
+	opts: { page: number; cache?: boolean }
+): SearchResponse {
+	if (opts.cache === false) return run(index, q, opts.page);
 	if (cachedFor !== index) {
 		cache.clear();
 		cachedFor = index;

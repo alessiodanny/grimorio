@@ -255,6 +255,16 @@ describe('search', () => {
 		expect(other).not.toBe(a);
 	});
 
+	it('cache: false runs the query again and leaves the cache alone (benchmarks)', () => {
+		const cached = search(idx, 't:goblin', { page: 1 });
+		const fresh = search(idx, 't:goblin', { page: 1, cache: false });
+		expect(fresh).not.toBe(cached);
+		expect(fresh).toEqual({ ...cached, tookMs: expect.any(Number) });
+		expect(search(idx, 't:goblin', { page: 1 })).toBe(cached);
+		const uncachedOnly = search(idx, 't:elf', { page: 1, cache: false });
+		expect(search(idx, 't:elf', { page: 1 })).not.toBe(uncachedOnly);
+	});
+
 	it('caches parse errors and drops the cache when the index object changes', () => {
 		const e1 = search(idx, '(t:elf', { page: 1 });
 		expect(search(idx, '(t:elf', { page: 1 })).toBe(e1);
