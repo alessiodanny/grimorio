@@ -101,6 +101,8 @@ describe('buildIndex', () => {
 	});
 
 	it('leaves reminder text out of the searchable text, like Scryfall o: (it stays in text)', () => {
+		const cleave = build('Lightning Bolt', { oracleText: 'Search for a [basic land] card.' });
+		expect(cleave.textNorm).toBe('search for a basic land card.');
 		const text = 'Flying\nCycling {2} ({2}, Discard this card: Draw a card.)\n(Only reminder.)';
 		const card = build('Lightning Bolt', { oracleText: text });
 		expect(card.faces[0].text).toBe(text);
@@ -341,7 +343,8 @@ describe('buildIndex', () => {
 		expect(make({ power: '∞' })).toMatchObject({ power: Infinity, powerRaw: '∞' });
 		expect(make({ power: '?' })).toMatchObject({ power: null, powerRaw: '?' });
 		expect(make({ loyalty: '4' }).loyalty).toBe(4);
-		expect(make({ loyalty: 'X' }).loyalty).toBeNull();
+		// Scryfall counts X like *: Nissa, Steward of Elements is loy<=3
+		expect(make({ loyalty: 'X' }).loyalty).toBe(0);
 		expect(make({ loyalty: '*' }).loyalty).toBe(0);
 		expect(make({}).loyalty).toBeNull();
 	});

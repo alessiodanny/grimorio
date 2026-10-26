@@ -73,6 +73,7 @@ function searchableText(text: string): string {
 	return normalize(
 		text
 			.replace(REMINDER_RE, '')
+			.replace(/[[\]]/g, '') // Cleave: "Search your library for a [basic land] card"
 			.split('\n')
 			.map((line) => line.trim())
 			.filter(Boolean)
@@ -130,15 +131,15 @@ function manaSymbolsOf(manaCost: string): Record<string, number> {
 }
 
 /**
- * Valore numerico di power/toughness/loyalty: `*` conta come 0 (`1+*` come 1), `∞` come Infinity
- * (Scryfall), altrimenti non numerico → null.
+ * Valore numerico di power/toughness/loyalty: `*` e `X` contano come 0 (`1+*` come 1), `∞` come
+ * Infinity (Scryfall), altrimenti non numerico → null.
  */
 function numericStat(raw: string | null | undefined): number | null {
 	if (raw == null || raw.trim() === '') return null;
 	if (raw === '∞') return Infinity;
 	const value = Number(raw);
 	if (Number.isFinite(value)) return value;
-	if (raw.includes('*')) {
+	if (raw.includes('*') || raw.includes('X')) {
 		const lead = parseFloat(raw);
 		return Number.isFinite(lead) ? lead : 0;
 	}
