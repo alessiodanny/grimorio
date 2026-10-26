@@ -15,7 +15,7 @@ export function nameMatchLang(card: IndexedCard, termNorm: string): string | nul
 }
 
 /** `:` e `=` usano il predicato, `!=` lo nega, gli altri operatori sono un warning. */
-function withOp(op: Op, key: string, build: () => CompileOutput): CompileOutput {
+export function withOp(op: Op, key: string, build: () => CompileOutput): CompileOutput {
 	if (op !== ':' && op !== '=' && op !== '!=')
 		return { warning: `Operatore non valido per ${key}` };
 	const out = build();
