@@ -1,0 +1,83 @@
+import type { Op, Value } from './ast';
+
+export interface ImageRef {
+	normal: string;
+	back?: string;
+} // small = normal.replace('/normal/','/small/')
+
+export interface IndexedPrinting {
+	id: string;
+	set: string;
+	cn: string;
+	lang: string;
+	rarityRank: number; // common0 uncommon1 rare2 mythic3 special4 bonus5
+	year: number;
+	released: string;
+	artistNorm: string | null;
+	eur: number | null;
+	usd: number | null;
+	image: ImageRef | null;
+	promo: boolean;
+	digital: boolean;
+	highres: boolean;
+}
+
+export interface Localized {
+	lang: string;
+	name: string;
+	nameNorm: string;
+	typeNorm: string;
+	textNorm: string;
+	typeLine: string | null;
+	text: string | null;
+}
+
+export interface CardFace {
+	name: string;
+	nameNorm: string;
+	manaCost: string;
+	typeLine: string;
+	typeNorm: string;
+	text: string;
+	textNorm: string;
+}
+
+export interface IndexedCard {
+	oracleId: string;
+	name: string;
+	nameNorm: string;
+	faces: CardFace[]; // sempre ≥1 faccia
+	typeNorm: string;
+	textNorm: string; // tutte le facce unite da '\n'
+	manaCost: string;
+	manaSymbols: Record<string, number>; // {R:2, '1':1, 'G/U':1}
+	cmc: number;
+	colorMask: number;
+	identityMask: number;
+	power: number | null;
+	toughness: number | null;
+	loyalty: number | null; // '*' → 0, assente → null
+	powerRaw: string | null;
+	toughnessRaw: string | null;
+	keywordsNorm: string[];
+	legalities: Record<string, string>;
+	layout: string;
+	reserved: boolean;
+	isExtra: boolean;
+	edhrecRank: number | null;
+	localized: Localized[];
+	printings: IndexedPrinting[];
+	preferred: number; // indice in printings
+}
+
+/**
+ * Gli operatori a livello di stampa (`s`, `r`, `a`, `year`, `lang`, `eur`, `usd`):
+ * se ricevono `p` valutano quella stampa, altrimenti true se almeno una stampa corrisponde.
+ * Gli operatori a livello di carta ignorano `p`.
+ */
+export type Predicate = (card: IndexedCard, p?: IndexedPrinting) => boolean;
+export type CompileOutput = Predicate | { warning: string };
+export interface OperatorDef {
+	keys: string[];
+	compile(op: Op, value: Value): CompileOutput;
+}
