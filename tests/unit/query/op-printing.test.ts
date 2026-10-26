@@ -120,14 +120,14 @@ describe('eur / usd', () => {
 	const dear = makePrinting({ eur: 20, usd: 25 });
 	const none = makePrinting({ eur: null, usd: null });
 	const card = makeCard({ printings: [dear, none, cheap] });
-	it('senza p usa la stampa più economica non nulla', () => {
+	it('senza p basta una stampa con un prezzo che soddisfa il confronto (Scryfall)', () => {
 		expect(compile('eur', '1', '<')(card)).toBe(true);
 		expect(compile('eur', '0.5')(card)).toBe(true);
-		expect(compile('eur', '0.5', '>')(card)).toBe(false);
-		expect(compile('usd', '1', '<')(card)).toBe(true);
-		expect(compile('usd', '0.6', '<=')(card)).toBe(true);
-		expect(compile('usd', '0.6', '>=')(card)).toBe(true);
-		expect(compile('usd', '0.6', '!=')(card)).toBe(false);
+		expect(compile('eur', '0.5', '>')(card)).toBe(true);
+		expect(compile('usd', '100', '>')(card)).toBe(false);
+		expect(compile('usd', '20', '>=')(card)).toBe(true);
+		expect(compile('usd', '0.6', '!=')(card)).toBe(true);
+		expect(compile('usd', '0.6', '!=')(makeCard({ printings: [cheap, none] }))).toBe(false);
 	});
 	it('con p usa il prezzo di quella stampa', () => {
 		expect(compile('eur', '1', '<')(card, cheap)).toBe(true);

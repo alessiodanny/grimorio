@@ -81,6 +81,22 @@ describe('loadIndex', () => {
 		});
 	});
 
+	it('takes the foil price, then the etched one, when a printing has no plain price (Scryfall)', async () => {
+		await withTestDb(async (ctx) => {
+			await importMini(ctx);
+			const [a, b] = await ctx.sql<{ id: string }[]>`SELECT id FROM printings ORDER BY id LIMIT 2`;
+			await ctx.sql`DELETE FROM price_snapshots WHERE printing_id IN (${a.id}, ${b.id})`;
+			await ctx.db.insert(priceSnapshots).values([
+				{ printingId: a.id, date: TODAY, eur: null, eurFoil: 91.5, usd: null, usdFoil: 96.76 },
+				{ printingId: b.id, date: TODAY, usd: null, usdFoil: null, usdEtched: 12.5 }
+			]);
+			const index = await loadIndex(ctx.db);
+			const byId = new Map(index.cards.flatMap((c) => c.printings).map((p) => [p.id, p]));
+			expect(byId.get(a.id)).toMatchObject({ eur: 91.5, usd: 96.76 });
+			expect(byId.get(b.id)).toMatchObject({ eur: null, usd: 12.5 });
+		});
+	});
+
 	it('works with no price snapshots at all', async () => {
 		await withTestDb(async (ctx) => {
 			await importMini(ctx);

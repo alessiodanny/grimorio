@@ -86,7 +86,10 @@ registerOperator({
 	}
 });
 
-/** Prezzo: con `p` quello della stampa, altrimenti il più basso non nullo; nessun prezzo → false. */
+/**
+ * Prezzo della stampa (ultimo snapshot; senza prezzo normale quello foil, poi etched): con `p`
+ * quello della stampa, altrimenti basta una stampa (Scryfall); senza prezzo → false, anche con `!=`.
+ */
 function priceOperator(key: 'eur' | 'usd'): void {
 	registerOperator({
 		printing: true,
@@ -95,18 +98,12 @@ function priceOperator(key: 'eur' | 'usd'): void {
 			const n = parseNumber(value.raw);
 			if (n === null) return invalidValue(key, value.raw);
 			const test = numberTest(op, n);
-			return (card: IndexedCard, p?: IndexedPrinting) => {
-				if (p) {
-					const price = p[key];
-					return price !== null && test(price);
-				}
-				let cheapest: number | null = null;
-				for (const printing of card.printings) {
-					const price = printing[key];
-					if (price !== null && (cheapest === null || price < cheapest)) cheapest = price;
-				}
-				return cheapest !== null && test(cheapest);
+			const matches = (p: IndexedPrinting) => {
+				const price = p[key];
+				return price !== null && test(price);
 			};
+			return (card: IndexedCard, p?: IndexedPrinting) =>
+				p ? matches(p) : card.printings.some(matches);
 		}
 	});
 }

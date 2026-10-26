@@ -276,8 +276,11 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 		db
 			.select({
 				printingId: priceSnapshots.printingId,
-				eur: priceSnapshots.eur,
-				usd: priceSnapshots.usd
+				// like Scryfall: the plain price, else the foil one, else the etched one
+				eur: sql<number | null>`coalesce(${priceSnapshots.eur}, ${priceSnapshots.eurFoil})::float8`,
+				usd: sql<
+					number | null
+				>`coalesce(${priceSnapshots.usd}, ${priceSnapshots.usdFoil}, ${priceSnapshots.usdEtched})::float8`
 			})
 			.from(priceSnapshots)
 			.where(sql`${priceSnapshots.date} = (SELECT max(date) FROM price_snapshots)`)
