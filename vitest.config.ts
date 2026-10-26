@@ -17,7 +17,10 @@ export default defineConfig({
 				test: {
 					name: 'int',
 					environment: 'node',
-					include: ['tests/int/**/*.{test,spec}.ts']
+					include: ['tests/int/**/*.{test,spec}.ts'],
+					// first run pulls/starts a Postgres container
+					hookTimeout: 120_000,
+					testTimeout: 30_000
 				}
 			}
 		]
