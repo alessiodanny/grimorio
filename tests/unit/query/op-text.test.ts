@@ -147,6 +147,27 @@ describe('oracle (o:)', () => {
 		expect(compile('o', str('~ deals 2'))(fireIce)).toBe(true);
 		expect(compile('o', str('~ deals 3'))(fireIce)).toBe(false);
 	});
+	it('~ vale anche "this <tipo>" e il nome breve, come Scryfall', () => {
+		const verdict = makeCard({
+			name: 'Supreme Verdict',
+			faces: [face('Supreme Verdict', 'Sorcery', "This spell can't be countered.")]
+		});
+		const petal = makeCard({
+			name: 'Lotus Petal',
+			faces: [face('Lotus Petal', 'Artifact', '{T}, Sacrifice this artifact: Add one mana.')]
+		});
+		const isao = makeCard({
+			name: 'Isao, Enlightened Bushi',
+			faces: [face('Isao, Enlightened Bushi', 'Legendary Creature', "Isao can't be countered.")]
+		});
+		const turn = makeCard({
+			faces: [face('Test Card', 'Sorcery', "Spells can't be countered this turn.")]
+		});
+		expect(compile('o', str("~ can't be countered"))(verdict)).toBe(true);
+		expect(compile('o', str('sacrifice ~:'))(petal)).toBe(true);
+		expect(compile('o', str("~ can't be countered"))(isao)).toBe(true);
+		expect(compile('o', str('countered ~'))(turn)).toBe(false);
+	});
 	it('~ funziona sui testi localizzati', () => {
 		expect(compile('o', str('~ infligge 3'))(bolt)).toBe(true);
 	});

@@ -112,6 +112,33 @@ function compileRegex(raw: string): Predicate | { warning: string } {
 	};
 }
 
+/** Nomi con cui l'Oracle moderno indica la carta stessa: "this spell", "this creature", … */
+const SELF_NOUNS = [
+	'spell',
+	'card',
+	'permanent',
+	'creature',
+	'artifact',
+	'enchantment',
+	'land',
+	'planeswalker',
+	'battle',
+	'aura',
+	'equipment',
+	'vehicle',
+	'spacecraft',
+	'saga',
+	'class',
+	'case',
+	'room',
+	'token',
+	'siege',
+	'contraption',
+	'attraction'
+].join('|');
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 function compileOracleText(value: string): Predicate {
 	const term = normalize(value);
 	if (!term.includes('~')) {
@@ -123,9 +150,18 @@ function compileOracleText(value: string): Predicate {
 	}
 	const parts = term.split('~');
 	const expand = (nameNorm: string) => parts.join(nameNorm);
+	// Come Scryfall, ~ è il nome, il nome breve dei leggendari ("Isao") o "this spell/creature/…"
+	const selfRef = new RegExp(parts.map(escapeRegExp).join(`this (?:${SELF_NOUNS})`));
+	const matchesName = (text: string, nameNorm: string) => {
+		if (text.includes(expand(nameNorm))) return true;
+		const comma = nameNorm.indexOf(',');
+		return comma > 0 && text.includes(expand(nameNorm.slice(0, comma)));
+	};
 	return (card) => {
-		for (const face of card.faces) if (face.textNorm.includes(expand(face.nameNorm))) return true;
-		for (const l of card.localized) if (l.textNorm.includes(expand(l.nameNorm))) return true;
+		for (const face of card.faces) {
+			if (matchesName(face.textNorm, face.nameNorm) || selfRef.test(face.textNorm)) return true;
+		}
+		for (const l of card.localized) if (matchesName(l.textNorm, l.nameNorm)) return true;
 		return false;
 	};
 }
