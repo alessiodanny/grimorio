@@ -21,6 +21,17 @@ describe('is:', () => {
 			)
 		).toBe(true);
 	});
+	it('commander: anche Veicoli e Astronavi leggendari con forza, mai se bandita in commander', () => {
+		const station = makeCard({ typeNorm: 'legendary artifact — spacecraft', power: 7 });
+		const vehicle = makeCard({ typeNorm: 'legendary artifact — vehicle', power: null });
+		const golos = makeCard({
+			typeNorm: 'legendary artifact creature — scout',
+			legalities: { commander: 'banned' }
+		});
+		expect(compile('is', 'commander')(station)).toBe(true);
+		expect(compile('is', 'commander')(vehicle)).toBe(false);
+		expect(compile('is', 'commander')(golos)).toBe(false);
+	});
 	it('dfc: transform, modal_dfc, meld, flip', () => {
 		for (const layout of ['transform', 'modal_dfc', 'meld', 'flip']) {
 			expect(compile('is', 'dfc')(makeCard({ layout }))).toBe(true);
@@ -41,6 +52,17 @@ describe('is:', () => {
 		expect(compile('is', 'permanent')(makeCard({ typeNorm: 'land' }))).toBe(true);
 		expect(compile('is', 'permanent')(makeCard({ typeNorm: 'instant' }))).toBe(false);
 		expect(compile('is', 'permanent')(makeCard({ typeNorm: 'sorcery' }))).toBe(false);
+	});
+	it('permanent: basta una faccia permanente (avventure, mdfc)', () => {
+		const card = makeCard({
+			typeNorm: 'instant\nland',
+			faces: [makeFace({ typeLine: 'Instant' }), makeFace({ typeLine: 'Land' })]
+		});
+		expect(compile('is', 'permanent')(card)).toBe(true);
+	});
+	it('spell: Contraption e Attraction non si lanciano', () => {
+		expect(compile('is', 'spell')(makeCard({ typeNorm: 'artifact — contraption' }))).toBe(false);
+		expect(compile('is', 'spell')(makeCard({ typeNorm: 'artifact — attraction' }))).toBe(false);
 	});
 	it('spell: non una terra', () => {
 		expect(compile('is', 'spell')(makeCard({ typeNorm: 'instant' }))).toBe(true);
@@ -74,6 +96,16 @@ describe('is:', () => {
 });
 
 describe('is:vanilla su più facce', () => {
+	it('conta la faccia frontale: un retro vanilla non basta (Ecstatic Awakener)', () => {
+		const card = makeCard({
+			layout: 'transform',
+			faces: [
+				makeFace({ typeLine: 'Creature — Human', text: 'Sacrifice another creature: transform.' }),
+				makeFace({ typeLine: 'Creature — Demon', text: '' })
+			]
+		});
+		expect(compile('is', 'vanilla')(card)).toBe(false);
+	});
 	it('basta una faccia creatura senza testo (avventure)', () => {
 		const card = makeCard({
 			layout: 'adventure',
