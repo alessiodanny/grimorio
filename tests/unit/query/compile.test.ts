@@ -207,3 +207,17 @@ describe('compileQuery: query vuota e nameTerms', () => {
 		expect(compile('t:elf o:bolt').query.nameTerms).toEqual([]);
 	});
 });
+
+describe('compileQuery: printingLevel', () => {
+	it('false with card-level operators only', () => {
+		expect(compile('t:elf c:g mv<=2 -o:flying lightning').query.printingLevel).toBe(false);
+	});
+	it('true as soon as a printing-level operator is used, even negated or under or', () => {
+		for (const q of ['s:lea', 'r:rare', 'a:guay', 'year<1995', 'lang:it', 'eur<1', 'usd>1'])
+			expect(compile(q).query.printingLevel, q).toBe(true);
+		expect(compile('t:elf (c:g or -r:common)').query.printingLevel).toBe(true);
+	});
+	it('an ignored printing-level term does not count', () => {
+		expect(compile('r:nope t:elf').query.printingLevel).toBe(false);
+	});
+});

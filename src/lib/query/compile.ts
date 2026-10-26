@@ -28,6 +28,11 @@ export interface CompiledQuery {
 	unique: 'cards' | 'prints';
 	includeExtras: boolean;
 	nameTerms: string[]; // valori normalizzati dei termini con key null non negati
+	/**
+	 * La query usa operatori a livello di stampa: con `unique:cards` una carta corrisponde se
+	 * una sua stampa soddisfa l'intero predicato (come Scryfall), non termine per termine.
+	 */
+	printingLevel: boolean;
 	isEmpty: boolean; // ast null
 }
 
@@ -56,6 +61,7 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 	const warnings: Warning[] = [];
 	const options: Options = { order: 'name', dir: 'asc', unique: 'cards', includeExtras: false };
 	const nameTerms: string[] = [];
+	let printingLevel = false;
 	const suggestable = [...knownKeys(), ...MODIFIER_KEYS].filter((k) => !k.startsWith('__'));
 
 	const warn = (node: Node, message: string): null => {
@@ -102,7 +108,9 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 			);
 		}
 		const out = def.compile(op, value);
-		return typeof out === 'function' ? out : warn(node, out.warning);
+		if (typeof out !== 'function') return warn(node, out.warning);
+		if (def.printing) printingLevel = true;
+		return out;
 	}
 
 	function visit(node: Node, negated: boolean): Predicate | null {
@@ -141,7 +149,7 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 		(options.includeExtras || !card.isExtra) && filter(card, p);
 
 	return {
-		query: { predicate, ...options, nameTerms, isEmpty: ast === null },
+		query: { predicate, ...options, nameTerms, printingLevel, isEmpty: ast === null },
 		warnings
 	};
 }

@@ -77,6 +77,7 @@ registerOperator({
 });
 
 registerOperator({
+	printing: true,
 	keys: ['a', 'artist'],
 	compile: (op, value) =>
 		withOp(op, 'a', () => {

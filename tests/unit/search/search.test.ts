@@ -246,6 +246,30 @@ describe('search', () => {
 		expect(cards.total).toBeLessThanOrEqual(r.total);
 	});
 
+	it('unique:cards needs one printing to satisfy every printing-level term (Scryfall)', () => {
+		// a card with a printing in set S, and rarity R only on printings outside S
+		const pick = idx.cards
+			.flatMap((card) =>
+				card.printings.map((p) => {
+					const inSet = card.printings.filter((q) => q.set === p.set);
+					const other = card.printings.find(
+						(q) => q.set !== p.set && inSet.every((s) => s.rarityRank !== q.rarityRank)
+					);
+					return other && { card, set: p.set, rank: other.rarityRank };
+				})
+			)
+			.find((x) => x !== undefined);
+		expect(pick).toBeDefined();
+		const { card, set, rank } = pick!;
+		const rarity = ['common', 'uncommon', 'rare', 'mythic', 'special', 'bonus'][rank];
+		const name = `!"${card.name}"`;
+		expect(run(`${name} s:${set} r:${rarity}`).total).toBe(0);
+		const negated = run(`${name} s:${set} -r:${rarity}`);
+		expect(negated.total).toBe(1);
+		// the row shows a printing that satisfies the query
+		expect(negated.results[0].set).toBe(set);
+	});
+
 	it('serves an identical query from the cache (same response object)', () => {
 		const a = search(idx, 't:creature c:r', { page: 1 });
 		const b = search(idx, '  t:creature c:r  ', { page: 1 });

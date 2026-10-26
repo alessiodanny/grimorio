@@ -79,5 +79,7 @@ export type Predicate = (card: IndexedCard, p?: IndexedPrinting) => boolean;
 export type CompileOutput = Predicate | { warning: string };
 export interface OperatorDef {
 	keys: string[];
+	/** Operatore a livello di stampa: la ricerca valuta la query stampa per stampa. */
+	printing?: boolean;
 	compile(op: Op, value: Value): CompileOutput;
 }

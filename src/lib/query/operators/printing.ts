@@ -44,6 +44,7 @@ const RARITIES: Record<string, number> = {
 };
 
 registerOperator({
+	printing: true,
 	keys: ['r', 'rarity'],
 	compile: (op, value): CompileOutput => {
 		const raw = value.raw.toLowerCase();
@@ -53,6 +54,7 @@ registerOperator({
 });
 
 registerOperator({
+	printing: true,
 	keys: ['s', 'set', 'e', 'edition'],
 	compile: (op, value): CompileOutput => {
 		const bad = equalityOnly('s', op);
@@ -63,6 +65,7 @@ registerOperator({
 });
 
 registerOperator({
+	printing: true,
 	keys: ['year'],
 	compile: (op, value): CompileOutput => {
 		const n = parseNumber(value.raw);
@@ -72,6 +75,7 @@ registerOperator({
 });
 
 registerOperator({
+	printing: true,
 	keys: ['lang'],
 	compile: (op, value): CompileOutput => {
 		const bad = equalityOnly('lang', op);
@@ -85,6 +89,7 @@ registerOperator({
 /** Prezzo: con `p` quello della stampa, altrimenti il più basso non nullo; nessun prezzo → false. */
 function priceOperator(key: 'eur' | 'usd'): void {
 	registerOperator({
+		printing: true,
 		keys: [key],
 		compile: (op, value): CompileOutput => {
 			const n = parseNumber(value.raw);

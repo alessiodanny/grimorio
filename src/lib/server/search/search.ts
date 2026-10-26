@@ -61,15 +61,22 @@ const compareName = (a: IndexedCard, b: IndexedCard) =>
 	compareText(a.nameNorm, b.nameNorm) || compareText(a.name, b.name);
 const compareCn = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true });
 
-/** Stampa da mostrare: quella nella lingua in cui un termine nome corrisponde, altrimenti la preferita. */
-function displayedPrinting(card: IndexedCard, nameTerms: string[]): IndexedPrinting | undefined {
-	for (const term of nameTerms) {
+/**
+ * Stampa da mostrare: quella nella lingua in cui un termine nome corrisponde, altrimenti la preferita.
+ * Con operatori a livello di stampa la carta corrisponde solo se una stampa soddisfa tutta la query
+ * (Scryfall): si mostra la prima che la soddisfa nello stesso ordine di preferenza; nessuna → undefined.
+ */
+function displayedPrinting(card: IndexedCard, query: CompiledQuery): IndexedPrinting | undefined {
+	const accepts = (p: IndexedPrinting) => !query.printingLevel || query.predicate(card, p);
+	for (const term of query.nameTerms) {
 		const lang = nameMatchLang(card, term);
 		if (lang === null || lang === 'en') continue;
-		const match = card.printings.find((p) => p.lang === lang);
+		const match = card.printings.find((p) => p.lang === lang && accepts(p));
 		if (match) return match;
 	}
-	return card.printings[card.preferred];
+	const preferred = card.printings[card.preferred];
+	if (preferred && accepts(preferred)) return preferred;
+	return query.printingLevel ? card.printings.find(accepts) : preferred;
 }
 
 function toResultItem({ card, p }: Row): ResultItem {
@@ -164,8 +171,8 @@ function run(index: SearchIndex, q: string, page: number): SearchResponse {
 	for (const card of index.cards) {
 		if (query.unique === 'prints') {
 			for (const p of card.printings) if (query.predicate(card, p)) rows.push({ card, p });
-		} else if (query.predicate(card)) {
-			const p = displayedPrinting(card, query.nameTerms);
+		} else if (query.printingLevel || query.predicate(card)) {
+			const p = displayedPrinting(card, query);
 			if (p) rows.push({ card, p });
 		}
 	}
