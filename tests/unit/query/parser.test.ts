@@ -139,4 +139,14 @@ describe('parse', () => {
 	it("segnala l'errore più a sinistra", () => {
 		expect(fails('a "b (c').start).toBe(2);
 	});
+
+	it("limita l'annidamento invece di andare in stack overflow", () => {
+		const parens = parse('('.repeat(2000) + 'a' + ')'.repeat(2000));
+		expect(parens).toMatchObject({ ok: false, error: { message: 'Troppe parentesi annidate' } });
+		const negs = parse('-'.repeat(20000) + 'a');
+		expect(negs).toMatchObject({ ok: false, error: { message: 'Troppe parentesi annidate' } });
+		expect(parse('-'.repeat(20000)).ok).toBe(false);
+		expect(parse('('.repeat(100) + 'a' + ')'.repeat(100)).ok).toBe(true);
+		expect(parse('-'.repeat(100) + 'a').ok).toBe(true);
+	});
 });

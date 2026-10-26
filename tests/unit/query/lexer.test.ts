@@ -1,5 +1,107 @@
 import { describe, expect, it } from 'vitest';
 import { tokenize } from '#lib/query/lexer';
+import { parse } from '#lib/query/parser';
+
+const NASTY = [
+	'',
+	' ',
+	'\t\n',
+	'"',
+	'/',
+	'\\',
+	'((',
+	'))',
+	')(',
+	'-',
+	'--',
+	'-)',
+	'!',
+	'!!',
+	'a:',
+	':',
+	'<=',
+	'!=',
+	'"\\',
+	'/\\',
+	'o:"a\\"',
+	'c:r  -(t:land or "x y") !bolt o:/a+/ (',
+	'\t t:elf\tor\n(x',
+	'💥 o:"🔥" -(🐉 or ⚡)',
+	'a\u{1F600}:b',
+	'or or or',
+	'and and',
+	'a or (b or) and',
+	'(((((a)))))',
+	'a)b(c'
+];
+
+// PRNG deterministico (mulberry32).
+function mulberry32(seed: number) {
+	let a = seed;
+	return () => {
+		a = (a + 0x6d2b79f5) | 0;
+		let t = Math.imul(a ^ (a >>> 15), 1 | a);
+		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+	};
+}
+
+const PIECES = [
+	'(',
+	')',
+	'-',
+	'!',
+	'"',
+	'/',
+	'\\',
+	':',
+	'=',
+	'!=',
+	'<',
+	'<=',
+	'>',
+	'>=',
+	' ',
+	'\t',
+	'\n',
+	'or',
+	'OR',
+	'and',
+	'AND',
+	't',
+	'c',
+	'mv',
+	'o',
+	'abc',
+	'3',
+	'+1/+1',
+	"bolt's",
+	'💥',
+	'🐉',
+	'\u{1F600}'
+];
+
+function randomInput(rand: () => number): string {
+	const len = Math.floor(rand() * 14);
+	let s = '';
+	for (let i = 0; i < len; i++) s += PIECES[Math.floor(rand() * PIECES.length)];
+	return s;
+}
+
+function checkCoverage(input: string) {
+	const tokens = tokenize(input);
+	let cursor = 0;
+	for (const t of tokens) {
+		expect(t.end, input).toBeGreaterThan(t.start);
+		expect(t.start, input).toBeGreaterThanOrEqual(cursor);
+		expect(input.slice(cursor, t.start).trim(), input).toBe('');
+		expect(input.slice(t.start, t.end), input).toBe(t.text);
+		cursor = t.end;
+	}
+	expect(input.slice(cursor).trim(), input).toBe('');
+	const result = parse(input);
+	expect(typeof result.ok, input).toBe('boolean');
+}
 
 const types = (s: string) => tokenize(s).map((t) => t.type);
 
@@ -40,18 +142,24 @@ describe('tokenize', () => {
 		expect(r.map((t) => t.type)).toEqual(['key', 'op', 'regex']);
 	});
 
-	it('le posizioni coprono esattamente il testo dei token', () => {
-		const input = 'c:r  -(t:land or "x y") !bolt o:/a+/ (';
-		for (const t of tokenize(input)) {
-			expect(input.slice(t.start, t.end)).toBe(t.text);
-		}
+	it('segna come errore la parentesi non chiusa con la sua posizione', () => {
 		const tokens = tokenize('t:elf (');
 		expect(tokens[3]).toMatchObject({ type: 'error', start: 6, end: 7, text: '(' });
 	});
 
+	it("i token coprono esattamente il testo non vuoto, nell'ordine", () => {
+		for (const input of NASTY) checkCoverage(input);
+	});
+
+	it('proprietà di copertura su input casuali (seed fisso)', () => {
+		const rand = mulberry32(0xc0ffee);
+		for (let n = 0; n < 4000; n++) checkCoverage(randomInput(rand));
+	});
+
 	it('non lancia mai', () => {
-		for (const s of ['', '"', '/', '\\', '((', '))', '-', '!', 'a:', ':', '<=', '"\\', '/\\']) {
+		for (const s of NASTY) {
 			expect(() => tokenize(s)).not.toThrow();
+			expect(() => parse(s)).not.toThrow();
 		}
 	});
 });

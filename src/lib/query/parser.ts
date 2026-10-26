@@ -41,8 +41,16 @@ function adjacentValue(t: Token | undefined, after: Token, missing: Token, messa
 	return fail(message, missing);
 }
 
+/** Profondità massima di parentesi e negazioni annidate: evita lo stack overflow. */
+const MAX_DEPTH = 100;
+
 class Parser {
 	private pos = 0;
+	private depth = 0;
+
+	private enter(t: Token) {
+		if (++this.depth > MAX_DEPTH) fail('Troppe parentesi annidate', t);
+	}
 
 	constructor(private readonly tokens: Token[]) {}
 
@@ -109,7 +117,9 @@ class Parser {
 		const t = this.tokens[this.pos];
 		if (t.type === 'neg') {
 			const startIdx = this.pos++;
+			this.enter(t);
 			const child = this.parseUnary();
+			this.depth--;
 			return { kind: 'not', child, span: this.span(startIdx) };
 		}
 		return this.parsePrimary();
@@ -123,7 +133,9 @@ class Parser {
 				return errorToken(t);
 			case 'lparen': {
 				this.pos++;
+				this.enter(t);
 				const inner = this.parseOr();
+				this.depth--;
 				const close = this.tokens[this.pos];
 				if (close?.type !== 'rparen') return fail('Parentesi non chiusa', t);
 				this.pos++;
