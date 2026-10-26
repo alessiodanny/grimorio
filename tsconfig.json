@@ -4,5 +4,13 @@
 		"strict": true,
 		"types": ["$app/types", "node"]
 	},
-	"include": ["src", "scripts", "vite.config.ts", "playwright.config.ts", "drizzle.config.ts"]
+	"include": [
+		"src",
+		"scripts",
+		"worker",
+		"tests/fixtures/fake-source.ts",
+		"vite.config.ts",
+		"playwright.config.ts",
+		"drizzle.config.ts"
+	]
 }

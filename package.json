@@ -23,7 +23,9 @@
 		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
-		"db:studio": "drizzle-kit studio"
+		"db:studio": "drizzle-kit studio",
+		"import": "node worker/import.ts",
+		"seed:fixtures": "node scripts/seed-fixtures.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
@@ -58,6 +60,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
-		"re2js": "^2.9.0"
+		"re2js": "^2.9.0",
+		"stream-json": "^3.7.0"
 	}
 }

@@ -6,7 +6,7 @@ import type {
 	NewPriceSnapshot,
 	NewRuling,
 	NewSet
-} from '../db/schema';
+} from '../db/schema.ts';
 
 // A raw Scryfall object. Fields are read defensively, so it is deliberately loose.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
