@@ -1,0 +1,147 @@
+import type { Node, Op, Value } from './ast';
+import { normalize } from './normalize';
+import { findOperator, knownKeys, suggestKey } from './operators/index';
+import './operators/all';
+import type { Predicate } from './types';
+
+export type OrderKey =
+	| 'name'
+	| 'mv'
+	| 'released'
+	| 'edhrec'
+	| 'rarity'
+	| 'color'
+	| 'power'
+	| 'toughness'
+	| 'set'
+	| 'eur'
+	| 'usd';
+export interface Warning {
+	message: string;
+	start: number;
+	end: number;
+}
+export interface CompiledQuery {
+	predicate: Predicate; // include già il filtro extras
+	order: OrderKey;
+	dir: 'asc' | 'desc';
+	unique: 'cards' | 'prints';
+	includeExtras: boolean;
+	nameTerms: string[]; // valori normalizzati dei termini con key null non negati
+	isEmpty: boolean; // ast null
+}
+
+const ORDER_KEYS: readonly OrderKey[] = [
+	'name',
+	'mv',
+	'released',
+	'edhrec',
+	'rarity',
+	'color',
+	'power',
+	'toughness',
+	'set',
+	'eur',
+	'usd'
+];
+const MODIFIER_KEYS = ['order', 'dir', 'unique', 'include'];
+
+type Options = Pick<CompiledQuery, 'order' | 'dir' | 'unique' | 'includeExtras'>;
+
+/**
+ * Compila l'AST in un unico predicato più le opzioni (`order`, `dir`, `unique`, `include:extras`).
+ * I termini ignorati (chiave sconosciuta, valore non valido) producono un warning e non filtrano nulla.
+ */
+export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings: Warning[] } {
+	const warnings: Warning[] = [];
+	const options: Options = { order: 'name', dir: 'asc', unique: 'cards', includeExtras: false };
+	const nameTerms: string[] = [];
+	const suggestable = [...knownKeys(), ...MODIFIER_KEYS].filter((k) => !k.startsWith('__'));
+
+	const warn = (node: Node, message: string): null => {
+		warnings.push({ message, start: node.span.start, end: node.span.end });
+		return null;
+	};
+
+	/** Applica un modificatore globale; restituisce sempre null (nessun filtro). */
+	function modifier(node: Extract<Node, { kind: 'term' }>, key: string): null {
+		if (node.op !== ':' && node.op !== '=') return warn(node, `Operatore non valido per ${key}`);
+		const value = node.value.raw.toLowerCase();
+		switch (key) {
+			case 'order':
+				if ((ORDER_KEYS as readonly string[]).includes(value)) options.order = value as OrderKey;
+				else
+					warn(node, `Ordinamento non valido: ${node.value.raw}. Valori: ${ORDER_KEYS.join(', ')}`);
+				break;
+			case 'dir':
+				if (value === 'asc' || value === 'desc') options.dir = value;
+				else warn(node, `Direzione non valida: ${node.value.raw}. Valori: asc, desc`);
+				break;
+			case 'unique':
+				if (value === 'cards' || value === 'prints') options.unique = value;
+				else warn(node, `Valore non valido per unique: ${node.value.raw}. Valori: cards, prints`);
+				break;
+			default:
+				if (value === 'extras') options.includeExtras = true;
+				else warn(node, `Valore non valido per include: ${node.value.raw}. Valori: extras`);
+		}
+		return null;
+	}
+
+	function leaf(node: Node, key: string, op: Op, value: Value, internal = false): Predicate | null {
+		if (value.raw === '') return warn(node, 'Valore vuoto');
+		// Le chiavi interne (`__name`, `__exact`) non sono digitabili dall'utente.
+		const def = key.startsWith('__') && !internal ? undefined : findOperator(key);
+		if (!def) {
+			const suggestion = suggestKey(key, suggestable);
+			return warn(
+				node,
+				suggestion
+					? `Chiave sconosciuta: ${key}. Forse intendevi ${suggestion}?`
+					: `Chiave sconosciuta: ${key}`
+			);
+		}
+		const out = def.compile(op, value);
+		return typeof out === 'function' ? out : warn(node, out.warning);
+	}
+
+	function visit(node: Node, negated: boolean): Predicate | null {
+		switch (node.kind) {
+			case 'and':
+			case 'or': {
+				const children = node.children
+					.map((c) => visit(c, negated))
+					.filter((c): c is Predicate => c !== null);
+				if (children.length === 0) return null;
+				if (node.kind === 'and') return (card, p) => children.every((c) => c(card, p));
+				return (card, p) => children.some((c) => c(card, p));
+			}
+			case 'not': {
+				const child = visit(node.child, true);
+				return child && ((card, p) => !child(card, p));
+			}
+			case 'exact':
+				return leaf(node, '__exact', ':', { type: 'string', raw: node.value }, true);
+			case 'term': {
+				if (node.key === null) {
+					const out = leaf(node, '__name', node.op, node.value, true);
+					if (out && !negated) nameTerms.push(normalize(node.value.raw));
+					return out;
+				}
+				const key = node.key.toLowerCase();
+				if (MODIFIER_KEYS.includes(key)) return modifier(node, key);
+				return leaf(node, key, node.op, node.value);
+			}
+		}
+	}
+
+	const root = ast ? visit(ast, false) : null;
+	const filter: Predicate = root ?? (() => true);
+	const predicate: Predicate = (card, p) =>
+		(options.includeExtras || !card.isExtra) && filter(card, p);
+
+	return {
+		query: { predicate, ...options, nameTerms, isEmpty: ast === null },
+		warnings
+	};
+}
