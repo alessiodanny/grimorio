@@ -191,14 +191,23 @@ function buildLocalized(sorted: PrintingInput[]): Localized[] {
 
 /**
  * Hidden unless include:extras, as on Scryfall: extra layouts, content warnings, cards that exist
- * only as playtest cards or only in memorabilia/token sets (front cards, oversized, Celebration).
+ * only as playtest cards or only in memorabilia/token sets (front cards, oversized, Celebration),
+ * and cards legal nowhere, never in boosters, only digital or only in funny sets.
  */
 function isExtraCard(oracle: OracleInput, prints: PrintingInput[]): boolean {
 	if (EXTRA_LAYOUTS.has(oracle.layout) || oracle.contentWarning) return true;
 	if (prints.length === 0) return false;
-	return (
+	if (
 		prints.every((p) => p.promoTypes.includes('playtest')) ||
 		prints.every((p) => !!p.setType && HIDDEN_SET_TYPES.has(p.setType))
+	)
+		return true;
+	// promotional cards nobody can play: Heroes of the Realm, Happy Holidays, Alchemy specializations
+	const playable = Object.values(oracle.legalities).some((status) => status !== 'not_legal');
+	return (
+		!playable &&
+		!prints.some((p) => p.booster) &&
+		(prints.every((p) => p.digital) || prints.every((p) => p.setType === 'funny'))
 	);
 }
 

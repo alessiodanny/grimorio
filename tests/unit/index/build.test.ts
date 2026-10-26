@@ -269,6 +269,20 @@ describe('buildIndex', () => {
 			expect(hidden({}, [playtest(), playtest()])).toBe(true);
 			expect(hidden({}, [playtest(), printing(oracle.oracleId)])).toBe(false);
 		});
+		it('unplayable promotional cards: no legal format, never in boosters, digital or funny', () => {
+			const notLegal = { legalities: { vintage: 'not_legal', commander: 'not_legal' } } as const;
+			const heroes = () => ({ ...printing(oracle.oracleId), setType: 'funny', booster: false });
+			const specialized = () => ({
+				...printing(oracle.oracleId, { digital: true }),
+				booster: false
+			});
+			expect(hidden(notLegal, [heroes(), heroes()])).toBe(true);
+			expect(hidden(notLegal, [specialized()])).toBe(true);
+			// Un-cards come in boosters, legal cards are always shown
+			expect(hidden(notLegal, [{ ...heroes(), booster: true }])).toBe(false);
+			expect(hidden({}, [heroes()])).toBe(false);
+			expect(hidden(notLegal, [{ ...printing(oracle.oracleId), booster: false }])).toBe(false);
+		});
 		it('cards printed only in memorabilia or token sets', () => {
 			const inSet = (setType: string) => ({ ...printing(oracle.oracleId), setType });
 			expect(hidden({}, [inSet('memorabilia'), inSet('token')])).toBe(true);

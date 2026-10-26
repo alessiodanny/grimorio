@@ -96,6 +96,7 @@ export function mapPrinting(json: Json): NewPrinting {
 		cardmarketId: json.cardmarket_id ?? null,
 		tcgplayerId: json.tcgplayer_id ?? null,
 		promoTypes: json.promo_types ?? [],
+		booster: json.booster ?? false,
 		flavorName: joinedFaceField(json, 'flavor_name', FACE_SEPARATOR),
 		data: json
 	};

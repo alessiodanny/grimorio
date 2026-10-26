@@ -173,6 +173,8 @@ describe('mapPrinting', () => {
 			promo_types: ['playtest'],
 			flavor_name: 'Zinogre, Lord of Lightning'
 		});
+		expect(mapPrinting({ ...prints[0], booster: true }).booster).toBe(true);
+		expect(mapPrinting({ ...prints[0], booster: undefined }).booster).toBe(false);
 		expect(row).toMatchObject({
 			promoTypes: ['playtest'],
 			flavorName: 'Zinogre, Lord of Lightning'

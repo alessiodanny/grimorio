@@ -1,0 +1,1 @@
+ALTER TABLE "printings" ADD COLUMN "booster" boolean DEFAULT false NOT NULL;

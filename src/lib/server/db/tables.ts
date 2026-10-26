@@ -72,6 +72,7 @@ export const printings = pgTable(
 		cardmarketId: integer('cardmarket_id'),
 		tcgplayerId: integer('tcgplayer_id'),
 		promoTypes: text('promo_types').array().notNull().default([]),
+		booster: boolean('booster').notNull().default(false),
 		// Alternate in-universe name (Godzilla series, crossovers): name search matches it
 		flavorName: text('flavor_name'),
 		data: jsonb('data').$type<Record<string, unknown>>().notNull()
