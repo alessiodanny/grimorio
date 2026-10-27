@@ -2,8 +2,12 @@ import type { Node, Op, ParseError, ParseResult, Span, Token, Value } from './as
 import { diagnostic, type DiagnosticCode } from './diagnostics';
 import { tokenize } from './lexer';
 
+// Niente parameter property: la libreria gira anche con il type stripping di Node (deploy/measure-p95.ts).
 class SyntaxFailure {
-	constructor(readonly error: ParseError) {}
+	readonly error: ParseError;
+	constructor(error: ParseError) {
+		this.error = error;
+	}
 }
 
 /** I codici degli errori di sintassi: nessuno ha parametri. */
@@ -73,7 +77,11 @@ class Parser {
 		if (++this.depth > MAX_DEPTH) fail('too_deep', t);
 	}
 
-	constructor(private readonly tokens: Token[]) {}
+	private readonly tokens: Token[];
+
+	constructor(tokens: Token[]) {
+		this.tokens = tokens;
+	}
 
 	parseQuery(): Node {
 		const node = this.parseOr();

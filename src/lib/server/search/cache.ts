@@ -2,7 +2,12 @@
 export class LruCache<V> {
 	private readonly entries = new Map<string, V>();
 
-	constructor(private readonly capacity: number) {}
+	private readonly capacity: number;
+
+	// niente parameter property: il modulo gira anche con il type stripping di Node (deploy/measure-p95.ts)
+	constructor(capacity: number) {
+		this.capacity = capacity;
+	}
 
 	get size(): number {
 		return this.entries.size;

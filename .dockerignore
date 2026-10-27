@@ -12,6 +12,8 @@ playwright-report
 !.env.example
 docs
 tests
+# shared by the benchmark and deploy/measure-p95.ts (the 50 latency queries)
+!tests/bench/measure.ts
 src/lib/paraglide
 project.inlang/cache
 **/.DS_Store

@@ -29,7 +29,13 @@ jobs:
       - run: pnpm check
       - run: pnpm test
       - run: pnpm test:int
-      - run: pnpm test:bench
+      - name: Benchmark (synthetic 32k-card index)
+        run: pnpm test:bench
+        env:
+          # The 20 ms p95 target (spec §6.6) is measured on production hardware (docs/deploy.md,
+          # "Verifica prestazioni"). Shared ubuntu-latest runners are 2-3x slower than a dev machine
+          # (p95 here ~7-11 ms locally) and noisy: 60 ms still catches order-of-magnitude regressions.
+          GRIMORIO_P95_LIMIT_MS: '60'
 
       - name: Install Playwright browser
         if: github.event_name == 'pull_request'

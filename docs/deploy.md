@@ -138,6 +138,31 @@ crea un Personal Access Token (classic) con il solo permesso `read:packages` e, 
    dall'import (la 0003 ha aggiunto `printings.booster`, falso di default finché non si rifà l'import).
 
 4. Prova: `curl -s "https://<sito>/api/search?q=t:goblin"` restituisce risultati; `curl -s https://<sito>/api/health` → `{"status":"ok"}`.
+5. **Verifica prestazioni** (vedi sotto): misura il p95 della ricerca sull'indice reale, su questo hardware.
+
+### Verifica prestazioni
+
+L'obiettivo della spec (§6.6) è **p95 < 20 ms** per ricerca lato server, cache esclusa, misurato sull'hardware di
+produzione. La CI gira su runner condivisi più lenti e controlla solo soglie larghe (`GRIMORIO_P95_LIMIT_MS`: 60 ms per il
+benchmark sintetico in `ci.yml`, 80 ms per l'indice reale in `nightly-compat.yml`), quindi la misura vera si fa qui, dopo il
+primo import e dopo ogni modifica importante al motore di ricerca:
+
+```bash
+cd /opt/grimorio
+docker compose -f deploy/docker-compose.prod.yml run --rm --no-deps app node deploy/measure-p95.ts
+```
+
+Lo script (`deploy/measure-p95.ts`) apre un container temporaneo con la stessa immagine di `app`, carica l'indice da
+Postgres in **sola lettura** come fa l'app e lancia 20 volte le 50 query del benchmark (`tests/bench/measure.ts`), senza
+cache. Stampa p50, p95, massimo e le query più lente; esce con 1 se una query fallisce o se il p95 non è sotto i 20 ms.
+Non tocca l'app in esecuzione, ma per una decina di secondi usa fino a circa 2,5 GB di RAM e un core: lancialo fuori dalla
+finestra dell'import (04:00-04:15 UTC), quando l'app tiene in memoria due indici.
+
+Annota ogni misura nel registro qui sotto (data, `IMAGE_TAG` da `deploy/.env`, valori stampati):
+
+| Data | IMAGE_TAG | Carte | p50 (ms) | p95 (ms) | max (ms) | Note |
+| ---- | --------- | ----- | -------- | -------- | -------- | ---- |
+|      |           |       |          |          |          |      |
 
 ## 7. healthchecks.io
 

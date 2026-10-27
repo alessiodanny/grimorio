@@ -65,7 +65,9 @@ COPY --chown=node:node package.json ./
 COPY --chown=node:node src/lib/server ./src/lib/server
 COPY --chown=node:node src/lib/query ./src/lib/query
 COPY --chown=node:node worker ./worker
-COPY --chown=node:node deploy/start.ts deploy/crontab deploy/backup.sh deploy/restore.sh ./deploy/
+COPY --chown=node:node deploy/start.ts deploy/measure-p95.ts deploy/crontab deploy/backup.sh deploy/restore.sh ./deploy/
+# The latency queries run by deploy/measure-p95.ts (docs/deploy.md, "Verifica prestazioni").
+COPY --chown=node:node tests/bench/measure.ts ./tests/bench/measure.ts
 RUN chmod +x deploy/backup.sh deploy/restore.sh
 
 USER node

@@ -49,6 +49,10 @@ jobs:
         run: pnpm test:compat
         env:
           COMPAT_DATABASE_URL: ${{ env.DATABASE_URL }}
+          # The real-index p95 is ~13-18 ms on a dev machine; a shared runner is 2-3x slower and
+          # shares the CPU with Postgres. 80 ms is a regression alarm, not the 20 ms spec target,
+          # which is measured on the VPS (docs/deploy.md, "Verifica prestazioni").
+          GRIMORIO_P95_LIMIT_MS: '80'
       - name: Upload the refreshed fixtures
         if: always()
         uses: actions/upload-artifact@v4
