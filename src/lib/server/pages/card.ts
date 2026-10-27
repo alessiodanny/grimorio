@@ -1,8 +1,8 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { B, G, R, U, W } from '../../query/colors.ts';
 import type { IndexedCard, IndexedPrinting, Localized } from '../../query/types.ts';
 import type { Db } from '../db/client.ts';
-import { rulings } from '../db/schema.ts';
+import { printings as printingsTable, rulings } from '../db/schema.ts';
 import type { SearchIndex } from '../index/build.ts';
 
 export interface CardDetail {
@@ -107,4 +107,68 @@ export async function getCardDetail(
 		.where(eq(rulings.oracleId, oracleId))
 		.orderBy(asc(rulings.publishedAt), asc(rulings.id));
 	return { ...toDetail(card), rulings: rows };
+}
+
+/** Stampa mostrata dalla pagina carta: i dati dell'indice più quelli che si leggono solo da Postgres. */
+export type PageDetailPrinting = IndexedPrinting & {
+	artist: string | null;
+	/** Nome della rarità come lo dà Scryfall (`common`, `rare`, `mythic`...). */
+	rarity: string;
+	/** Link alla stampa su Scryfall (da `data`, letto solo qui). */
+	scryfallUri: string | null;
+	/** Nome, tipo e testo stampati; le facce sono unite da ` // ` (testo: `\n//\n`). */
+	printedName: string | null;
+	printedTypeLine: string | null;
+	printedText: string | null;
+};
+export type CardPageDetail = CardDetail & { printing: PageDetailPrinting };
+
+type PrintingLookup = Map<string, { card: IndexedCard; printing: IndexedPrinting }>;
+const lookups = new WeakMap<SearchIndex, PrintingLookup>();
+const lookupKey = (set: string, cn: string, lang: string) => `${set}\n${cn}\n${lang}`;
+
+/** Mappa (set, numero, lingua) → stampa, costruita al primo uso di ogni indice (la ricerca lineare costerebbe a ogni richiesta). */
+function lookupOf(index: SearchIndex): PrintingLookup {
+	let map = lookups.get(index);
+	if (!map) {
+		map = new Map();
+		for (const card of index.cards) {
+			for (const printing of card.printings) {
+				map.set(lookupKey(printing.set, printing.cn, printing.lang), { card, printing });
+			}
+		}
+		lookups.set(index, map);
+	}
+	return map;
+}
+
+/**
+ * Pagina carta: la stampa `set` + `cn` + `lang` (set e lingua senza distinzione tra maiuscole, il
+ * numero esatto) con i dati della carta, tutte le stampe e i ruling. `null` se la combinazione non esiste.
+ */
+export async function getCardByPrinting(
+	db: Db,
+	index: SearchIndex,
+	set: string,
+	cn: string,
+	lang: string
+): Promise<CardPageDetail | null> {
+	const found = lookupOf(index).get(lookupKey(set.toLowerCase(), cn, lang.toLowerCase()));
+	if (!found) return null;
+	const [detail, [row]] = await Promise.all([
+		getCardDetail(db, index, found.card.oracleId),
+		db
+			.select({
+				artist: printingsTable.artist,
+				rarity: printingsTable.rarity,
+				printedName: printingsTable.printedName,
+				printedTypeLine: printingsTable.printedTypeLine,
+				printedText: printingsTable.printedText,
+				scryfallUri: sql<string | null>`${printingsTable.data}->>'scryfall_uri'`
+			})
+			.from(printingsTable)
+			.where(eq(printingsTable.id, found.printing.id))
+	]);
+	if (!detail || !row) return null;
+	return { ...detail, printing: { ...found.printing, ...row } };
 }
