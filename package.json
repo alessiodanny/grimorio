@@ -26,6 +26,7 @@
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
 		"import": "node --env-file-if-exists=.env worker/import.ts",
+		"prices": "node --env-file-if-exists=.env worker/prices.ts",
 		"seed:fixtures": "node --env-file-if-exists=.env scripts/seed-fixtures.ts",
 		"compat:refresh": "node --env-file-if-exists=.env scripts/compat.ts",
 		"symbols:refresh": "node --env-file-if-exists=.env scripts/symbols.ts"

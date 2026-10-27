@@ -89,7 +89,8 @@ async function isUpToDate(db: Db, updatedAt: Record<string, string>): Promise<bo
 	return !!last?.bulkUpdatedAt && BULK_TYPES.every((t) => last.bulkUpdatedAt?.[t] === updatedAt[t]);
 }
 
-async function ping(url: string, fetchImpl: typeof fetch): Promise<void> {
+/** GET with a timeout; a failed ping is only logged. */
+export async function ping(url: string, fetchImpl: typeof fetch): Promise<void> {
 	try {
 		const res = await fetchImpl(url, { signal: AbortSignal.timeout(HEALTHCHECK_TIMEOUT_MS) });
 		void res.body?.cancel();

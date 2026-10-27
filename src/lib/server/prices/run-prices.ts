@@ -1,0 +1,212 @@
+/**
+ * The nightly price job (spec fase 2 §4): Cardmarket and CardTrader, independently. Each source
+ * gets its own `import_runs` row; one failing leaves the other (and yesterday's prices) untouched.
+ */
+import { eq } from 'drizzle-orm';
+import type postgres from 'postgres';
+import type { Db } from '../db/client.ts';
+import { importRuns, type PriceSource } from '../db/schema.ts';
+import { ping, type ImportResult } from '../import/run-import.ts';
+import type { PriceGuide } from './cardmarket.ts';
+import type { CardTraderClient, CtBlueprint } from './cardtrader-client.ts';
+import {
+	mapToPrintings,
+	minimaOf,
+	setCnLangKey,
+	toCardTraderLang,
+	type CtMinimum,
+	type PrintingKey
+} from './cardtrader.ts';
+import { storeCardmarket, storeCardTrader } from './store.ts';
+
+/** Session-level advisory lock key: one price job at a time (distinct from the import's). */
+const PRICES_LOCK_KEY = 7_364_202;
+export const PRICES_ALREADY_RUNNING = 'Job dei prezzi già in corso';
+/** CardTrader fails when more expansions than this share cannot be read. */
+const MAX_EXPANSION_ERRORS = 0.1;
+
+export interface PriceSources {
+	cardmarket?: () => Promise<PriceGuide>;
+	cardtrader?: CardTraderClient;
+}
+
+export interface PricesResult {
+	cardmarket: ImportResult;
+	cardtrader: ImportResult;
+}
+
+export interface PricesDeps {
+	db: Db;
+	sql: postgres.Sql;
+	sources: PriceSources;
+	today: string;
+	healthcheckUrl?: string;
+	fetchImpl?: typeof fetch;
+}
+
+const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
+/** Runs one source and records it in `import_runs`; never throws. */
+async function runSource(
+	db: Db,
+	kind: PriceSource,
+	work: (() => Promise<Record<string, number>>) | string
+): Promise<ImportResult> {
+	if (typeof work === 'string') {
+		await db
+			.insert(importRuns)
+			.values({ kind, status: 'skipped', finishedAt: new Date(), error: work });
+		return { status: 'skipped', error: work };
+	}
+	const [run] = await db.insert(importRuns).values({ kind, status: 'running' }).returning();
+	try {
+		const counts = await work();
+		await db
+			.update(importRuns)
+			.set({ status: 'succeeded', finishedAt: new Date(), counts })
+			.where(eq(importRuns.id, run.id));
+		return { status: 'succeeded', counts };
+	} catch (err) {
+		const error = messageOf(err);
+		await db
+			.update(importRuns)
+			.set({ status: 'failed', finishedAt: new Date(), error })
+			.where(eq(importRuns.id, run.id));
+		return { status: 'failed', error };
+	}
+}
+
+async function cardmarket(sql: postgres.Sql, fetchGuide: () => Promise<PriceGuide>, today: string) {
+	const guide = await fetchGuide();
+	const stored = await storeCardmarket(sql, guide.prices, today);
+	return { rows: stored.rows, history_rows: stored.historyRows, duplicates: guide.duplicates };
+}
+
+const isFatal = (err: unknown) => /: 40[13] |valuta/.test(messageOf(err));
+
+async function cardtrader(sql: postgres.Sql, client: CardTraderClient, today: string) {
+	await client.info();
+	const printingRows = await sql<(PrintingKey & { foil: boolean })[]>`
+		SELECT id::text, set_code AS set, collector_number AS cn, lang, 'foil' = ANY(finishes) AS foil
+		FROM printings`;
+	const printingsById = new Map(printingRows.map((p) => [p.id, p]));
+	const printingBySetCnLang = new Map(
+		printingRows.map((p) => [setCnLangKey(p.set, p.cn, p.lang), p.id])
+	);
+	const langsOfSet = new Map<string, Set<string>>();
+	const foilSets = new Set<string>();
+	for (const p of printingRows) {
+		let langs = langsOfSet.get(p.set);
+		if (!langs) langsOfSet.set(p.set, (langs = new Set()));
+		langs.add(p.lang);
+		if (p.foil) foilSets.add(p.set);
+	}
+
+	const expansions = await client.expansions(await client.magicGameId());
+	const blueprints: CtBlueprint[] = [];
+	const minima: CtMinimum[] = [];
+	const errors: string[] = [];
+	for (const expansion of expansions) {
+		try {
+			const own = await client.blueprints(expansion.id);
+			blueprints.push(...own);
+			// the Scryfall sets this expansion's blueprints point to
+			const sets = new Set(
+				own.flatMap((b) => {
+					const set = b.scryfallId ? printingsById.get(b.scryfallId)?.set : undefined;
+					return set ? [set] : [];
+				})
+			);
+			const langs = new Set([...sets].flatMap((s) => [...(langsOfSet.get(s) ?? [])]));
+			const finishes = [false, ...([...sets].some((s) => foilSets.has(s)) ? [true] : [])];
+			for (const lang of langs) {
+				const language = toCardTraderLang(lang);
+				if (!language) continue;
+				for (const foil of finishes) {
+					const products = await client.products(expansion.id, { language, foil });
+					for (const [blueprintId, offers] of products) {
+						const other = offers.find((o) => o.currency !== 'EUR');
+						if (other) {
+							throw new Error(
+								`La valuta dell'account CardTrader è ${other.currency}: va impostata in EUR`
+							);
+						}
+						minima.push({ blueprintId, lang, foil, ...minimaOf(offers, { language, foil }) });
+					}
+				}
+			}
+		} catch (err) {
+			if (isFatal(err)) throw err;
+			errors.push(`${expansion.code}: ${messageOf(err)}`);
+		}
+	}
+	if (errors.length > expansions.length * MAX_EXPANSION_ERRORS) {
+		throw new Error(
+			`${errors.length} espansioni su ${expansions.length} illeggibili (${errors[0]})`
+		);
+	}
+
+	const mapped = mapToPrintings(
+		minima,
+		new Map(blueprints.map((b) => [b.id, b])),
+		printingsById,
+		printingBySetCnLang
+	);
+	const stored = await storeCardTrader(sql, mapped.rows, blueprints, today);
+	return {
+		expansions: expansions.length,
+		expansion_errors: errors.length,
+		blueprints: blueprints.length,
+		rows: stored.rows,
+		history_rows: stored.historyRows,
+		no_near_mint: minima.filter((m) => m.min === null).length,
+		no_scryfall_id: mapped.skipped.noScryfallId,
+		unknown_scryfall_id: mapped.skipped.unknownScryfallId,
+		no_printing_in_lang: mapped.skipped.noPrintingInLang
+	};
+}
+
+/** The nightly price job: both sources, then NOTIFY and the healthcheck ping. */
+export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
+	const { db, sql, sources, today } = deps;
+	// The advisory lock is per session, so it lives on a connection reserved for the whole run.
+	const reserved = await sql.reserve();
+	try {
+		const [{ locked }] = await reserved<{ locked: boolean }[]>`
+			SELECT pg_try_advisory_lock(${PRICES_LOCK_KEY}) AS locked`;
+		if (!locked) {
+			const skipped = { status: 'skipped' as const, error: PRICES_ALREADY_RUNNING };
+			return { cardmarket: skipped, cardtrader: skipped };
+		}
+		try {
+			const fetchGuide = sources.cardmarket;
+			const client = sources.cardtrader;
+			const result: PricesResult = {
+				cardmarket: await runSource(
+					db,
+					'cardmarket',
+					fetchGuide ? () => cardmarket(sql, fetchGuide, today) : 'Fonte Cardmarket non configurata'
+				),
+				cardtrader: await runSource(
+					db,
+					'cardtrader',
+					client ? () => cardtrader(sql, client, today) : 'CARDTRADER_TOKEN non impostata'
+				)
+			};
+			const statuses = [result.cardmarket.status, result.cardtrader.status];
+			if (statuses.includes('succeeded')) await sql`NOTIFY cards_updated`;
+			if (deps.healthcheckUrl) {
+				const ok = statuses.every((s) => s === 'succeeded');
+				await ping(
+					ok ? deps.healthcheckUrl : `${deps.healthcheckUrl}/fail`,
+					deps.fetchImpl ?? fetch
+				);
+			}
+			return result;
+		} finally {
+			await reserved`SELECT pg_advisory_unlock(${PRICES_LOCK_KEY})`;
+		}
+	} finally {
+		reserved.release();
+	}
+}

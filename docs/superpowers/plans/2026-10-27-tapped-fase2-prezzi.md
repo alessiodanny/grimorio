@@ -297,15 +297,16 @@ export function storeCardTrader(sql: postgres.Sql, rows: (CtMinimum & { printing
 - Produces:
 
 ```ts
-export interface PriceSources { cardmarket?: () => Promise<{ createdAt: string; prices: CardmarketPrice[] }>; cardtrader?: CardTraderClient }
+export interface PriceSources { cardmarket?: () => Promise<PriceGuide>; cardtrader?: CardTraderClient }
 export interface PricesResult { cardmarket: ImportResult; cardtrader: ImportResult }  // ImportResult della fase 1
 export function runPrices(deps: { db: Db; sql: postgres.Sql; sources: PriceSources; today: string; healthcheckUrl?: string; fetchImpl?: typeof fetch }): Promise<PricesResult>;
 ```
 
 - Una fonte assente in `sources` (per esempio senza `CARDTRADER_TOKEN`) dà `skipped` con `error` che spiega perché.
 - CardTrader: per ogni espansione, le lingue da chiedere sono quelle delle stampe Scryfall dei set a cui puntano i suoi
-  blueprint; foil solo se almeno una di quelle stampe ha `finishes` con `foil`. `info()` prima di tutto: valuta ≠ `EUR`
-  → `failed` con "valuta dell'account CardTrader".
+  blueprint; foil solo se almeno una di quelle stampe ha `finishes` con `foil`. `info()` prima di tutto (verifica il
+  token); un prodotto con valuta ≠ `EUR` → `failed` con "valuta dell'account CardTrader". Un'espansione illeggibile si
+  salta e si conta; oltre il 10% di espansioni illeggibili, o con un `401`/`403`, la fonte fallisce.
 - Lock: `pg_try_advisory_lock` distinto da quello dell'import; se è preso, entrambe le fonti `skipped`.
 - `NOTIFY cards_updated` se almeno una fonte è `succeeded`. Healthcheck: GET se entrambe `succeeded`, `<URL>/fail`
   altrimenti; nessun ping se entrambe `skipped` per lock.
@@ -314,16 +315,21 @@ export function runPrices(deps: { db: Db; sql: postgres.Sql; sources: PriceSourc
 - `fake-prices.ts` produce prezzi coerenti con `tests/fixtures/mini` (alcune stampe con entrambe le fonti, alcune con una
   sola, una con solo copie rovinate, una in italiano).
 
-- [ ] **Step 1:** test d'integrazione che falliscono:
+- [x] **Step 1:** test d'integrazione che falliscono:
   - due fonti finte: due righe `import_runs` (`kind` giusto), correnti scritte, un `NOTIFY`;
   - CardTrader che lancia a metà: `cardmarket` `succeeded`, `cardtrader` `failed`, correnti CardTrader del giorno prima
     intatte, healthcheck su `/fail`;
   - valuta `USD` → `cardtrader` `failed`;
   - nessun token → `cardtrader` `skipped`;
   - lock già preso → entrambe `skipped`, nessuna scrittura.
-- [ ] **Step 2:** `pnpm test:int run-prices`. Atteso: FAIL. Implementa. Atteso: PASS.
-- [ ] **Step 3:** `pnpm db:migrate && pnpm seed:fixtures` in locale: le tabelle correnti hanno righe.
-- [ ] **Step 4:** commit `feat(prices): job notturno dei prezzi`.
+- [x] **Step 2:** `pnpm test:int run-prices`. Atteso: FAIL. Implementa. Atteso: PASS.
+- [x] **Step 3:** `pnpm db:migrate && pnpm seed:fixtures` in locale: le tabelle correnti hanno righe.
+- [x] **Step 4:** commit `feat(prices): job notturno dei prezzi`.
+
+> **Fatto.** Seed su database vuoto: 141 prezzi Cardmarket e 643 CardTrader. `seed:fixtures` aggiunge i prezzi finti
+> solo subito dopo un import riuscito, mai su un database con dati veri. `pnpm run prices` sul database locale con i
+> dati completi: Cardmarket riuscito in circa 5 s (126.299 prezzi), CardTrader `skipped` senza token, codice d'uscita 0.
+> `ping` è ora esportato da `run-import.ts` e condiviso.
 
 ### Task 7: Conservazione dello storico
 
