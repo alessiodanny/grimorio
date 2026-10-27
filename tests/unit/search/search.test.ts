@@ -296,6 +296,25 @@ describe('search', () => {
 		expect(total('!"Lightning Bolt"')).toBe(1);
 	});
 
+	it('pages of a large result set are the slices of one total order (partial selection)', () => {
+		const q = 'unique:prints order:usd dir:desc';
+		const first = run(q);
+		const pages = Math.ceil(first.total / 60);
+		expect(pages).toBeGreaterThan(3);
+		const all = Array.from({ length: pages }, (_, i) => run(q, i + 1).results).flat();
+		expect(all).toHaveLength(first.total);
+		expect(new Set(all.map((r) => r.printingId)).size).toBe(first.total);
+		const usd = all.map((r) => r.usd);
+		const firstNull = usd.indexOf(null);
+		const priced = usd.slice(0, firstNull === -1 ? usd.length : firstNull) as number[];
+		expect(priced).toEqual([...priced].sort((a, b) => b - a));
+		if (firstNull >= 0) expect(usd.slice(firstNull).every((v) => v === null)).toBe(true);
+		// same order on every run, ties included
+		expect(run(q, 2).results.map((r) => r.printingId)).toEqual(
+			all.slice(60, 120).map((r) => r.printingId)
+		);
+	});
+
 	it('serves an identical query from the cache (same response object)', () => {
 		const a = search(idx, 't:creature c:r', { page: 1 });
 		const b = search(idx, '  t:creature c:r  ', { page: 1 });

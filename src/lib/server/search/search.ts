@@ -133,30 +133,80 @@ function nameRankOf(index: SearchIndex): Map<IndexedCard, number> {
 	return ranks;
 }
 
-function sortRows(rows: Row[], query: CompiledQuery, index: SearchIndex): void {
+/**
+ * Le prime `limit` righe nell'ordine della query (`order`, `dir`, poi nome, poi posizione: un
+ * ordine totale, quindi ogni pagina è la stessa fetta). Le chiavi si calcolano una volta per riga;
+ * se la pagina chiede poche righe di un insieme grande si usa un heap invece dell'ordinamento
+ * completo (unique:prints può dare 250.000 righe per mostrarne 60).
+ */
+function topRows(rows: Row[], query: CompiledQuery, index: SearchIndex, limit: number): Row[] {
 	const { order, dir } = query;
 	const sign = dir === 'desc' ? -1 : 1;
-	const ranks = nameRankOf(index);
-	// chiavi calcolate una volta per riga, non a ogni confronto
+	const nameRank = nameRankOf(index);
+	const n = rows.length;
+	const ranks = new Int32Array(n);
+	const keys: Key[] = new Array(n);
 	const keyOf = SORT_KEYS[order];
-	const keyed = rows.map((row) => ({ row, rank: ranks.get(row.card) ?? 0, key: keyOf(row) }));
-	type Keyed = (typeof keyed)[number];
-
-	const compare = (a: Keyed, b: Keyed): number => {
-		if (order === 'name') return sign * (a.rank - b.rank);
-		const ka = a.key;
-		const kb = b.key;
-		if (ka === null || kb === null) {
-			if (ka !== kb) return ka === null ? 1 : -1; // i null in fondo, qualunque sia `dir`
-			return a.rank - b.rank;
+	for (let i = 0; i < n; i++) {
+		ranks[i] = nameRank.get(rows[i].card) ?? 0;
+		keys[i] = keyOf(rows[i]);
+	}
+	const compare = (a: number, b: number): number => {
+		if (order !== 'name') {
+			const ka = keys[a];
+			const kb = keys[b];
+			if (ka === null || kb === null) {
+				if (ka !== kb) return ka === null ? 1 : -1; // i null in fondo, qualunque sia `dir`
+			} else {
+				let result =
+					typeof ka === 'number' && typeof kb === 'number'
+						? ka - kb
+						: compareText(`${ka}`, `${kb}`);
+				if (result === 0 && order === 'set') result = compareCn(rows[a].p.cn, rows[b].p.cn);
+				if (result) return sign * result;
+			}
 		}
-		let result =
-			typeof ka === 'number' && typeof kb === 'number' ? ka - kb : compareText(`${ka}`, `${kb}`);
-		if (result === 0 && order === 'set') result = compareCn(a.row.p.cn, b.row.p.cn);
-		return sign * result || a.rank - b.rank;
+		const byName = order === 'name' ? sign * (ranks[a] - ranks[b]) : ranks[a] - ranks[b];
+		return byName || a - b;
 	};
-	keyed.sort(compare);
-	for (let i = 0; i < keyed.length; i++) rows[i] = keyed[i].row;
+
+	let picked: number[];
+	if (limit * 4 >= n) {
+		picked = Array.from({ length: n }, (_, i) => i).sort(compare);
+	} else {
+		// max-heap of the `limit` best rows seen so far: the root is the worst of them
+		const heap: number[] = [];
+		const swap = (i: number, j: number) => {
+			const t = heap[i];
+			heap[i] = heap[j];
+			heap[j] = t;
+		};
+		for (let i = 0; i < n; i++) {
+			if (heap.length < limit) {
+				heap.push(i);
+				for (let c = heap.length - 1; c > 0;) {
+					const parent = (c - 1) >> 1;
+					if (compare(heap[c], heap[parent]) <= 0) break;
+					swap(c, parent);
+					c = parent;
+				}
+			} else if (compare(i, heap[0]) < 0) {
+				heap[0] = i;
+				for (let c = 0; ;) {
+					const l = 2 * c + 1;
+					const r = l + 1;
+					let big = c;
+					if (l < heap.length && compare(heap[l], heap[big]) > 0) big = l;
+					if (r < heap.length && compare(heap[r], heap[big]) > 0) big = r;
+					if (big === c) break;
+					swap(c, big);
+					c = big;
+				}
+			}
+		}
+		picked = heap.sort(compare);
+	}
+	return picked.slice(0, limit).map((i) => rows[i]);
 }
 
 /** I suggerimenti hanno senso solo per query fatte di soli termini nome in AND, senza negazioni. */
@@ -199,10 +249,9 @@ function run(index: SearchIndex, q: string, page: number): SearchResponse {
 			if (p) rows.push({ card, p });
 		}
 	}
-	sortRows(rows, query, index);
-
 	const offset = (page - 1) * PAGE_SIZE;
-	const results = rows.slice(offset, offset + PAGE_SIZE).map(toResultItem);
+	const top = topRows(rows, query, index, offset + PAGE_SIZE);
+	const results = top.slice(offset, offset + PAGE_SIZE).map(toResultItem);
 
 	let suggestions: string[] = [];
 	if (rows.length === 0 && isNameOnly(parsed.ast)) {
