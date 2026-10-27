@@ -121,9 +121,15 @@ export function requiredLiteral(pattern: string): string | null {
 		}
 		if (ch === '\\') {
 			const next = pattern[++i];
-			if (depth > 0) continue;
-			if (next !== undefined && !/[0-9A-Za-z]/.test(next)) run += next;
-			else flush(); // \b, \d, \w…: non è un carattere letterale
+			if (next === undefined) return null;
+			if (/[0-9A-Za-z]/.test(next)) {
+				// \b \d \s \w (e maiuscole) sono classi di un carattere; gli altri escape (\x41, \pL,
+				// \Q…\E, ottali, \t) hanno un contenuto che non sappiamo leggere: niente prefiltro
+				if (!'bBdDsSwW'.includes(next)) return null;
+				if (depth === 0) flush();
+			} else if (depth === 0) {
+				run += next;
+			}
 			continue;
 		}
 		if (ch === '[') {

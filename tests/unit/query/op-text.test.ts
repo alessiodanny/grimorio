@@ -320,6 +320,20 @@ describe('requiredLiteral (prefiltro delle regex)', () => {
 		expect(requiredLiteral('[a-z]+ a')).toBeNull();
 		expect(requiredLiteral('\\d+')).toBeNull();
 	});
+	it('escape alfanumerici diversi da \\b \\d \\s \\w (e maiuscole): nessun prefiltro', () => {
+		for (const pattern of [
+			'destroy\\x20target',
+			'destroy\\x{20}target',
+			'\\pL+ destroy target',
+			'destroy\\Q target\\E',
+			'abc\\101def',
+			'destroy\\ttarget'
+		])
+			expect(requiredLiteral(pattern), pattern).toBeNull();
+		expect(requiredLiteral('\\Bdestroy\\s+target\\W')).toBe('destroy');
+		const card = makeCard({ faces: [face('X', 'Sorcery', 'Destroy target creature.')] });
+		expect(compile('o', regex('destroy\\x20target'))(card)).toBe(true);
+	});
 	it('il prefiltro non cambia i risultati', () => {
 		const p = compile('o', regex('DEALS \\d'));
 		expect(p(bolt)).toBe(true);
