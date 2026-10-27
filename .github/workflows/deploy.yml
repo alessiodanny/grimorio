@@ -2,8 +2,8 @@
 # ghcr.io/<owner>/grimorio:<sha> and :latest, then update the stack on the VPS over SSH.
 # Setup and rollback: docs/deploy.md.
 #
-# Repository secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_KEY (private SSH key of the deploy user).
-# Optional: DEPLOY_KNOWN_HOSTS (output of `ssh-keyscan <host>`, to pin the host key) and the
+# Repository secrets: DEPLOY_HOST, DEPLOY_USER, DEPLOY_KEY (private SSH key of the deploy user) and
+# DEPLOY_KNOWN_HOSTS (the VPS host key, verified once by hand: see docs/deploy.md). Optional: the
 # repository variable DEPLOY_PATH (directory on the VPS, default /opt/grimorio).
 name: deploy
 
@@ -63,14 +63,15 @@ jobs:
           DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
+          # No ssh-keyscan fallback: a key read on the fly would trust whoever answers on DEPLOY_HOST.
+          if [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::DEPLOY_KNOWN_HOSTS is not set. Add the VPS host key as a repository secret (docs/deploy.md, section 4)."
+            exit 1
+          fi
           install -m 700 -d ~/.ssh
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          if [ -n "$DEPLOY_KNOWN_HOSTS" ]; then
-            printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          else
-            ssh-keyscan -T 10 "$DEPLOY_HOST" > ~/.ssh/known_hosts
-          fi
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
 
       # deploy/ holds the compose file, Caddyfile and Cloudflare ranges; deploy/.env (secrets) lives
       # only on the VPS and is not in the repository, so it is never overwritten.

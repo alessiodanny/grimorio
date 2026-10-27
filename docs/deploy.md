@@ -72,9 +72,15 @@ Repository → Settings → Secrets and variables → Actions:
 | `DEPLOY_HOST`                           | secret    | IP o host del VPS                                                                               |
 | `DEPLOY_USER`                           | secret    | `deploy`                                                                                        |
 | `DEPLOY_KEY`                            | secret    | contenuto del file privato `grimorio_deploy` (intero, con le righe `BEGIN`/`END`)               |
-| `DEPLOY_KNOWN_HOSTS`                    | secret    | facoltativo: output di `ssh-keyscan <host>` per fissare la chiave del server (altrimenti la CI la legge al volo) |
+| `DEPLOY_KNOWN_HOSTS`                    | secret    | **obbligatorio**: la chiave del server, verificata (vedi sotto); senza, il deploy si ferma con un errore |
 | `DEPLOY_PATH`                           | variable  | facoltativo, cartella sul VPS (default `/opt/grimorio`)                                         |
 | `SCRYFALL_CONTACT`                      | variable  | già usata dalla CI notturna (`nightly-compat.yml`)                                              |
+
+Per `DEPLOY_KNOWN_HOSTS`, dal tuo computer: `ssh-keyscan -t ed25519 <host>` stampa una riga `<host> ssh-ed25519 AAAA...`.
+Prima di incollarla nel segreto confronta l'impronta con quella vera, letta sul VPS dalla console del provider o dalla prima
+connessione SSH già verificata: `ssh-keyscan -t ed25519 <host> | ssh-keygen -lf -` in locale deve dare lo stesso
+`SHA256:...` di `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` sul server. La CI non legge mai la chiave al volo: se
+il server viene ricreato (nuova chiave), aggiorna il segreto, altrimenti il deploy fallisce su `Host key verification failed`.
 
 `GITHUB_TOKEN` basta per pubblicare l'immagine su `ghcr.io`: non serve altro. Il workflow `deploy.yml` parte da solo dopo
 una CI verde su `main`.
@@ -275,3 +281,5 @@ Postgres, Caddy e il worker. Se i dati crescono molto o cambi taglia di VPS:
 - `deploy/.env` contiene password e chiavi: `chmod 600`, mai nel repository (è già in `.gitignore`).
 - Il blocco sugli IP di Cloudflare riguarda Caddy; per più sicurezza limita anche `80/443` ai soli IP di Cloudflare dal firewall del provider.
 - Il container gira come utente `node` (non root).
+- I log dei container ruotano (`logging` in `docker-compose.prod.yml`: 5 file da 10 MB per servizio), così non riempiono il
+  disco; `docker compose -f deploy/docker-compose.prod.yml logs --tail 200 <servizio>` mostra gli ultimi.

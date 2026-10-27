@@ -60,8 +60,11 @@ WORKDIR /app
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/build ./build
 COPY --chown=node:node package.json ./
-# Imported by deploy/start.ts and worker/import.ts (they use relative .ts imports): the whole
-# server-side graph, the query engine it depends on and the Drizzle migrations.
+# Run by plain Node outside the SvelteKit bundle (relative .ts imports, native type stripping):
+#   deploy/start.ts      -> the Drizzle migrations in src/lib/server/db/migrations
+#   worker/import.ts     -> src/lib/server/{db,import,scryfall} (no runtime import of src/lib/query)
+#   deploy/measure-p95.ts -> src/lib/server/{index,search} and the query engine in src/lib/query
+# The app itself only needs build/: its server code, query engine included, is bundled there.
 COPY --chown=node:node src/lib/server ./src/lib/server
 COPY --chown=node:node src/lib/query ./src/lib/query
 COPY --chown=node:node worker ./worker
