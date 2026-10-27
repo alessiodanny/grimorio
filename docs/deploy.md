@@ -246,6 +246,29 @@ docker compose -p grimorio-prodtest -f docker-compose.prod.yml down -v   # cance
 `EXTRA_ALLOWED_RANGES` serve solo qui, per far passare la rete interna di Docker nonostante il blocco Cloudflare: in
 produzione deve restare vuoto.
 
+## 12. Memoria dell'app
+
+L'indice di ricerca vive nella memoria di `app`: con i dati Scryfall completi (circa 39 000 carte, 550 000 stampe) occupa
+circa 600 MB di heap. Ogni notte, dopo l'import, l'app costruisce il nuovo indice mentre il vecchio risponde ancora alle
+ricerche, quindi per qualche secondo ne tiene due: misurato in locale, la ricarica finisce solo con un heap massimo di almeno
+~1,6 GB (con meno, Node termina con «JavaScript heap out of memory» e il container riparte senza indice fino al
+caricamento successivo). Il limite predefinito di Node su una macchina da 8 GB è circa 2 GB: troppo vicino. Per questo
+`docker-compose.prod.yml` imposta su `app`:
+
+```yaml
+NODE_OPTIONS: --max-old-space-size=4096
+```
+
+È un tetto, non una prenotazione: l'app usa quello che le serve (circa 1 GB a regime). Con 8 GB restano margini comodi per
+Postgres, Caddy e il worker. Se i dati crescono molto o cambi taglia di VPS:
+
+- controlla il consumo con `docker stats` (colonna `MEM USAGE` di `app`), soprattutto verso le 04:00-04:15 UTC;
+- tieni il valore a circa il doppio del picco osservato e sotto la RAM libera della macchina meno ~2 GB per Postgres;
+- per cambiarlo modifica il valore in `deploy/docker-compose.prod.yml` (va nel repository: il deploy riscrive la cartella
+  `deploy/` sul VPS) e fai il push; `up -d` ricrea il container.
+
+`deploy/measure-p95.ts` (lanciato con `run ... app`) eredita lo stesso `NODE_OPTIONS`.
+
 ## Note di sicurezza
 
 - `deploy/.env` contiene password e chiavi: `chmod 600`, mai nel repository (è già in `.gitignore`).

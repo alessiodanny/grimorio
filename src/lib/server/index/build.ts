@@ -9,24 +9,61 @@ import {
 	priceSnapshots,
 	printings,
 	sets,
+	type FaceImageUris,
 	type OracleCardRow,
 	type PrintingRow
 } from '../db/schema.ts';
 import { buildTrigrams, type TrigramIndex } from './trigrams.ts';
 
-/** Le righe di input non hanno bisogno del JSON grezzo `data` (che `loadIndex` non legge). */
-export type OracleInput = Omit<OracleCardRow, 'data'>;
-/** `setType` comes from the `sets` table (absent when the set is unknown). */
-export type PrintingInput = Omit<PrintingRow, 'data'> & { setType?: string | null };
+/** Le colonne di `oracle_cards` che l'indice legge: non il JSON grezzo `data`, né `defense`. */
+export type OracleInput = Omit<OracleCardRow, 'data' | 'defense'>;
+
+/** Le colonne di `printings` che l'indice legge (niente `data`, finiture, id di mercato, full art...). */
+const PRINTING_COLUMNS = [
+	'id',
+	'oracleId',
+	'setCode',
+	'collectorNumber',
+	'lang',
+	'rarity',
+	'releasedAt',
+	'artist',
+	'printedName',
+	'printedTypeLine',
+	'printedText',
+	'promo',
+	'digital',
+	'highresImage',
+	'promoTypes',
+	'booster',
+	'flavorName'
+] as const satisfies readonly (keyof PrintingRow)[];
+
+/**
+ * Una stampa per l'indice: delle immagini serve solo la dimensione `normal` di ogni faccia.
+ * `setType` viene dalla tabella `sets` (assente se il set è sconosciuto).
+ */
+export type PrintingInput = Pick<PrintingRow, (typeof PRINTING_COLUMNS)[number]> & {
+	imageUris: Pick<FaceImageUris, 'normal'>[] | null;
+	setType?: string | null;
+};
 export type Price = { eur: number | null; usd: number | null };
 export type PriceMap = Map<string, Price>;
 
 export interface SearchIndex {
 	cards: IndexedCard[];
 	byOracleId: Map<string, IndexedCard>;
+	/**
+	 * La carta di ogni stampa, per `printingKey(set, numero, lingua)` (set e lingua in minuscolo): la
+	 * pagina carta la trova senza scorrere l'indice. Vive e muore con l'indice.
+	 */
+	byPrinting: Map<string, IndexedCard>;
 	trigrams: TrigramIndex;
 	builtAt: Date;
 }
+
+/** Chiave di `SearchIndex.byPrinting`: set e lingua già in minuscolo, il numero com'è. */
+export const printingKey = (set: string, cn: string, lang: string) => `${set}\n${cn}\n${lang}`;
 
 const EXTRA_LAYOUTS = new Set([
 	'token',
@@ -301,27 +338,50 @@ export function buildIndex(
 		buildCard(oracle, byOracle.get(oracle.oracleId) ?? [], prices)
 	);
 	const byOracleId = new Map(cards.map((card) => [card.oracleId, card]));
+	const byPrinting = new Map<string, IndexedCard>();
+	for (const card of cards) {
+		for (const p of card.printings) byPrinting.set(printingKey(p.set, p.cn, p.lang), card);
+	}
 	const names = cards.flatMap((card) => [card.name, ...card.localized.map((l) => l.name)]);
 
-	return { cards, byOracleId, trigrams: buildTrigrams(names), builtAt: new Date() };
+	return { cards, byOracleId, byPrinting, trigrams: buildTrigrams(names), builtAt: new Date() };
 }
 
-/** Colonne tipizzate di una tabella, senza il JSON grezzo `data`. */
-function withoutData<T extends { data: unknown }>(columns: T): Omit<T, 'data'> {
-	const { data: _raw, ...rest } = columns;
-	void _raw;
+/** Colonne tipizzate di `oracle_cards` senza il JSON grezzo `data` e senza `defense`. */
+function oracleColumns() {
+	const { data: _data, defense: _defense, ...rest } = getTableColumns(oracleCards);
+	void _data;
+	void _defense;
 	return rest;
 }
 
-/** Legge Postgres (solo colonne tipizzate, mai `data`) e prezzi dell'ultimo snapshot, e costruisce l'indice. */
+/** Solo le colonne di `printings` in PRINTING_COLUMNS. */
+function printingColumns() {
+	const all = getTableColumns(printings);
+	return Object.fromEntries(PRINTING_COLUMNS.map((key) => [key, all[key]])) as Pick<
+		typeof all,
+		(typeof PRINTING_COLUMNS)[number]
+	>;
+}
+
+/**
+ * Legge Postgres (solo le colonne che l'indice usa: mai `data`, delle immagini solo `normal`) e i
+ * prezzi dell'ultimo snapshot, e costruisce l'indice. Durante la ricarica notturna l'indice vecchio
+ * resta in memoria: meno righe lette, picco di heap più basso.
+ */
 export async function loadIndex(db: Db): Promise<SearchIndex> {
 	const [oracles, printingRows, priceRows] = await Promise.all([
+		db.select(oracleColumns()).from(oracleCards).orderBy(oracleCards.name),
 		db
-			.select(withoutData(getTableColumns(oracleCards)))
-			.from(oracleCards)
-			.orderBy(oracleCards.name),
-		db
-			.select({ ...withoutData(getTableColumns(printings)), setType: sets.setType })
+			.select({
+				...printingColumns(),
+				// [{normal}, {normal}] invece di tutte le dimensioni (small, large, art_crop) di ogni faccia
+				imageUris: sql<Pick<FaceImageUris, 'normal'>[] | null>`(
+					SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('normal', face->'normal')) ORDER BY n)
+					FROM jsonb_array_elements(${printings.imageUris}) WITH ORDINALITY AS faces(face, n)
+				)`,
+				setType: sets.setType
+			})
 			.from(printings)
 			.leftJoin(sets, eq(sets.code, printings.setCode)),
 		db

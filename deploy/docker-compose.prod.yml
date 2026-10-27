@@ -26,6 +26,10 @@ services:
       PUBLIC_SITE_URL: https://${SITE_DOMAIN}
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: '1'
+      # The nightly reload builds the new index while the old one still serves (~1.7 GB heap at
+      # the peak with the full Scryfall data); Node's default ceiling on 8 GB is ~2 GB. See
+      # docs/deploy.md, "Memoria dell'app".
+      NODE_OPTIONS: --max-old-space-size=4096
     healthcheck:
       test:
         [

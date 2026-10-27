@@ -2,9 +2,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { loadIndex } from '../../src/lib/server/index/build.ts';
+import { eq, getTableColumns } from 'drizzle-orm';
+import { buildIndex, loadIndex } from '../../src/lib/server/index/build.ts';
 import { runImport } from '../../src/lib/server/import/run-import.ts';
-import { priceSnapshots } from '../../src/lib/server/db/schema.ts';
+import { oracleCards, priceSnapshots, printings, sets } from '../../src/lib/server/db/schema.ts';
 import { createFakeSource } from '../fixtures/fake-source.ts';
 import { withTestDb, type TestDbContext } from './setup';
 
@@ -49,6 +50,30 @@ describe('loadIndex', () => {
 				.filter((p) => p.eur !== null || p.usd !== null);
 			expect(prices.length).toBeGreaterThan(0);
 			expect(index.trigrams.similar('lightnin bolt', 5, 0.3)).toContain('Lightning Bolt');
+		});
+	});
+
+	it('reads only the columns it needs, and builds the same index as the full rows', async () => {
+		await withTestDb(async (ctx) => {
+			await importMini(ctx);
+			const index = await loadIndex(ctx.db);
+			// riferimento: le righe intere (con `data`, tutte le dimensioni delle immagini, finiture, id esterni)
+			const oracles = await ctx.db.select().from(oracleCards).orderBy(oracleCards.name);
+			const rows = await ctx.db
+				.select({ ...getTableColumns(printings), setType: sets.setType })
+				.from(printings)
+				.leftJoin(sets, eq(sets.code, printings.setCode));
+			const prices = new Map(
+				index.cards.flatMap((c) => c.printings).map((p) => [p.id, { eur: p.eur, usd: p.usd }])
+			);
+			const reference = buildIndex(oracles, rows, prices);
+			expect(index.cards).toEqual(reference.cards);
+			expect([...index.byPrinting.keys()].sort()).toEqual([...reference.byPrinting.keys()].sort());
+			const withBack = index.cards.flatMap((c) => c.printings).find((p) => p.image?.back);
+			expect(withBack?.image).toEqual({
+				normal: expect.stringContaining('/normal/'),
+				back: expect.stringContaining('/normal/')
+			});
 		});
 	});
 

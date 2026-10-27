@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { gramsOf, mayContain } from '#lib/query/grams';
 import { normalize } from '#lib/query/normalize';
-import { buildIndex, type PrintingInput } from '#lib/server/index/build';
+import { buildIndex, printingKey, type PrintingInput } from '#lib/server/index/build';
 import type { OracleCardRow, PrintingRow } from '#lib/server/db/schema';
 import { mapOracle, mapPrinting } from '#lib/server/scryfall/map';
 
@@ -57,6 +57,25 @@ describe('buildIndex', () => {
 		expect(index.byOracleId.get(oracles[0].oracleId)).toBe(index.cards[0]);
 		expect(index.builtAt).toBeInstanceOf(Date);
 		expect(index.cards.reduce((n, c) => n + c.printings.length, 0)).toBe(393);
+	});
+
+	it('finds the card of every printing by set, collector number and language', () => {
+		const oracles = oracleJson.map((c) => mapOracle(c) as OracleCardRow);
+		const prints = printJson.map((c) => mapPrinting(c) as PrintingRow);
+		const index = buildIndex(oracles, prints, noPrices);
+		expect(index.byPrinting.size).toBe(393);
+		for (const card of index.cards) {
+			for (const p of card.printings)
+				expect(index.byPrinting.get(printingKey(p.set, p.cn, p.lang))).toBe(card);
+		}
+		const ja = prints.find((p) => p.lang === 'ja')!;
+		const card = index.byPrinting.get(
+			printingKey(ja.setCode.toLowerCase(), ja.collectorNumber, 'ja')
+		);
+		expect(card?.oracleId).toBe(ja.oracleId);
+		expect(
+			index.byPrinting.get(printingKey(ja.setCode.toLowerCase(), ja.collectorNumber, 'xx'))
+		).toBeUndefined();
 	});
 
 	it('Fire // Ice has two faces and both texts in textNorm', () => {
