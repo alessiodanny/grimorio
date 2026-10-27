@@ -130,8 +130,8 @@ export async function startIndexHolder(
 	await (first ?? reload(db));
 }
 
-/** Solo per i test: ferma ascolto e retry e dimentica l'indice. */
-export async function __resetIndexHolderForTests(): Promise<void> {
+/** Ferma ascolto e retry e dimentica l'indice. */
+export async function stopIndexHolder(): Promise<void> {
 	await stopListening();
 	clearRetry();
 	epoch++;
@@ -139,4 +139,15 @@ export async function __resetIndexHolderForTests(): Promise<void> {
 	current = null;
 	inflight = null;
 	pending = false;
+}
+
+/** Solo per i test. */
+export const __resetIndexHolderForTests = stopIndexHolder;
+
+// In sviluppo Vite rivaluta i moduli del server a ogni modifica: il holder vecchio va fermato,
+// altrimenti il suo LISTEN tiene in vita il vecchio indice (~1,5 GB a ogni ricarica, fino al crash).
+if (import.meta.hot) {
+	const stop = () => void stopIndexHolder();
+	import.meta.hot.dispose(stop);
+	import.meta.hot.on('vite:beforeFullReload', stop);
 }
