@@ -87,5 +87,8 @@
 	"rarity_rare": "Rare",
 	"rarity_mythic": "Mythic",
 	"rarity_special": "Special",
-	"rarity_bonus": "Bonus"
+	"rarity_bonus": "Bonus",
+	"card_printings_caption": "{count} printings",
+	"card_printings_caption_partial": "The first {shown} of {total} printings, the shown one first",
+	"card_printings_all": "See all {count} printings"
 }

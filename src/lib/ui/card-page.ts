@@ -8,20 +8,23 @@ export type RarityKey = (typeof RARITY_KEYS)[number];
 /** Nome della rarità di una stampa; i valori fuori scala (Scryfall ne aggiunge di rado) contano come speciali. */
 export const rarityKey = (rank: number): RarityKey => RARITY_KEYS[rank] ?? 'special';
 
-const hasPrinted = (d: CardPageDetail) => d.printing.lang !== 'en';
+/** I dati della pagina senza l'elenco delle stampe, che arriva già ridotto (`printingRows`). */
+export type CardView = Omit<CardPageDetail, 'printings'>;
+
+const hasPrinted = (d: CardView) => d.printing.lang !== 'en';
 
 /** Nome nella lingua della stampa, se Scryfall ne ha uno; altrimenti il nome inglese. */
-export function displayName(d: CardPageDetail): string {
+export function displayName(d: CardView): string {
 	return (hasPrinted(d) && d.printing.printedName) || d.name;
 }
 
 /** Riga dei tipi nella lingua della stampa (facce unite da ` // `), altrimenti quella inglese. */
-export function displayType(d: CardPageDetail): string {
+export function displayType(d: CardView): string {
 	return (hasPrinted(d) && d.printing.printedTypeLine) || d.typeLine;
 }
 
 /** Testo nella lingua della stampa (facce separate da una riga `//`), altrimenti l'oracle inglese. */
-export function displayText(d: CardPageDetail): string {
+export function displayText(d: CardView): string {
 	const printed = hasPrinted(d) ? d.printing.printedText : null;
 	return printed || d.faces.map((f) => f.text).join('\n//\n');
 }
@@ -41,7 +44,7 @@ function splitPrinted(value: string | null, separator: string, count: number): (
 }
 
 /** Le facce della carta con il testo oracle inglese e, per le stampe non inglesi, il testo stampato accanto. */
-export function faceViews(d: CardPageDetail): FaceView[] {
+export function faceViews(d: CardView): FaceView[] {
 	const { printedName, printedTypeLine, printedText } = d.printing;
 	const printed = hasPrinted(d) && (printedName || printedTypeLine || printedText);
 	const count = d.faces.length;
@@ -82,7 +85,7 @@ export function legalityRows(
 }
 
 /** Link ai negozi: ricerca per nome inglese (Cardmarket e CardTrader non hanno un identificativo in `data`). */
-export function externalLinks(d: CardPageDetail, locale: 'it' | 'en') {
+export function externalLinks(d: CardView, locale: 'it' | 'en') {
 	const name = encodeURIComponent(d.name);
 	return {
 		scryfall: d.printing.scryfallUri,
@@ -98,3 +101,50 @@ export const LEGAL_CLASS: Record<LegalStatus, string> = {
 	banned: 'border-[#a24848] text-[#ff8a80]',
 	not_legal: 'border-border text-text-2'
 };
+
+/** Massimo di righe nella tabella delle stampe. */
+export const PRINTING_ROWS_LIMIT = 100;
+
+export interface PrintingRow {
+	id: string;
+	set: string;
+	cn: string;
+	lang: string;
+	rarityRank: number;
+	released: string;
+	eur: number | null;
+	usd: number | null;
+}
+
+/**
+ * Righe della tabella delle stampe: la stampa mostrata per prima, poi le altre nell'ordine ricevuto
+ * (dalla più recente), al massimo `limit`, con i soli campi usati dalla tabella. `total` è il numero
+ * di stampe della carta.
+ */
+export function printingRows(
+	printings: readonly PrintingRow[],
+	currentId: string,
+	limit: number = PRINTING_ROWS_LIMIT
+): { rows: PrintingRow[]; total: number } {
+	const current = printings.find((p) => p.id === currentId);
+	const ordered = current ? [current, ...printings.filter((p) => p !== current)] : printings;
+	const rows = ordered
+		.slice(0, limit)
+		.map(({ id, set, cn, lang, rarityRank, released, eur, usd }) => ({
+			id,
+			set,
+			cn,
+			lang,
+			rarityRank,
+			released,
+			eur,
+			usd
+		}));
+	return { rows, total: printings.length };
+}
+
+/** Percorso (non localizzato) della ricerca che elenca tutte le stampe di una carta, dalla più recente. */
+export function allPrintingsPath(englishName: string): string {
+	const q = `!"${englishName.replace(/[\\"]/g, '\\$&')}" unique:prints order:released dir:desc`;
+	return `/search?${new URLSearchParams({ q })}`;
+}

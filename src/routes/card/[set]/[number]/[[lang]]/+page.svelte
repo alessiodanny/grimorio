@@ -5,6 +5,7 @@
 	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
 	import CardImage from '#lib/ui/CardImage.svelte';
 	import {
+		allPrintingsPath,
 		displayName,
 		displayType,
 		externalLinks,
@@ -235,6 +236,14 @@
 
 	<section aria-labelledby="printings-heading" class="mt-10">
 		<h2 id="printings-heading" class="mb-2 text-lg font-semibold">{m.card_printings()}</h2>
+		<p class="mb-2 text-sm text-text-2">
+			{data.printings.rows.length < data.printings.total
+				? m.card_printings_caption_partial({
+						shown: data.printings.rows.length,
+						total: data.printings.total
+					})
+				: m.card_printings_caption({ count: data.printings.total })}
+		</p>
 		<div class="overflow-x-auto rounded-lg border border-border">
 			<table class="w-full min-w-[32rem] text-left text-sm">
 				<thead class="bg-surface text-xs text-text-2 uppercase">
@@ -248,7 +257,7 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each detail.printings as p (p.id)}
+					{#each data.printings.rows as p (p.id)}
 						{@const current = p.id === printing.id}
 						{@const printingHref = resolve(localizeHref(cardPath(p)) as Path)}
 						<tr class="border-t border-border {current ? 'bg-accent-ink' : 'hover:bg-surface'}">
@@ -272,5 +281,14 @@
 				</tbody>
 			</table>
 		</div>
+		{#if data.printings.rows.length < data.printings.total}
+			<p class="mt-3 text-sm">
+				<a
+					class="text-accent underline underline-offset-2"
+					href={resolve(localizeHref(allPrintingsPath(detail.name)) as Path)}
+					>{m.card_printings_all({ count: data.printings.total })}</a
+				>
+			</p>
+		{/if}
 	</section>
 {/if}

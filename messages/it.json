@@ -87,5 +87,8 @@
 	"rarity_rare": "Rara",
 	"rarity_mythic": "Mitica",
 	"rarity_special": "Speciale",
-	"rarity_bonus": "Bonus"
+	"rarity_bonus": "Bonus",
+	"card_printings_caption": "{count} stampe",
+	"card_printings_caption_partial": "Le prime {shown} di {total} stampe, la mostrata per prima",
+	"card_printings_all": "Vedi tutte le {count} stampe"
 }

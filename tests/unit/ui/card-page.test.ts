@@ -4,7 +4,9 @@ import {
 	displayName,
 	externalLinks,
 	faceViews,
+	allPrintingsPath,
 	legalityRows,
+	printingRows,
 	rarityKey
 } from '#lib/ui/card-page.ts';
 
@@ -107,5 +109,67 @@ describe('externalLinks and rarityKey', () => {
 			'bonus',
 			'special'
 		]);
+	});
+});
+
+const row = (id: number) => ({
+	id: `p${id}`,
+	set: 'set',
+	cn: String(id),
+	lang: 'en',
+	rarityRank: 0,
+	released: '2020-01-01',
+	eur: 1,
+	usd: 2,
+	image: { normal: 'x' },
+	promo: false,
+	digital: false
+});
+
+describe('printingRows', () => {
+	const all = Array.from({ length: 250 }, (_, i) => row(i));
+
+	it('keeps at most `limit` rows, the current printing first and the rest in the given (newest first) order', () => {
+		const { rows, total } = printingRows(all, 'p200', 100);
+		expect(total).toBe(250);
+		expect(rows).toHaveLength(100);
+		expect(rows[0].id).toBe('p200');
+		expect(rows.slice(1).map((r) => r.id)).toEqual(
+			all
+				.filter((r) => r.id !== 'p200')
+				.slice(0, 99)
+				.map((r) => r.id)
+		);
+	});
+
+	it('keeps only the fields the table uses', () => {
+		const { rows } = printingRows(all, 'p0', 100);
+		expect(Object.keys(rows[0]).sort()).toEqual([
+			'cn',
+			'eur',
+			'id',
+			'lang',
+			'rarityRank',
+			'released',
+			'set',
+			'usd'
+		]);
+	});
+
+	it('returns every printing, in order, when there are fewer than the limit', () => {
+		const { rows, total } = printingRows(all.slice(0, 5), 'p3', 100);
+		expect(total).toBe(5);
+		expect(rows.map((r) => r.id)).toEqual(['p3', 'p0', 'p1', 'p2', 'p4']);
+	});
+});
+
+describe('allPrintingsPath', () => {
+	it('searches every printing of the English name, newest first', () => {
+		const path = allPrintingsPath('Jace, the "Mind" Sculptor');
+		const url = new URL(path, 'http://x');
+		expect(url.pathname).toBe('/search');
+		expect(url.searchParams.get('q')).toBe(
+			'!"Jace, the \\"Mind\\" Sculptor" unique:prints order:released dir:desc'
+		);
 	});
 });
