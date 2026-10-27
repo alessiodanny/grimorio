@@ -32,7 +32,7 @@ export const SYNTAX_OPERATORS: readonly SyntaxOperator[] = [
 	{ id: 'mana', keys: ['m', 'mana'], meaning: m.syntax_op_mana, example: 'm:rr' },
 	{
 		id: 'stats',
-		keys: ['pow', 'tou', 'loy'],
+		keys: ['pow', 'power', 'tou', 'toughness', 'loy', 'loyalty'],
 		meaning: m.syntax_op_stats,
 		example: 'pow>=4'
 	},

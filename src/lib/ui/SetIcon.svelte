@@ -1,18 +1,20 @@
 <script lang="ts">
-	import * as m from '#lib/paraglide/messages.js';
-
-	/** Simbolo dell'espansione (SVG nero di Scryfall, invertito per il tema scuro); un segnaposto se manca. */
+	/**
+	 * Simbolo dell'espansione (SVG nero di Scryfall, invertito per il tema scuro); un segnaposto se manca.
+	 * `alt` è il nome dell'espansione; `decorative` lo svuota quando il nome è scritto accanto all'icona.
+	 */
 	let {
 		uri,
 		name,
+		decorative = false,
 		class: className = ''
-	}: { uri: string | null; name: string; class?: string } = $props();
+	}: { uri: string | null; name: string; decorative?: boolean; class?: string } = $props();
 </script>
 
 {#if uri}
 	<img
 		src={uri}
-		alt={m.sets_icon_alt({ name })}
+		alt={decorative ? '' : name}
 		loading="lazy"
 		decoding="async"
 		class="{className} object-contain invert"

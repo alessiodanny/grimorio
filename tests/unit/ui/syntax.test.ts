@@ -22,34 +22,17 @@ describe('syntax guide', () => {
 		const keys = SYNTAX_OPERATORS.flatMap((o) => o.keys).filter((k) => /^[a-z]+$/.test(k));
 		for (const key of keys)
 			expect(findOperator(key) ?? MODIFIER_KEYS.find((k) => k === key), key).toBeDefined();
-		for (const key of [
-			't',
-			'o',
-			'c',
-			'id',
-			'mv',
-			'm',
-			'pow',
-			'tou',
-			'loy',
-			'r',
-			's',
-			'f',
-			'banned',
-			'restricted',
-			'k',
-			'a',
-			'year',
-			'lang',
-			'eur',
-			'usd',
-			'is',
-			'order',
-			'dir',
-			'unique'
-		]) {
-			expect(keys, key).toContain(key);
-		}
+		// every key and alias of the §6.2 table, long forms included
+		const spec = [
+			...['t', 'type', 'o', 'oracle', 'c', 'color', 'id', 'identity'],
+			...['mv', 'cmc', 'manavalue', 'm', 'mana'],
+			...['pow', 'power', 'tou', 'toughness', 'loy', 'loyalty'],
+			...['r', 'rarity', 's', 'set', 'e', 'edition', 'f', 'format', 'legal'],
+			...['banned', 'restricted', 'k', 'keyword', 'a', 'artist', 'year', 'lang'],
+			...['eur', 'usd', 'is', 'order', 'dir', 'unique']
+		];
+		for (const key of spec) expect(keys, key).toContain(key);
+		expect(keys.toSorted()).toEqual(spec.toSorted()); // and nothing else
 		expect(new Set(SYNTAX_OPERATORS.map((o) => o.id)).size).toBe(SYNTAX_OPERATORS.length);
 	});
 

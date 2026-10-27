@@ -44,7 +44,7 @@
 						href={setHref(set.code)}
 						class="flex items-center gap-3 rounded-lg border border-border px-3 py-2 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
 					>
-						<SetIcon uri={set.iconSvgUri} name={set.name} class="size-7 shrink-0" />
+						<SetIcon uri={set.iconSvgUri} name={set.name} decorative class="size-7 shrink-0" />
 						<span class="min-w-0">
 							<span class="block truncate">{set.name}</span>
 							<span class="block text-xs text-text-2">
