@@ -1,0 +1,66 @@
+# Grimorio fase 1 — follow-up rimandati
+
+Punti minori emersi dalle revisioni per task e giudicati non bloccanti dalla revisione finale (che li ha triagiati uno per uno). Nessuno blocca il merge. Copiati dal registro di esecuzione.
+
+- Task 1: minor (deferred): src/env.ts declares only DATABASE_URL (SCRYFALL_CONTACT, HEALTHCHECK_URL, PUBLIC_SITE_URL undeclared)
+- Task 1: minor (deferred): messages/*.json hold sv placeholder hello_world ("from it!")
+- Task 1: minor (deferred): placeholder src/routes/+page.svelte + tests/e2e/home.e2e.ts h1 assertion will break with [locale] redirect (T16/T21)
+- Task 1: minor (deferred): +layout.svelte hidden display:none locale-links block from sv — revisit with language switcher (T16)
+- Task 1: minor (deferred): Playwright browsers need `playwright install` on fresh machines/CI (T21/T22)
+- Task 1: minor (deferred): prepare `|| echo ''` swallows paraglide compile failures at install; check recompiles paraglide each run
+- Task 1: minor (deferred): paraglide CLI flags vs vite plugin options could diverge — glance at vite.config.ts in final review
+- Task 2: minor (deferred): normalize misses capital ẞ (U+1E9E) → 'straße'
+- Task 2: minor (deferred): NFKD folds Cyrillic й→и, ё→е; ł/ø not folded — consistent both sides, maybe pin with a test
+- Task 2: minor (deferred): mixed Latin+CJK strings keep accents (NFKC branch)
+- Task 3: minor (deferred): `mv>=)` / `mv>=(a` report paren error instead of leftmost missing-value
+- Task 3: minor (deferred): inner group span excludes parens while enclosing node includes them — document
+- Task 3: minor (deferred): `!/x/` becomes exact('x')
+- Task 3: minor (deferred): "Espressione non valida" fallback looks unreachable
+- Task 3: minor (deferred): depth error text "Troppe parentesi annidate" also used for chained '-'
+- Task 3: minor (deferred): checkCoverage parse check only asserts typeof ok; error spans not range-checked
+- Task 4: minor (deferred): maskFromLetters BIT lookup not hasOwn-hardened; local alias `c` in matchColor doc; no test that explicit op overrides defaultColon; multicolor <=/> ruling surprising (popcount>=2) — note for compat
+- Task 5: minor (deferred): no test for duplicate key within one def; keys:[] registers silently; suggestKey('') returns a short key; makeCard face typeLine/text reuse normalized values
+- Task 6: minor (deferred, perf — check at T14 bench): regex uses matcher().find() per text; RE2JS#test() is faster
+- Task 6: minor (deferred): regex pattern not normalized → o:/é/ never matches (document); expand(nameNorm) per face per card; nameMatchLang faces loop redundant
+- Task 6: minor (deferred): empty value o:"" / t:"" / a:"" matches everything, k:"" nothing — decide guard (T8 compile could warn on empty values)
+- Task 6: minor (deferred): __name/__exact treat regex value as literal; test gaps (= op, invalid-op for t/k/a/__exact, ~ in regex, face-only nameMatchLang)
+- Task 7: minor (deferred): m:{U/G} doesn't match card keyed G/U — hybrid order canonicalization not done
+- Task 7: minor (deferred): hybrid {U/G} vs G/U not canonicalized (test asserts false); price ops compare cheapest only (eur!=1 diverges from generic != rule); numeric ops accept regex values / 0x10 / 1e3; shared helpers cross-imported (withOp from text.ts) — maybe shared.ts; exact allocs Object.keys per card; coverage gaps lang:any !=
+- Task 7: NOTE for T12: index must store p.set and p.lang lowercase (operators lowercase only query side); is:permanent/is:spell use typeNorm substring — T12 typeNorm joins all faces, so adventure/MDFC edge cases (deferred minor)
+- Task 8: minor (deferred): regex key-null term stored in nameTerms as body; no test for empty name term ""/!""; `internal` flag roundabout; MODIFIER_KEYS shadow future operators silently
+- Task 9: minor (deferred): tests/ not type-checked by `pnpm check` (tsconfig includes src only)
+- Task 9: minor (deferred): price-snapshots.ts vs SQL sync untested; db:push script is a footgun (would drop price_snapshots); drizzle.config empty-URL fallback opaque; harness leaks container on start failure + caches rejected promise; no tests for non-unique indexes / dup PK; exported `sql` name collides with drizzle-orm `sql`
+- Task 10: minor (deferred): bench-2000.json ~10 MB, mini/all_cards.json ~2.2 MB committed — could slim to needed fields
+- Task 10: minor (deferred): Retry-After ignored on 429; NaN guard for malformed prices; bench test asserts only id; no 429 retry test
+- Task 11: minor (deferred): script name `import` shadowed by pnpm built-in; no advisory lock against concurrent runs; orphan rulings dropped silently at swap
+- Task 11: minor (deferred): orphan rulings dropped silently + counts pre-filter; printing FK failure raw message (oracle/all_cards timing skew could fail a day); retry layers multiply (≤12 attempts); stale tmp dirs / 'running' rows after SIGKILL; rm in finally unwrapped; daily full DELETE+INSERT WAL/dead tuples, no ANALYZE (deploy note); rulings serial ids change daily; test gaps (vacuous staging-removed assert, GET not asserted, 300ms sleep, no plain-node smoke test)
+- Task 11: minor (deferred): pg_advisory_unlock throw replaces result (cosmetic); swapStaging doc wrap; partitions created before sanity (idempotent)
+- Task 12: minor (deferred, memory): artistNorm normalized per printing (cache by artist); lang/set strings not interned; image spread allocs; loadIndex selects unused printing columns (imageUris sizes, finishes, market ids) → reload peak memory; hardcoded price_snapshots name; zero-printing card preferred=0 undefined; int test relies on PG collation order; trigram similar() on very short queries; withoutData _raw trick; duplicated face color union
+- Task 13: minor (deferred): compareCn uses localeCompare per call (use Intl.Collator); page not validated in search() (route must clamp); per-page re-filter/sort; autocomplete full scan; shared mutable cached responses; test gaps (NOTIFY coalescing, order:name desc, conditional P/T asserts, vacuous <=5)
+- Task 13: minor (deferred): holder reload `finally { inflight = null }` unguarded across restart/reset; old-epoch pending pass skips scheduleRetry; backoff doubling/cap not asserted
+- Task 14: minor (deferred): is:commander checks joined typeNorm incl. back faces (Westvale Abbey); preferred printing can be hidden (238 cards); gzip chosen by URL suffix (sniff magic bytes), no corrupt-gzip test; short-name expansion applies to any comma name; TYPE_WORDS substring includes fragments; compat.ts detects 404 by message regex; full-width parens not stripped
+- Task 14: NOTE for T22: booster column defaults false → until a fresh import after migration 0003, funny cards over-hidden — deploy must force a re-import (null bulk_updated_at) or default true
+- Task 14: minor (deferred): real-index p95 gate in compat test has thin margin → likely flaky on ubuntu-latest nightly (consider report-only or bigger runner); s:"" summary edge; displayedPrinting recomputes gramsOf per card; lang:ja ~24 ms (predicate on every printing); preferred printing may be hidden memorabilia/playtest
+- Task 15: NOTE for T19: CardDetail lacks artist (index keeps only artistNorm) and printings expose rarityRank only — card page must read artist/rarity from DB printings
+- Task 15: minor (deferred): CF-Connecting-IP trusted unconditionally (validate with net.isIP; lock origin to Cloudflare in T22 — NOTE for T22); rate-limit hook untested (extract factory); api.test.ts:522 title/assertion mismatch + duplicate 503 test; CardDetail printings rarityRank opaque + no artist (T19 must handle); unbounded page fills LRU; getClientAddress behind Caddy needs ADDRESS_HEADER/XFF_DEPTH (NOTE for T22)
+- Task 15: minor (deferred): unterminated quote in q absorbs appended modifiers (400 end offset beyond client input); modifiers-only test asserts total not order
+- Task 16: minor (deferred): --accent-ink contrast low for br/ur/bg (avoid small text on accent surfaces)
+- Task 16: minor (deferred): --accent-ink contrast low on bg/ur/br; pickLocale location; `/` redirect drops query string; c:0 untested; footer noreferrer
+- Task 16: minor (deferred): page path with invalid % sequence counts against API budget (fail-safe)
+- Task 17: KNOWN GAP (for final review): parser/compiler error & warning messages are Italian-only strings in src/lib/query, shown as-is in the EN locale — violates "UI texts it/en via Paraglide"; fix would be message codes + params mapped in UI
+- Task 17: minor (deferred): vacuous "error prevale su warn" test (warnings empty on parse failure); weak error assertions; removeTerm can leave `()`/dangling `or`, -(c:r) treated active; no aria-live for errors/suggestions; ManaCost aria-label raw; {2/W} and phyrexian hybrid lose info; PLAIN_NAME rejects '/', 429 silent, JSON cast; double diagnostics per keystroke; duplicated mana hexes, hardcoded highlight colors, rAF loop while focused, pip text 4.3:1; no component tests
+- Task 17: minor (deferred): stale key/value suggestions after external value change/refocus (clear on blur or refresh on focus); caret inside multi-char op; single-word key prefix hides names
+- Task 18: minor (deferred): out-of-range page says "Nessuna carta trovata" and hides nav; no link in split rows <900px; hidden preview still fetches image <900px; single-char shortcuts not disableable (WCAG 2.1.4); view localStorage only on mount; duplicated 900px breakpoint; aria-live re-announces full preview; layering (ui imports server types, composeQuery in api/handlers); test gaps (suggestions, warnings, no-store, banned/restricted mapping, out-of-range)
+- Task 18: minor (deferred): Shift+Enter on result link intercepted (no new window); focus-move logic not unit-tested; focus lost on v / page change
+- Task 19: minor (deferred): unused card_not_found/card_number keys + no +error.svelte (404 untranslated); printing lookup Map (~546k) built lazily on first card request (event-loop stall; build in loadIndex); empty printed block for printings without printed text; repeated h2 per face; set-code-only link text in table; og:site_name hardcoded, no og:locale; scryfallUri not https-validated; raw format keys; missing tests for +page.server (lang default, 404, loading) and head markup
+- Task 19: minor (deferred): 'see all' search link hides extras (3955 vs 4028) — add include:extras to the link
+- Task 19: minor (deferred): "1 printings" plural; toDetail maps all printings per request; detail.printing carries internals (artistNorm, hidden)
+- Task 20: minor (deferred): did-you-mean links in ResultsSection wrong on /sets/[code]; sitemap omits home and /syntax, robots.txt lacks Sitemap: line; sets.xml lists extras-only sets, NULL released_at first; cardPaths rebuilt per request; Italian 503 body; int test load (seed once per file / limit parallelism)
+- Task 20: minor (deferred): paraglide.config.ts comment points at old handle location
+- Task 20b: minor (deferred): silent clashes with unrepresentable terms (mv>3 + mv=3); label maps untyped over lists; aria duplication/status/aria-controls when closed; pendingOp resets visible op; double spaces kept; removeRange lives in pips.ts; no component test
+- Task 20b: minor (deferred): `x and <term> or` removal turns `and` into a word (drop and when next surviving token is or); append into only-connective queries starting with or / `and and`; togglePip on sole paren content leaves `()` (pre-existing)
+- Task 21: minor (deferred): first-j toPass retry not idempotent (and why first j sometimes lost after data-hydrated); stop()/readiness ignore signalCode; spawnSync maxBuffer; createDb/mkdtemp outside try; node build child not detached-killed on SIGKILL; markup-coupled selectors; fullyParallel vs 120/min limit
+- Task 22: minor (deferred): ssh-keyscan TOFU fallback (make DEPLOY_KNOWN_HOSTS required); docs claim re-import repopulates new columns but import skips when updated_at unchanged (need force path); floating image tags + actions not SHA-pinned; .dockerignore only root .env; no no-new-privileges/cap_drop, no log rotation, postgres stop_grace_period; build: fallback on prod app + IMAGE default; no HSTS note; Authenticated Origin Pulls note; /api/health uncached DB hit; old sha images accumulate; start.ts URL pathname vs fileURLToPath; CRON_TZ; deploy during 04:00 import kills run; migrations not replica-safe
+- Task 22: minor (deferred): exported shell IMAGE_TAG overrides .env; docker-compose.build.yml copied to VPS (harmless)
+
+Nota: il KNOWN GAP sui messaggi solo in italiano, la memoria della ricarica (T12/T19) e le soglie p95 (T14) sono stati risolti nel giro finale (commit b3060df, 071f5ef, 54d6fe4).
