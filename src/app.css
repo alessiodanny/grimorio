@@ -1,0 +1,53 @@
+@import 'tailwindcss';
+
+/*
+ * Tema scuro (unico tema della fase 1), specifica §8.1.
+ * `--accent` è registrato come <color> così il cambio di accento si anima in 200 ms.
+ * Il valore sta solo nello <style> che AccentStyle.svelte mette nell'head (così in SSR è già
+ * quello giusto e nessun'altra regola :root lo scavalca); senza, vale il neutro `initial-value`.
+ */
+@property --accent {
+	syntax: '<color>';
+	inherits: true;
+	initial-value: #888780;
+}
+
+:root {
+	color-scheme: dark;
+	--bg: #141417;
+	--surface: #1e1e22;
+	--border: #2c2c2a;
+	--text: #f1efe8;
+	--text-2: #b4b2a9;
+	/* Variante scura dell'accento, per il testo sulle superfici d'accento: 20% accento, 80% sfondo. */
+	--accent-ink: color-mix(in srgb, var(--accent) 20%, var(--bg));
+
+	transition: --accent 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		transition: none;
+	}
+}
+
+/* Utility Tailwind sui token: bg-bg, bg-surface, border-border, text-text, text-text-2, text-accent... */
+@theme inline {
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-border: var(--border);
+	--color-text: var(--text);
+	--color-text-2: var(--text-2);
+	--color-accent: var(--accent);
+	--color-accent-ink: var(--accent-ink);
+}
+
+body {
+	background: var(--bg);
+	color: var(--text);
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}

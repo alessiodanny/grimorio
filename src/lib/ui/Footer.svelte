@@ -1,0 +1,23 @@
+<script lang="ts">
+	import * as m from '#lib/paraglide/messages.js';
+
+	const SCRYFALL_URL = 'https://scryfall.com';
+	const FAN_CONTENT_POLICY_URL = 'https://company.wizards.com/en/legal/fancontentpolicy';
+</script>
+
+<footer class="border-t border-border px-4 py-6 text-sm text-text-2">
+	<div class="mx-auto flex max-w-6xl flex-col gap-2">
+		<p>
+			{m.footer_data_credit()}
+			<a class="text-text underline hover:text-accent" href={SCRYFALL_URL} rel="noopener"
+				>Scryfall</a
+			>.
+		</p>
+		<p>
+			{m.footer_fan_before()}
+			<a class="text-text underline hover:text-accent" href={FAN_CONTENT_POLICY_URL} rel="noopener"
+				>{m.footer_fan_policy()}</a
+			>{m.footer_fan_after()}
+		</p>
+	</div>
+</footer>

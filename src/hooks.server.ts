@@ -28,8 +28,10 @@ const handleRateLimit: Handle = ({ event, resolve }) => {
 	);
 };
 
-const handleParaglide: Handle = ({ event, resolve }) =>
-	paraglideMiddleware(event.request, ({ request, locale }) => {
+const handleParaglide: Handle = ({ event, resolve }) => {
+	// `/` non ha prefisso di lingua: la pagina lo reindirizza a /it o /en senza passare da Paraglide.
+	if (event.url.pathname === '/') return resolve(event);
+	return paraglideMiddleware(event.request, ({ request, locale }) => {
 		return resolve(
 			{ ...event, request },
 			{
@@ -40,5 +42,6 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 			}
 		);
 	});
+};
 
 export const handle: Handle = sequence(handleRateLimit, handleParaglide);

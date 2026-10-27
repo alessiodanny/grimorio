@@ -1,4 +1,14 @@
 {
 	"$schema": "https://inlang.com/schema/inlang-message-format",
-	"hello_world": "Hello, {name} from en!"
+	"app_name": "Grimorio",
+	"nav_home": "Grimorio, home page",
+	"nav_language": "Language",
+	"language_it": "Italiano",
+	"language_en": "English",
+	"home_title": "Grimorio",
+	"home_tagline": "Search every Magic card, in Italian and English.",
+	"footer_data_credit": "Card data and images from",
+	"footer_fan_before": "Grimorio is unofficial Fan Content permitted under the",
+	"footer_fan_policy": "Fan Content Policy",
+	"footer_fan_after": ". Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."
 }
