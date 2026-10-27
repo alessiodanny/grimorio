@@ -105,5 +105,7 @@ export interface OperatorDef {
 	 * default, come `include:extras` (s:, a:, banned:, lang: non inglese).
 	 */
 	revealsExtras?: (raw: string) => boolean;
+	/** Costo relativo di valutazione (1 = un campo della carta): in un and si valuta prima il più economico. */
+	cost?: number;
 	compile(op: Op, value: Value): CompileOutput;
 }

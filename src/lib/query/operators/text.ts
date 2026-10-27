@@ -37,6 +37,7 @@ function noRegex(key: string, value: Value): { warning: string } | null {
 
 registerOperator({
 	keys: ['__name'],
+	cost: 3,
 	compile: (op, value) =>
 		withOp(op, '__name', () => {
 			const term = normalize(value.raw);
@@ -47,6 +48,7 @@ registerOperator({
 
 registerOperator({
 	keys: ['__exact'],
+	cost: 2,
 	compile: (op, value) =>
 		withOp(op, '__exact', () => {
 			const term = normalize(value.raw);
@@ -64,6 +66,7 @@ registerOperator({
 
 registerOperator({
 	keys: ['t', 'type'],
+	cost: 2,
 	compile: (op, value) =>
 		withOp(op, 't', () => {
 			const bad = noRegex('t', value);
@@ -94,6 +97,7 @@ registerOperator({
 registerOperator({
 	printing: true,
 	keys: ['a', 'artist'],
+	cost: 6,
 	revealsExtras: () => true,
 	compile: (op, value) =>
 		withOp(op, 'a', () => {
@@ -259,6 +263,7 @@ function compileOracleText(value: string): Predicate {
 
 registerOperator({
 	keys: ['o', 'oracle'],
+	cost: 8,
 	compile: (op, value) =>
 		withOp(op, 'o', () =>
 			value.type === 'regex' ? compileRegex(value.raw) : compileOracleText(value.raw)

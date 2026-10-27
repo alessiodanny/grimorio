@@ -245,3 +245,18 @@ describe('compileQuery: cardPrefilter', () => {
 		expect(compile('t:elf').query.cardPrefilter).toBe(false);
 	});
 });
+
+describe('compileQuery: ordine di valutazione', () => {
+	it('in un and i termini economici vengono prima di o: (stesso risultato)', () => {
+		// reading the faces throws: o: must not run once mv=3 has failed
+		const broken = Object.defineProperty(makeCard({ cmc: 0 }), 'faces', {
+			get: () => {
+				throw new Error('o: evaluated');
+			}
+		});
+		expect(compile('o:/draw/ mv=3').query.predicate(broken)).toBe(false);
+		expect(compile('o:/draw/ or mv=0').query.predicate(broken)).toBe(true);
+		const ok = makeCard({ cmc: 3, textNorm: 'draw a card' });
+		expect(compile('o:draw mv=3').query.predicate(ok)).toBe(true);
+	});
+});

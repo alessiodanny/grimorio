@@ -70,6 +70,11 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 	let printingNegated = false;
 	const suggestable = [...knownKeys(), ...MODIFIER_KEYS].filter((k) => !k.startsWith('__'));
 
+	// costo stimato dei predicati: and e or valutano prima i figli più economici
+	const costs = new WeakMap<Predicate, number>();
+	const costOf = (pred: Predicate) => costs.get(pred) ?? 1;
+	const withCost = (pred: Predicate, cost: number) => (costs.set(pred, cost), pred);
+
 	const warn = (node: Node, message: string): null => {
 		warnings.push({ message, start: node.span.start, end: node.span.end });
 		return null;
@@ -127,7 +132,7 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 			if (negated || op === '!=') printingNegated = true;
 		}
 		if (def.revealsExtras?.(value.raw)) options.includeExtras = true;
-		return out;
+		return withCost(out, def.cost ?? (def.printing ? 4 : 1));
 	}
 
 	function visit(node: Node, negated: boolean): Predicate | null {
@@ -138,12 +143,15 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 					.map((c) => visit(c, negated))
 					.filter((c): c is Predicate => c !== null);
 				if (children.length === 0) return null;
-				if (node.kind === 'and') return (card, p) => children.every((c) => c(card, p));
-				return (card, p) => children.some((c) => c(card, p));
+				children.sort((a, b) => costOf(a) - costOf(b));
+				const cost = children.reduce((sum, c) => sum + costOf(c), 0);
+				if (node.kind === 'and')
+					return withCost((card, p) => children.every((c) => c(card, p)), cost);
+				return withCost((card, p) => children.some((c) => c(card, p)), cost);
 			}
 			case 'not': {
 				const child = visit(node.child, true);
-				return child && ((card, p) => !child(card, p));
+				return child && withCost((card, p) => !child(card, p), costOf(child));
 			}
 			case 'exact':
 				return leaf(node, '__exact', ':', { type: 'string', raw: node.value }, negated, true);
