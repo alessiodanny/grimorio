@@ -211,7 +211,9 @@ export function createCardTraderClient(opts: { token: string; fetchImpl?: typeof
 
 ```ts
 export interface CtMinimum { blueprintId: number; lang: string /* codice Scryfall */; foil: boolean; min: number | null; minZero: number | null; count: number }
-export function minimaOf(products: CtProduct[], lang: string, foil: boolean): Omit<CtMinimum, 'blueprintId'>;
+// `filter.language` è il codice CardTrader (quello dei prodotti)
+export function minimaOf(products: CtProduct[], filter: { language: string; foil: boolean }): Pick<CtMinimum, 'min' | 'minZero' | 'count'>;
+export const setCnLangKey: (set: string, cn: string, lang: string) => string;
 export function toScryfallLang(ctLanguage: string): string | null;   // tabella chiusa, null se sconosciuta
 export function toCardTraderLang(scryfallLang: string): string | null;
 export interface PrintingKey { id: string; set: string; cn: string; lang: string }
@@ -226,15 +228,18 @@ export function mapToPrintings(
 - Condizioni ammesse per `min`: `Near Mint` e `Mint` (verifica i valori esatti sulle risposte registrate nel Task 13 e
   aggiorna la costante e il test).
 
-- [ ] **Step 1:** test che falliscono:
+- [x] **Step 1:** test che falliscono:
   - `minimaOf` ignora firmate, alterate, graduate, in vacanza, condizione peggiore di NM, lingua o foil diversi;
   - `min` vuoto se nessuna offerta è ammessa; `count` conta solo le ammesse; `minZero` solo tra quelle con `zero`;
   - `toScryfallLang`/`toCardTraderLang` sono l'una l'inverso dell'altra sui codici noti (`en`, `it`, `de`, `fr`, `es`,
     `pt`, `ja`, `ko`, `ru`, `zhs`, `zht`), `null` per gli altri;
   - `mapToPrintings` mette il prezzo `it` sulla stampa italiana con stesso set e numero, conta i tre tipi di scarto, non
     mette mai un prezzo su una lingua diversa.
-- [ ] **Step 2:** `pnpm test cardtrader`. Atteso: FAIL. Implementa. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(prices): minimi CardTrader per lingua e foil`.
+- [x] **Step 2:** `pnpm test cardtrader`. Atteso: FAIL. Implementa. Atteso: PASS.
+- [x] **Step 3:** commit `feat(prices): minimi CardTrader per lingua e foil`.
+
+> **Fatto.** `minimaOf` scarta anche le offerte esaurite (`quantity` 0) e quelle non in euro. I codici CardTrader di
+> giapponese, coreano e cinese (`jp`, `kr`, `zh-CN`, `zh-TW`) sono ipotesi da verificare nel Task 13.
 
 ---
 
