@@ -22,6 +22,17 @@
 	/* Variante scura dell'accento, per il testo sulle superfici d'accento: 20% accento, 80% sfondo. */
 	--accent-ink: color-mix(in srgb, var(--accent) 20%, var(--bg));
 
+	/* Simboli di mana (pallini della barra e costo delle carte); l'inchiostro scuro sta su tutti. */
+	--mana-w: #e8dfc4;
+	--mana-u: #378add;
+	--mana-b: #9a7fa3;
+	--mana-r: #e24b4a;
+	--mana-g: #639922;
+	--mana-c: #b4b2a9;
+	--mana-m: #ef9f27;
+	--mana-generic: #8e8c84;
+	--mana-ink: #141417;
+
 	transition: --accent 200ms ease;
 }
 

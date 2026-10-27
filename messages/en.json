@@ -10,5 +10,20 @@
 	"footer_data_credit": "Card data and images from",
 	"footer_fan_before": "Grimorio is unofficial Fan Content permitted under the",
 	"footer_fan_policy": "Fan Content Policy",
-	"footer_fan_after": ". Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC."
+	"footer_fan_after": ". Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC.",
+	"search_label": "Search cards",
+	"search_placeholder": "Card name or syntax, for example t:elf c:g mv<=3",
+	"search_submit": "Search",
+	"search_suggestions": "Suggested card names",
+	"search_suggestion_lang": "matches in {lang}",
+	"search_error": "Error",
+	"search_warning": "Warning",
+	"pips_label": "Filter by color",
+	"pip_w": "White",
+	"pip_u": "Blue",
+	"pip_b": "Black",
+	"pip_r": "Red",
+	"pip_g": "Green",
+	"pip_c": "Colorless",
+	"pip_m": "Multicolor"
 }

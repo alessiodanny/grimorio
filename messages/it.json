@@ -10,5 +10,20 @@
 	"footer_data_credit": "Dati e immagini delle carte da",
 	"footer_fan_before": "Grimorio è contenuto non ufficiale creato dai fan, consentito dalla",
 	"footer_fan_policy": "Fan Content Policy",
-	"footer_fan_after": " di Wizards of the Coast. Non è approvato né sostenuto da Wizards. Parte del materiale utilizzato è proprietà di Wizards of the Coast. ©Wizards of the Coast LLC."
+	"footer_fan_after": " di Wizards of the Coast. Non è approvato né sostenuto da Wizards. Parte del materiale utilizzato è proprietà di Wizards of the Coast. ©Wizards of the Coast LLC.",
+	"search_label": "Cerca carte",
+	"search_placeholder": "Nome della carta o sintassi, per esempio t:elf c:g mv<=3",
+	"search_submit": "Cerca",
+	"search_suggestions": "Nomi di carte suggeriti",
+	"search_suggestion_lang": "corrisponde in {lang}",
+	"search_error": "Errore",
+	"search_warning": "Avviso",
+	"pips_label": "Filtra per colore",
+	"pip_w": "Bianco",
+	"pip_u": "Blu",
+	"pip_b": "Nero",
+	"pip_r": "Rosso",
+	"pip_g": "Verde",
+	"pip_c": "Incolore",
+	"pip_m": "Multicolore"
 }
