@@ -6,7 +6,9 @@ import {
 	jsonb,
 	numeric,
 	pgTable,
+	primaryKey,
 	serial,
+	smallint,
 	text,
 	timestamp,
 	uniqueIndex,
@@ -19,6 +21,10 @@ export type LegalityStatus = 'legal' | 'not_legal' | 'banned' | 'restricted';
 export type FaceImageUris = { small: string; normal: string; large: string; art_crop: string };
 
 export type ImportStatus = 'running' | 'succeeded' | 'failed' | 'skipped';
+
+/** Fonti dei prezzi della fase 2; `scryfall` è l'import della fase 1. */
+export type PriceSource = 'cardmarket' | 'cardtrader';
+export type RunKind = 'scryfall' | PriceSource;
 
 export const oracleCards = pgTable('oracle_cards', {
 	oracleId: uuid('oracle_id').primaryKey(),
@@ -114,9 +120,55 @@ export const importRuns = pgTable('import_runs', {
 	startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),
 	finishedAt: timestamp('finished_at', { withTimezone: true }),
 	status: text('status').$type<ImportStatus>().notNull(),
+	kind: text('kind').$type<RunKind>().notNull().default('scryfall'),
 	bulkUpdatedAt: jsonb('bulk_updated_at').$type<Record<string, string>>(),
 	counts: jsonb('counts').$type<Record<string, number>>(),
 	error: text('error')
+});
+
+/**
+ * Prezzi Cardmarket di oggi, dalla price guide (spec fase 2 §5.1), in centesimi di euro.
+ * Un prodotto copre tutte le lingue di una stampa: si collega a `printings.cardmarket_id`.
+ * Storico in `cardmarket_price_history` (partizionata, vedi `prices.ts`).
+ */
+export const cardmarketPricesCurrent = pgTable('cardmarket_prices_current', {
+	idProduct: integer('id_product').primaryKey(),
+	low: integer('low'),
+	trend: integer('trend'),
+	avg30: integer('avg30'),
+	lowFoil: integer('low_foil'),
+	trendFoil: integer('trend_foil'),
+	avg30Foil: integer('avg30_foil'),
+	date: date('date', { mode: 'string' }).notNull()
+});
+
+/**
+ * Prezzi CardTrader di oggi per stampa Scryfall (già nella lingua giusta) e foil, in centesimi di
+ * euro: minimo NM o migliore, minimo con CardTrader Zero, offerte ammesse tra le 25 più economiche.
+ * Nessuna foreign key verso `printings`, che l'import riscrive ogni giorno.
+ */
+export const cardtraderPricesCurrent = pgTable(
+	'cardtrader_prices_current',
+	{
+		printingId: uuid('printing_id').notNull(),
+		foil: boolean('foil').notNull(),
+		min: integer('min'),
+		minZero: integer('min_zero'),
+		count: smallint('count').notNull(),
+		blueprintId: integer('blueprint_id').notNull(),
+		date: date('date', { mode: 'string' }).notNull()
+	},
+	(t) => [primaryKey({ columns: [t.printingId, t.foil] })]
+);
+
+/** Blueprint CardTrader (una stampa, tutte le lingue), riscritti a ogni giro del job. */
+export const cardtraderBlueprints = pgTable('cardtrader_blueprints', {
+	id: integer('id').primaryKey(),
+	expansionId: integer('expansion_id').notNull(),
+	scryfallId: uuid('scryfall_id'),
+	name: text('name').notNull(),
+	version: text('version'),
+	cardMarketIds: integer('card_market_ids').array().notNull().default([])
 });
 
 export type OracleCardRow = typeof oracleCards.$inferSelect;

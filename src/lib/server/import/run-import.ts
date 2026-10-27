@@ -1,6 +1,6 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import type postgres from 'postgres';
 import { importRuns } from '../db/schema.ts';
 import type { Db } from '../db/client.ts';
@@ -82,7 +82,8 @@ async function isUpToDate(db: Db, updatedAt: Record<string, string>): Promise<bo
 	const [last] = await db
 		.select({ bulkUpdatedAt: importRuns.bulkUpdatedAt })
 		.from(importRuns)
-		.where(eq(importRuns.status, 'succeeded'))
+		// solo gli import Scryfall: anche il job dei prezzi scrive in import_runs
+		.where(and(eq(importRuns.kind, 'scryfall'), eq(importRuns.status, 'succeeded')))
 		.orderBy(desc(importRuns.id))
 		.limit(1);
 	return !!last?.bulkUpdatedAt && BULK_TYPES.every((t) => last.bulkUpdatedAt?.[t] === updatedAt[t]);

@@ -1,0 +1,744 @@
+{
+	"id": "2ce5e12a-0fc0-4aaf-a69e-11da9406071c",
+	"prevId": "559b06d0-33f3-47f9-ad71-c02b884457fe",
+	"version": "7",
+	"dialect": "postgresql",
+	"tables": {
+		"public.cardmarket_prices_current": {
+			"name": "cardmarket_prices_current",
+			"schema": "",
+			"columns": {
+				"id_product": {
+					"name": "id_product",
+					"type": "integer",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"low": {
+					"name": "low",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"trend": {
+					"name": "trend",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"avg30": {
+					"name": "avg30",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"low_foil": {
+					"name": "low_foil",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"trend_foil": {
+					"name": "trend_foil",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"avg30_foil": {
+					"name": "avg30_foil",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"date": {
+					"name": "date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.cardtrader_blueprints": {
+			"name": "cardtrader_blueprints",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "integer",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"expansion_id": {
+					"name": "expansion_id",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"scryfall_id": {
+					"name": "scryfall_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"name": {
+					"name": "name",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"version": {
+					"name": "version",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"card_market_ids": {
+					"name": "card_market_ids",
+					"type": "integer[]",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'{}'"
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.cardtrader_prices_current": {
+			"name": "cardtrader_prices_current",
+			"schema": "",
+			"columns": {
+				"printing_id": {
+					"name": "printing_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"foil": {
+					"name": "foil",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"min": {
+					"name": "min",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"min_zero": {
+					"name": "min_zero",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"count": {
+					"name": "count",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"blueprint_id": {
+					"name": "blueprint_id",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"date": {
+					"name": "date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {
+				"cardtrader_prices_current_printing_id_foil_pk": {
+					"name": "cardtrader_prices_current_printing_id_foil_pk",
+					"columns": ["printing_id", "foil"]
+				}
+			},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.import_runs": {
+			"name": "import_runs",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "serial",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"started_at": {
+					"name": "started_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "now()"
+				},
+				"finished_at": {
+					"name": "finished_at",
+					"type": "timestamp with time zone",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"status": {
+					"name": "status",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"kind": {
+					"name": "kind",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'scryfall'"
+				},
+				"bulk_updated_at": {
+					"name": "bulk_updated_at",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"counts": {
+					"name": "counts",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"error": {
+					"name": "error",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.oracle_cards": {
+			"name": "oracle_cards",
+			"schema": "",
+			"columns": {
+				"oracle_id": {
+					"name": "oracle_id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"name": {
+					"name": "name",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"mana_cost": {
+					"name": "mana_cost",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"cmc": {
+					"name": "cmc",
+					"type": "numeric",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"type_line": {
+					"name": "type_line",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"oracle_text": {
+					"name": "oracle_text",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"colors": {
+					"name": "colors",
+					"type": "text[]",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"color_identity": {
+					"name": "color_identity",
+					"type": "text[]",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"keywords": {
+					"name": "keywords",
+					"type": "text[]",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"power": {
+					"name": "power",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"toughness": {
+					"name": "toughness",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"loyalty": {
+					"name": "loyalty",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"defense": {
+					"name": "defense",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"layout": {
+					"name": "layout",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"card_faces": {
+					"name": "card_faces",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"legalities": {
+					"name": "legalities",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"reserved": {
+					"name": "reserved",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"edhrec_rank": {
+					"name": "edhrec_rank",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"content_warning": {
+					"name": "content_warning",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": false
+				},
+				"data": {
+					"name": "data",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.printings": {
+			"name": "printings",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "uuid",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"oracle_id": {
+					"name": "oracle_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"set_code": {
+					"name": "set_code",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"collector_number": {
+					"name": "collector_number",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"lang": {
+					"name": "lang",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"rarity": {
+					"name": "rarity",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"released_at": {
+					"name": "released_at",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"artist": {
+					"name": "artist",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"printed_name": {
+					"name": "printed_name",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"printed_type_line": {
+					"name": "printed_type_line",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"printed_text": {
+					"name": "printed_text",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"image_uris": {
+					"name": "image_uris",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"finishes": {
+					"name": "finishes",
+					"type": "text[]",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"promo": {
+					"name": "promo",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"digital": {
+					"name": "digital",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"full_art": {
+					"name": "full_art",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"textless": {
+					"name": "textless",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"highres_image": {
+					"name": "highres_image",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"cardmarket_id": {
+					"name": "cardmarket_id",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"tcgplayer_id": {
+					"name": "tcgplayer_id",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"promo_types": {
+					"name": "promo_types",
+					"type": "text[]",
+					"primaryKey": false,
+					"notNull": true,
+					"default": "'{}'"
+				},
+				"booster": {
+					"name": "booster",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"default": false
+				},
+				"flavor_name": {
+					"name": "flavor_name",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"data": {
+					"name": "data",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {
+				"printings_oracle_id_idx": {
+					"name": "printings_oracle_id_idx",
+					"columns": [
+						{
+							"expression": "oracle_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"with": {},
+					"method": "btree",
+					"concurrently": false
+				},
+				"printings_set_code_idx": {
+					"name": "printings_set_code_idx",
+					"columns": [
+						{
+							"expression": "set_code",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"with": {},
+					"method": "btree",
+					"concurrently": false
+				},
+				"printings_set_collector_lang_uq": {
+					"name": "printings_set_collector_lang_uq",
+					"columns": [
+						{
+							"expression": "set_code",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "collector_number",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						},
+						{
+							"expression": "lang",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": true,
+					"with": {},
+					"method": "btree",
+					"concurrently": false
+				}
+			},
+			"foreignKeys": {
+				"printings_oracle_id_oracle_cards_oracle_id_fk": {
+					"name": "printings_oracle_id_oracle_cards_oracle_id_fk",
+					"tableFrom": "printings",
+					"columnsFrom": ["oracle_id"],
+					"tableTo": "oracle_cards",
+					"columnsTo": ["oracle_id"],
+					"onUpdate": "no action",
+					"onDelete": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.rulings": {
+			"name": "rulings",
+			"schema": "",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "serial",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"oracle_id": {
+					"name": "oracle_id",
+					"type": "uuid",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"source": {
+					"name": "source",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"published_at": {
+					"name": "published_at",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"comment": {
+					"name": "comment",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {
+				"rulings_oracle_id_idx": {
+					"name": "rulings_oracle_id_idx",
+					"columns": [
+						{
+							"expression": "oracle_id",
+							"isExpression": false,
+							"asc": true,
+							"nulls": "last"
+						}
+					],
+					"isUnique": false,
+					"with": {},
+					"method": "btree",
+					"concurrently": false
+				}
+			},
+			"foreignKeys": {
+				"rulings_oracle_id_oracle_cards_oracle_id_fk": {
+					"name": "rulings_oracle_id_oracle_cards_oracle_id_fk",
+					"tableFrom": "rulings",
+					"columnsFrom": ["oracle_id"],
+					"tableTo": "oracle_cards",
+					"columnsTo": ["oracle_id"],
+					"onUpdate": "no action",
+					"onDelete": "no action"
+				}
+			},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		},
+		"public.sets": {
+			"name": "sets",
+			"schema": "",
+			"columns": {
+				"code": {
+					"name": "code",
+					"type": "text",
+					"primaryKey": true,
+					"notNull": true
+				},
+				"name": {
+					"name": "name",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"set_type": {
+					"name": "set_type",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"released_at": {
+					"name": "released_at",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"card_count": {
+					"name": "card_count",
+					"type": "integer",
+					"primaryKey": false,
+					"notNull": true
+				},
+				"icon_svg_uri": {
+					"name": "icon_svg_uri",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"parent_set_code": {
+					"name": "parent_set_code",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false
+				},
+				"data": {
+					"name": "data",
+					"type": "jsonb",
+					"primaryKey": false,
+					"notNull": true
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {},
+			"uniqueConstraints": {},
+			"policies": {},
+			"checkConstraints": {},
+			"isRLSEnabled": false
+		}
+	},
+	"enums": {},
+	"schemas": {},
+	"views": {},
+	"sequences": {},
+	"roles": {},
+	"policies": {},
+	"_meta": {
+		"columns": {},
+		"schemas": {},
+		"tables": {}
+	}
+}

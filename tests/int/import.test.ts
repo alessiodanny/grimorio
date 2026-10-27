@@ -136,6 +136,18 @@ describe('runImport', () => {
 		});
 	});
 
+	it('only Scryfall runs count when deciding to skip (price runs do not)', async () => {
+		await withTestDb(async (ctx) => {
+			const source = createFakeSource();
+			await runImport(baseDeps(ctx, source));
+			await ctx.db.insert(importRuns).values({ status: 'succeeded', kind: 'cardmarket' });
+
+			expect((await runImport(baseDeps(ctx, source))).status).toBe('skipped');
+			const [last] = await ctx.db.select().from(importRuns).orderBy(desc(importRuns.id)).limit(1);
+			expect(last.kind).toBe('scryfall');
+		});
+	});
+
 	it('re-imports on a new updated_at without duplicating the day snapshots', async () => {
 		await withTestDb(async (ctx) => {
 			await runImport(baseDeps(ctx, createFakeSource()));

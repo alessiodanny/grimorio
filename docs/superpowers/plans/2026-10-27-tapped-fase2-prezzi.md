@@ -99,15 +99,20 @@ export type PartitionedTable = 'price_snapshots' | 'cardmarket_price_history' | 
   foreign key verso `printings`.
 - `import_runs.kind text not null default 'scryfall'`; le righe esistenti restano `scryfall`.
 
-- [ ] **Step 1:** test d'integrazione che falliscono: dopo `migrate` le tabelle esistono con le colonne e le PK della
+- [x] **Step 1:** test d'integrazione che falliscono: dopo `migrate` le tabelle esistono con le colonne e le PK della
   specifica; `ensureMonthPartitions(sql, '2026-12-15', 'cardtrader_price_history')` crea dicembre e gennaio; un import
   Scryfall scrive `kind = 'scryfall'`.
-- [ ] **Step 2:** `pnpm test:int prices-schema import`. Atteso: FAIL.
-- [ ] **Step 3:** scrivi la migrazione e il journal di drizzle-kit (vedi come è registrata `0001_partitions.sql`), i tipi
+- [x] **Step 2:** `pnpm test:int prices-schema import`. Atteso: FAIL.
+- [x] **Step 3:** scrivi la migrazione e il journal di drizzle-kit (vedi come è registrata `0001_partitions.sql`), i tipi
   in `prices.ts` e la colonna in `tables.ts`. In `partitions.ts` il nome della partizione diventa
   `<tabella>_y2026m12`; il nome viene solo dalla lista chiusa `PartitionedTable`, mai da input.
-- [ ] **Step 4:** `pnpm test:int`. Atteso: PASS (anche i test della fase 1).
-- [ ] **Step 5:** commit `feat(db): tabelle dei prezzi Cardmarket e CardTrader, import_runs.kind`.
+- [x] **Step 4:** `pnpm test:int`. Atteso: PASS (anche i test della fase 1).
+- [x] **Step 5:** commit `feat(db): tabelle dei prezzi Cardmarket e CardTrader, import_runs.kind`.
+
+> **Fatto, con due differenze.** Le tabelle correnti e i blueprint sono in `tables.ts` e la loro migrazione
+> (`0004_prices.sql`) è generata da drizzle-kit; solo lo storico partizionato è scritto a mano (`0005_price_history.sql`,
+> tipi in `prices.ts`). Inoltre `runImport` decide lo `skipped` guardando solo le righe `kind = 'scryfall'`: senza, un
+> giro riuscito del job dei prezzi gli avrebbe fatto rifare l'import.
 
 ---
 
