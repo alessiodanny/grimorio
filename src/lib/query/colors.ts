@@ -62,6 +62,9 @@ const NAMES: Record<string, ColorValue> = {
 	temur: { kind: 'mask', mask: G | U | R }
 };
 
+/** Tutti i nomi di colore riconosciuti (colori, incolore, multicolore, gilde, frazioni, cunei). */
+export const COLOR_NAMES: readonly string[] = Object.keys(NAMES);
+
 /** Legge un valore di colore (senza distinguere maiuscole); null se non valido. */
 export function parseColorValue(raw: string): ColorValue | null {
 	const text = raw.toLowerCase();

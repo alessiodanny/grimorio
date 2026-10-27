@@ -40,6 +40,9 @@ const CHECKS: Record<string, (card: IndexedCard) => boolean> = {
 	vanilla: (card) => card.faces[0].typeNorm.includes('creature') && card.faces[0].textNorm === ''
 };
 
+/** I valori noti di `is:`. */
+export const IS_VALUES: readonly string[] = Object.keys(CHECKS);
+
 registerOperator({
 	keys: ['is'],
 	compile: (op, value): CompileOutput =>

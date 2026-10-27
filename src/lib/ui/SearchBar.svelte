@@ -1,8 +1,11 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
 	import { diagnostics, highlight } from './highlight.ts';
+	import { suggestAt, type SuggestKind } from './suggest.ts';
 
+	/** `lang` è la lingua del nome trovato; vuota per chiavi e valori, che si calcolano qui. */
 	type Suggestion = { name: string; lang: string };
 
 	let {
@@ -13,9 +16,6 @@
 
 	const DEBOUNCE_MS = 120;
 	const MAX_SUGGESTIONS = 10;
-	const MIN_LENGTH = 2;
-	/** I nomi si suggeriscono solo mentre scrivi testo semplice, senza sintassi. */
-	const PLAIN_NAME = /^[^:=<>()"!/-][^:=<>()"!/]*$/;
 
 	const uid = $props.id();
 	const listId = `${uid}-list`;
@@ -28,6 +28,9 @@
 	let suggestions = $state<Suggestion[]>([]);
 	let active = $state(-1);
 	let dismissed = $state(false);
+	/** Cosa sono le voci aperte e quale parte della query sostituiscono (chiavi e valori). */
+	let mode: SuggestKind = 'name';
+	let range = { start: 0, end: 0 };
 
 	const spans = $derived(highlight(value));
 	const diag = $derived(diagnostics(value));
@@ -60,16 +63,30 @@
 		}
 	}
 
-	function onInput() {
+	/** Ricalcola i suggerimenti per il testo e il caret attuali. */
+	function refresh() {
 		dismissed = false;
 		cancelPending();
-		const text = value.trim();
-		if (text.length < MIN_LENGTH || !PLAIN_NAME.test(text)) {
+		const found = suggestAt(value, input?.selectionStart ?? value.length);
+		if (found.kind === 'name') {
+			// I nomi arrivano dal server: le voci di prima restano finché non arrivano le nuove.
+			if (mode !== 'name') {
+				suggestions = [];
+				active = -1;
+			}
+			mode = 'name';
+			const text = value.trim();
+			timer = setTimeout(() => void fetchSuggestions(text), DEBOUNCE_MS);
+		} else if (found.kind === null) {
+			mode = 'name';
 			suggestions = [];
 			active = -1;
-			return;
+		} else {
+			mode = found.kind;
+			range = { start: found.replaceStart, end: found.replaceEnd };
+			suggestions = found.items.map((name) => ({ name, lang: '' }));
+			active = -1;
 		}
-		timer = setTimeout(() => void fetchSuggestions(text), DEBOUNCE_MS);
 	}
 
 	function submit(q: string) {
@@ -79,7 +96,16 @@
 		onsubmit(q.trim());
 	}
 
+	async function insert(text: string) {
+		const caret = range.start + text.length;
+		value = value.slice(0, range.start) + text + value.slice(range.end);
+		await tick();
+		input?.setSelectionRange(caret, caret);
+		refresh();
+	}
+
 	function choose(item: Suggestion) {
+		if (mode !== 'name') return void insert(item.name);
 		const escaped = item.name.replace(/[\\"]/g, '\\$&');
 		value = `!"${escaped}"`;
 		submit(value);
@@ -168,7 +194,7 @@
 				spellcheck="false"
 				enterkeyhint="search"
 				class="relative h-12 w-full rounded-xl bg-transparent px-4 py-3 font-mono text-base leading-6 text-transparent caret-text outline-none selection:bg-accent/30 placeholder:text-text-2"
-				oninput={onInput}
+				oninput={refresh}
 				onkeydown={onKeydown}
 				onfocus={() => (focused = true)}
 				onblur={() => (focused = false)}
@@ -195,7 +221,7 @@
 					onmousemove={() => (active = i)}
 				>
 					<span>{item.name}</span>
-					{#if item.lang !== 'en'}
+					{#if item.lang && item.lang !== 'en'}
 						<span
 							class="text-xs text-text-2 uppercase"
 							title={m.search_suggestion_lang({ lang: item.lang })}>{item.lang}</span

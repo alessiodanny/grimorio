@@ -41,7 +41,7 @@ export interface CompiledQuery {
 	isEmpty: boolean; // ast null
 }
 
-const ORDER_KEYS: readonly OrderKey[] = [
+export const ORDER_KEYS: readonly OrderKey[] = [
 	'name',
 	'mv',
 	'released',
@@ -54,7 +54,7 @@ const ORDER_KEYS: readonly OrderKey[] = [
 	'eur',
 	'usd'
 ];
-const MODIFIER_KEYS = ['order', 'dir', 'unique', 'include'];
+export const MODIFIER_KEYS = ['order', 'dir', 'unique', 'include'];
 
 type Options = Pick<CompiledQuery, 'order' | 'dir' | 'unique' | 'includeExtras'>;
 

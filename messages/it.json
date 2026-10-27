@@ -14,7 +14,7 @@
 	"search_label": "Cerca carte",
 	"search_placeholder": "Nome della carta o sintassi, per esempio t:elf c:g mv<=3",
 	"search_submit": "Cerca",
-	"search_suggestions": "Nomi di carte suggeriti",
+	"search_suggestions": "Suggerimenti",
 	"search_suggestion_lang": "corrisponde in {lang}",
 	"search_error": "Errore",
 	"search_warning": "Avviso",

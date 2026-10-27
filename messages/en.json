@@ -14,7 +14,7 @@
 	"search_label": "Search cards",
 	"search_placeholder": "Card name or syntax, for example t:elf c:g mv<=3",
 	"search_submit": "Search",
-	"search_suggestions": "Suggested card names",
+	"search_suggestions": "Suggestions",
 	"search_suggestion_lang": "matches in {lang}",
 	"search_error": "Error",
 	"search_warning": "Warning",

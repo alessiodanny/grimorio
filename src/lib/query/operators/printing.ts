@@ -51,7 +51,7 @@ function equalityOnly(key: string, op: Op): { warning: string } | null {
 		: { warning: `Operatore non valido per ${key}` };
 }
 
-const RARITIES: Record<string, number> = {
+export const RARITIES: Record<string, number> = {
 	common: 0,
 	c: 0,
 	uncommon: 1,
