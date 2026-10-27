@@ -19,9 +19,21 @@ function parsePage(raw: string | null): number {
 	return Number.isSafeInteger(page) && page >= 1 ? page : 1;
 }
 
+const MODIFIERS = ['order', 'dir', 'unique'] as const;
+
+/** `q` più `order`/`dir`/`unique` (spec §7.2) come termini modificatori; solo parole minuscole, il resto si ignora. */
+function composeQuery(params: URLSearchParams): string {
+	let q = params.get('q') ?? '';
+	for (const key of MODIFIERS) {
+		const value = params.get(key);
+		if (value !== null && /^[a-z]+$/.test(value)) q += ` ${key}:${value}`;
+	}
+	return q;
+}
+
 export function searchApi(index: SearchIndex | null, params: URLSearchParams): ApiResult {
 	if (!index) return LOADING;
-	const result = search(index, params.get('q') ?? '', { page: parsePage(params.get('page')) });
+	const result = search(index, composeQuery(params), { page: parsePage(params.get('page')) });
 	if (!result.ok) return { status: 400, body: { error: result.error } };
 	const { total, page, hasMore, tookMs, warnings, results, suggestions } = result;
 	return { status: 200, body: { total, page, hasMore, tookMs, warnings, results, suggestions } };

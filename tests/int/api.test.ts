@@ -84,6 +84,61 @@ describe('GET /api/search', () => {
 		});
 	});
 
+	it('applies order, dir and unique from the query string', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const mvOf = (name: string) => index.cards.find((c) => c.name === name)!.cmc;
+			const desc = searchApi(index, params({ q: 't:creature', order: 'mv', dir: 'desc' }));
+			const results = (desc.body as { results: { name: string }[] }).results;
+			const cmcs = results.map((r) => mvOf(r.name));
+			expect(cmcs.length).toBeGreaterThan(1);
+			expect(cmcs).toEqual([...cmcs].sort((a, b) => b - a));
+			expect(new Set(cmcs).size).toBeGreaterThan(1);
+
+			const cards = searchApi(index, params({ q: 'lightning bolt' })).body as { total: number };
+			const prints = searchApi(index, params({ q: 'lightning bolt', unique: 'prints' })).body as {
+				total: number;
+				results: { printingId: string }[];
+			};
+			const bolt = index.cards.find((c) => c.name === 'Lightning Bolt')!;
+			expect(cards.total).toBe(1);
+			expect(prints.total).toBe(bolt.printings.length);
+			expect(new Set(prints.results.map((r) => r.printingId)).size).toBe(prints.results.length);
+		});
+	});
+
+	it('composes modifiers-only queries and warns on an unknown value instead of failing', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const only = searchApi(index, params({ order: 'mv' }));
+			expect(only.status).toBe(200);
+			expect((only.body as { total: number }).total).toBe(
+				index.cards.filter((c) => !c.isExtra).length
+			);
+
+			const plain = searchApi(index, params({ q: 'bolt' })).body as { results: unknown[] };
+			const boh = searchApi(index, params({ q: 'bolt', order: 'boh' }));
+			expect(boh.status).toBe(200);
+			const body = boh.body as { warnings: unknown[]; results: unknown[] };
+			expect(body.warnings).toHaveLength(1);
+			expect(body.results).toEqual(plain.results);
+		});
+	});
+
+	it('ignores modifier values that are not plain lowercase words', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const plain = searchApi(index, params({ q: 'bolt' })).body as { total: number };
+			for (const key of ['order', 'dir', 'unique']) {
+				const res = searchApi(index, params({ q: 'bolt', [key]: 'x t:land' }));
+				expect(res.status).toBe(200);
+				expect((res.body as { total: number }).total).toBe(plain.total);
+				expect((res.body as { warnings: unknown[] }).warnings).toEqual([]);
+			}
+			expect(searchApi(index, params({ q: 'bolt', order: '' })).status).toBe(200);
+		});
+	});
+
 	it('checks the index before looking at q', () => {
 		const res = searchApi(null, params({}));
 		expect(res.status).toBe(503); // index first
