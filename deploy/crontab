@@ -1,0 +1,4 @@
+# Read by supercronic in the `worker` container (times are UTC).
+# Nightly database backup first (03:30), then the Scryfall import (04:00).
+30 3 * * * /app/deploy/backup.sh
+0 4 * * * node /app/worker/import.ts

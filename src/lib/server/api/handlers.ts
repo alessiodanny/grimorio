@@ -50,3 +50,15 @@ export function autocompleteApi(index: SearchIndex | null, params: URLSearchPara
 	if (!index) return LOADING;
 	return { status: 200, body: autocomplete(index, params.get('q') ?? '') };
 }
+
+/** Liveness per l'healthcheck del container: 200 se il database risponde a `ping`, altrimenti 503 (senza dettagli). */
+export async function healthApi(ping: () => Promise<unknown>): Promise<ApiResult> {
+	const headers = { 'Cache-Control': 'no-store' };
+	try {
+		await ping();
+		return { status: 200, body: { status: 'ok' }, headers };
+	} catch (err) {
+		console.error('[health] database non raggiungibile:', err);
+		return { status: 503, body: { status: 'unavailable' }, headers };
+	}
+}

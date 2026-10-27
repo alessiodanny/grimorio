@@ -3,6 +3,8 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { isApiRequest } from '#lib/routing.ts';
 import type { RateLimiter } from './rate-limit.ts';
 
+const HEALTH_ROUTE = '/api/health';
+
 /**
  * Limita per IP le richieste all'API; `now` è iniettabile per i test. Decide sulla route scelta da
  * SvelteKit (`event.route.id`), quindi non dipende da come è scritto il percorso; il controllo
@@ -10,6 +12,8 @@ import type { RateLimiter } from './rate-limit.ts';
  */
 export function createRateLimitHandle(limiter: RateLimiter, now: () => number = Date.now): Handle {
 	return ({ event, resolve }) => {
+		// L'healthcheck di Docker gira ogni pochi secondi dall'interno, senza gli header del proxy.
+		if (event.route.id === HEALTH_ROUTE) return resolve(event);
 		if (!event.route.id?.startsWith('/api/') && !isApiRequest(event.url)) return resolve(event);
 		const ip = event.request.headers.get('cf-connecting-ip') ?? event.getClientAddress();
 		const { ok, retryAfterS } = limiter.check(ip, now());

@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+  # Optional native add-ons / postinstall checks pulled in by testcontainers (dev only): not needed.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false

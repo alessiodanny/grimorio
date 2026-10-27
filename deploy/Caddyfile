@@ -1,0 +1,36 @@
+# Reverse proxy in front of the app. Cloudflare (proxied DNS record, SSL "Full (strict)") is the
+# only allowed client: anything that reaches the VPS directly gets a 403, so CF-Connecting-IP and
+# the rate limit keyed on it can be trusted (spec §9, Task 15 note).
+#
+# Env:
+#   SITE_DOMAIN            public host name, e.g. grimorio.example.com (Caddy obtains its certificate)
+#   CLOUDFLARE_RANGES      space-separated Cloudflare CIDRs, from deploy/cloudflare-ips.env
+#   EXTRA_ALLOWED_RANGES   further CIDRs (or `private_ranges`) allowed besides Cloudflare. EMPTY IN
+#                          PRODUCTION; only for testing the stack locally without Cloudflare.
+
+{
+	servers {
+		# Only Cloudflare may tell us who the client is.
+		trusted_proxies static {$CLOUDFLARE_RANGES} {$EXTRA_ALLOWED_RANGES:}
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	@not_allowed not remote_ip {$CLOUDFLARE_RANGES} {$EXTRA_ALLOWED_RANGES:}
+	handle @not_allowed {
+		respond "Forbidden" 403
+	}
+
+	handle {
+		reverse_proxy app:3000 {
+			# adapter-node (ADDRESS_HEADER=X-Forwarded-For, XFF_DEPTH=1) reads the last entry:
+			# make it the real client IP (CF-Connecting-IP) rather than a Cloudflare edge address.
+			header_up X-Forwarded-For {client_ip}
+			health_uri /api/health
+			health_interval 10s
+		}
+	}
+}

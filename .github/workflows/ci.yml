@@ -1,0 +1,46 @@
+# CI (spec §9): lint, typecheck, unit/integration tests and the benchmark on every push and pull request;
+# Playwright end-to-end tests on pull requests only. The compat suite runs nightly (nightly-compat.yml).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest # has Docker: test:int and test:e2e start Postgres with testcontainers
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm # caches the pnpm store, keyed on pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm check
+      - run: pnpm test
+      - run: pnpm test:int
+      - run: pnpm test:bench
+
+      - name: Install Playwright browser
+        if: github.event_name == 'pull_request'
+        run: pnpm exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        if: github.event_name == 'pull_request'
+        run: pnpm test:e2e
+      - name: Upload the Playwright report
+        if: failure() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results
+          if-no-files-found: ignore

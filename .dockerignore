@@ -1,0 +1,17 @@
+.git
+.github
+.superpowers
+.svelte-kit
+.vscode
+node_modules
+build
+test-results
+playwright-report
+.env
+.env.*
+!.env.example
+docs
+tests
+src/lib/paraglide
+project.inlang/cache
+**/.DS_Store
