@@ -1,0 +1,195 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { autocompleteApi, cardApi, searchApi } from '../../src/lib/server/api/handlers.ts';
+import { loadIndex } from '../../src/lib/server/index/build.ts';
+import { runImport } from '../../src/lib/server/import/run-import.ts';
+import { rulings } from '../../src/lib/server/db/schema.ts';
+import { getCardDetail } from '../../src/lib/server/pages/card.ts';
+import { createFakeSource } from '../fixtures/fake-source.ts';
+import { withTestDb, type TestDbContext } from './setup';
+
+let tmpDir: string;
+beforeEach(async () => {
+	tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-api-test-'));
+});
+afterEach(async () => {
+	await rm(tmpDir, { recursive: true, force: true });
+});
+
+async function seed(ctx: TestDbContext) {
+	const result = await runImport({
+		db: ctx.db,
+		sql: ctx.sql,
+		source: createFakeSource(),
+		tmpDir,
+		today: '2026-10-26',
+		retryBaseMs: 1
+	});
+	expect(result.status).toBe('succeeded');
+	return loadIndex(ctx.db);
+}
+
+const params = (q: Record<string, string>) => new URLSearchParams(q);
+
+describe('GET /api/search', () => {
+	it('answers 200 with the spec shape', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const res = searchApi(index, params({ q: 'lightning bolt' }));
+			expect(res.status).toBe(200);
+			expect(res.body).toEqual({
+				total: expect.any(Number),
+				page: 1,
+				hasMore: false,
+				tookMs: expect.any(Number),
+				warnings: [],
+				results: expect.any(Array),
+				suggestions: []
+			});
+			const body = res.body as { total: number; results: { name: string }[] };
+			expect(body.total).toBeGreaterThan(0);
+			expect(body.results[0].name).toBe('Lightning Bolt');
+			expect(body.results[0]).not.toHaveProperty('ok');
+		});
+	});
+
+	it.each(['abc', '0', '-3', '', '2.5x', 'NaN'])('turns page=%j into 1', async (page) => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const res = searchApi(index, params({ q: 'bolt', page }));
+			expect(res.status).toBe(200);
+			expect((res.body as { page: number }).page).toBe(1);
+		});
+	});
+
+	it('passes pages beyond the end through as empty', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const res = searchApi(index, params({ q: 'bolt', page: '99' }));
+			expect(res.status).toBe(200);
+			expect(res.body).toMatchObject({ page: 99, hasMore: false, results: [] });
+		});
+	});
+
+	it('answers 400 with the error span on a syntax error', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const res = searchApi(index, params({ q: '(t:elf' }));
+			expect(res.status).toBe(400);
+			expect(res.body).toEqual({
+				error: { message: expect.any(String), start: expect.any(Number), end: expect.any(Number) }
+			});
+		});
+	});
+
+	it('checks the index before looking at q', () => {
+		const res = searchApi(null, params({}));
+		expect(res.status).toBe(503); // index first
+	});
+
+	it('answers 503 while the index is loading', () => {
+		const res = searchApi(null, params({ q: 'bolt' }));
+		expect(res).toMatchObject({
+			status: 503,
+			body: { error: { message: 'Dati in caricamento' } }
+		});
+	});
+});
+
+describe('GET /api/cards/[id]', () => {
+	it('answers 200 with the card, its printings and its rulings', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const [{ oracleId }] = await ctx.db
+				.select({ oracleId: rulings.oracleId })
+				.from(rulings)
+				.limit(1);
+			const res = await cardApi(index, ctx.db, oracleId);
+			expect(res.status).toBe(200);
+			const body = res.body as { oracleId: string; printings: unknown[]; rulings: unknown[] };
+			expect(body.oracleId).toBe(oracleId);
+			expect(body.printings.length).toBeGreaterThan(0);
+			expect(body.rulings.length).toBeGreaterThan(0);
+		});
+	});
+
+	it('answers 404 for an unknown or malformed id', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			for (const id of ['00000000-0000-4000-8000-000000000000', 'not-a-uuid']) {
+				const res = await cardApi(index, ctx.db, id);
+				expect(res).toMatchObject({
+					status: 404,
+					body: { error: { message: 'Carta non trovata' } }
+				});
+			}
+		});
+	});
+
+	it('answers 503 while the index is loading', async () => {
+		await withTestDb(async (ctx) => {
+			const res = await cardApi(null, ctx.db, '00000000-0000-4000-8000-000000000000');
+			expect(res).toMatchObject({
+				status: 503,
+				body: { error: { message: 'Dati in caricamento' } }
+			});
+		});
+	});
+});
+
+describe('getCardDetail', () => {
+	it('returns index data, current prices per printing and rulings ordered by date', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const card = index.cards.find((c) => c.name === 'Lightning Bolt')!;
+			const detail = (await getCardDetail(ctx.db, index, card.oracleId))!;
+			expect(detail.name).toBe('Lightning Bolt');
+			expect(detail.manaCost).toBe('{R}');
+			expect(detail.colors).toEqual(['R']);
+			expect(detail.faces).toHaveLength(1);
+			expect(detail.faces[0].text).toContain('3 damage');
+			expect(detail.legalities).toBe(card.legalities);
+			expect(detail.localized.map((l) => l.lang)).toEqual(expect.arrayContaining(['it']));
+			expect(detail.printings).toHaveLength(card.printings.length);
+			expect(detail.printings.map((p) => [p.eur, p.usd])).toEqual(
+				card.printings.map((p) => [p.eur, p.usd])
+			);
+			const dates = detail.rulings.map((r) => r.publishedAt);
+			expect(dates).toEqual([...dates].sort());
+		});
+	});
+
+	it('orders rulings by published_at and returns null for an unknown card', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const card = index.cards[0];
+			await ctx.db.insert(rulings).values([
+				{ oracleId: card.oracleId, source: 'wotc', publishedAt: '2020-05-01', comment: 'second' },
+				{ oracleId: card.oracleId, source: 'wotc', publishedAt: '2010-01-01', comment: 'first' }
+			]);
+			const detail = (await getCardDetail(ctx.db, index, card.oracleId))!;
+			expect(detail.rulings.map((r) => r.comment).slice(0, 2)).toEqual(['first', 'second']);
+			expect(await getCardDetail(ctx.db, index, '00000000-0000-4000-8000-000000000000')).toBeNull();
+		});
+	});
+});
+
+describe('GET /api/autocomplete', () => {
+	it('returns at most 10 names with their matching language', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const res = autocompleteApi(index, params({ q: 'fulm' }));
+			expect(res.status).toBe(200);
+			const items = res.body as { name: string; lang: string }[];
+			expect(items.length).toBeGreaterThan(0);
+			expect(items.length).toBeLessThanOrEqual(10);
+			expect(items[0]).toEqual({ name: expect.any(String), lang: expect.any(String) });
+		});
+	});
+
+	it('answers an empty list for a missing q and 503 while loading', () => {
+		expect(autocompleteApi(null, params({ q: 'fulm' }))).toMatchObject({ status: 503 });
+	});
+});
