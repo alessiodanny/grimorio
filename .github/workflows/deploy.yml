@@ -84,8 +84,14 @@ jobs:
           ssh "${ssh_opts[@]}" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<REMOTE
           set -euo pipefail
           cd "$DEPLOY_PATH"
-          export IMAGE_TAG="$SHA"
-          docker compose -f deploy/docker-compose.prod.yml pull
+          # Pull first (a failed pull aborts before anything changes), then persist the tag in deploy/.env:
+          # later manual docker compose up -d runs stay on this image instead of a stale :latest.
+          IMAGE_TAG="$SHA" docker compose -f deploy/docker-compose.prod.yml pull
+          if grep -q '^IMAGE_TAG=' deploy/.env; then
+            sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$SHA/" deploy/.env
+          else
+            echo "IMAGE_TAG=$SHA" >> deploy/.env
+          fi
           docker compose -f deploy/docker-compose.prod.yml up -d --remove-orphans
           docker image prune -f
           docker compose -f deploy/docker-compose.prod.yml ps

@@ -48,8 +48,11 @@ Verifica con `su - deploy -c "docker compose version"`. Consigliati: aggiornamen
 ## 3. DNS e Cloudflare
 
 1. Aggiungi il dominio a Cloudflare (piano gratuito) e usa i suoi nameserver.
-2. Crea un record `A` (e `AAAA` se il VPS ha IPv6) per il nome del sito, per esempio `grimorio.example.com`, che punta
-   all'IP del VPS, con la nuvola **arancione** (proxied).
+2. Crea **solo** un record `A` (niente `AAAA`) per il nome del sito, per esempio `grimorio.example.com`, che punta
+   all'IP del VPS, con la nuvola **arancione** (proxied). Cloudflare serve comunque IPv6 ai visitatori; il tratto
+   Cloudflare → VPS resta IPv4. Un record `AAAA` farebbe passare le connessioni per il proxy userland di Docker, che sulla
+   rete IPv4 di Compose mostra a Caddy l'IP del gateway (172.x) invece di quello di Cloudflare: Caddy risponderebbe 403 a
+   ogni richiesta. (Alternativa avanzata, non testata: abilitare IPv6 sul demone Docker e sulla rete di Compose.)
 3. **SSL/TLS → Overview**: modalità **Full (strict)**. Attiva anche **Always Use HTTPS**.
 4. Il VPS accetta solo connessioni dagli IP di Cloudflare, quindi `CF-Connecting-IP` (usato dal rate limit) è affidabile.
    Il certificato dell'origine lo ottiene Caddy da Let's Encrypt al primo avvio. Se l'emissione fallisce dietro al proxy
@@ -110,7 +113,10 @@ crea un Personal Access Token (classic) con il solo permesso `read:packages` e, 
 ## 6. Primo deploy e primo import
 
 1. Fai il push su `main`. Dopo la CI verde parte `deploy.yml`: build dell'immagine, `scp` della cartella `deploy/`,
-   `docker compose pull`, `up -d`. Segui la run su GitHub (tab Actions).
+   `docker compose pull`, `up -d`. Segui la run su GitHub (tab Actions). A ogni deploy il workflow scrive il tag
+   dell'immagine (lo sha del commit) in `IMAGE_TAG=` dentro `deploy/.env` sul VPS: ogni `docker compose ... up -d` lanciato
+   a mano dopo resta quindi sull'ultima immagine distribuita, mai su un `:latest` vecchio. Prima del primo deploy `IMAGE_TAG`
+   è vuoto e Compose rifiuta di partire: è voluto.
 2. Sul VPS controlla che i quattro servizi siano su:
 
    ```bash
@@ -136,7 +142,8 @@ crea un Personal Access Token (classic) con il solo permesso `read:packages` e, 
 ## 7. healthchecks.io
 
 1. Crea un check **Grimorio import**: periodo **1 giorno**, grace time **26 ore** (l'import gira alle 04:00 UTC).
-2. Copia l'URL di ping in `HEALTHCHECK_URL` nel `.env` del VPS e rilancia `docker compose -f deploy/docker-compose.prod.yml up -d`.
+2. Copia l'URL di ping in `HEALTHCHECK_URL` nel `.env` del VPS e rilancia `docker compose -f deploy/docker-compose.prod.yml up -d`
+   (usa l'`IMAGE_TAG` già scritto nel `.env` dall'ultimo deploy).
    L'import chiama l'URL solo se finisce bene: se non arriva per più di 26 ore ricevi l'avviso.
 3. Facoltativo: un secondo check **Grimorio backup** (stessi tempi) con il suo URL in `BACKUP_HEALTHCHECK_URL`. `backup.sh`
    lo chiama a ogni backup riuscito e su `<URL>/fail` quando fallisce.
@@ -158,7 +165,7 @@ cd /opt/grimorio
 c="docker compose -f deploy/docker-compose.prod.yml"
 $c stop app                                              # niente scritture durante il ripristino
 $c exec worker /app/deploy/restore.sh                    # l'ultimo backup; oppure ... restore.sh grimorio-20261027T033000Z.dump
-$c up -d app                                             # riparte, applica eventuali migrazioni, ricarica l'indice
+$c up -d app                                             # riparte sull'IMAGE_TAG di deploy/.env, applica eventuali migrazioni, ricarica l'indice
 ```
 
 Per elencare i backup apri il bucket dal pannello del provider.
@@ -184,16 +191,18 @@ Il deploy copia il file sul VPS; `up -d` ricrea il container `caddy` perché il 
 ## 10. Aggiornare e tornare indietro
 
 - **Aggiornare**: ogni push su `main` con CI verde fa tutto da solo.
-- **Rollback**: ogni immagine è anche taggata col commit. Sul VPS:
+- **Rollback**: ogni immagine è anche taggata col commit. Sul VPS cambia `IMAGE_TAG` in `deploy/.env` con lo sha del
+  commit precedente e rilancia:
 
   ```bash
   cd /opt/grimorio
-  IMAGE_TAG=<sha-del-commit-precedente> docker compose -f deploy/docker-compose.prod.yml up -d app worker
+  sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<sha-del-commit-precedente>/' deploy/.env
+  docker compose -f deploy/docker-compose.prod.yml up -d app worker
   ```
 
-  (oppure rilancia il workflow `deploy` su un commit precedente). Il prossimo deploy torna ad andare avanti. Le migrazioni
-  Drizzle sono solo in avanti: se la versione da cui torni ne ha applicata una, ripristina anche il database da un backup
-  (punto 8) o scrivi una migrazione correttiva.
+  (oppure rilancia il workflow `deploy` su un commit precedente, che riscrive `IMAGE_TAG`). Il prossimo deploy torna ad
+  andare avanti e riscrive `IMAGE_TAG`. Le migrazioni Drizzle sono solo in avanti: se la versione da cui torni ne ha
+  applicata una, ripristina anche il database da un backup (punto 8) o scrivi una migrazione correttiva.
 
 ## 11. Provare lo stack in locale
 
@@ -202,7 +211,8 @@ Si può far girare lo stesso stack sul proprio computer, in un progetto Compose 
 ```bash
 cd deploy && cp .env.example .env   # SITE_DOMAIN=localhost, EXTRA_ALLOWED_RANGES=private_ranges,
                                     # IMAGE=grimorio-prodtest, IMAGE_TAG=local, POSTGRES_PASSWORD=...
-docker compose -p grimorio-prodtest -f docker-compose.prod.yml up -d --build
+# docker-compose.build.yml (solo locale) costruisce l'immagine da questo checkout invece di scaricarla
+docker compose -p grimorio-prodtest -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build
 curl -sk https://localhost/en       # certificato interno di Caddy: -k
 docker compose -p grimorio-prodtest -f docker-compose.prod.yml exec worker node worker/import.ts
 docker compose -p grimorio-prodtest -f docker-compose.prod.yml down -v   # cancella anche i volumi

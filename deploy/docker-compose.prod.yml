@@ -1,19 +1,18 @@
 # Production stack: app + worker (same image), postgres, caddy.
 #   docker compose -f deploy/docker-compose.prod.yml pull && docker compose -f deploy/docker-compose.prod.yml up -d
-# Variables come from deploy/.env (copy deploy/.env.example). Guide: docs/deploy.md.
+# Variables come from deploy/.env (copy deploy/.env.example); the deploy workflow keeps IMAGE_TAG there
+# at the last deployed commit sha, so any later `up -d` stays on that image. Guide: docs/deploy.md.
+# There is deliberately no `build:` here: a failed pull must fail, not build something else.
+# For a local build add deploy/docker-compose.build.yml (see docs/deploy.md, "Provare lo stack in locale").
 
 name: grimorio
 
-x-image: &image ${IMAGE:-ghcr.io/OWNER/grimorio}:${IMAGE_TAG:-latest}
+x-image: &image ${IMAGE:?set IMAGE in deploy/.env}:${IMAGE_TAG:?set IMAGE_TAG in deploy/.env (the deploy workflow writes it)}
 x-database-url: &database-url postgres://grimorio:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/grimorio
 
 services:
   app:
     image: *image
-    # Local builds (docker compose up --build) use the repository root as context.
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
     init: true
     restart: unless-stopped
     depends_on:
