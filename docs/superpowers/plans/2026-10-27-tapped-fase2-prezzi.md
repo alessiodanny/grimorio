@@ -269,15 +269,20 @@ export function storeCardTrader(sql: postgres.Sql, rows: (CtMinimum & { printing
      chiavi sparite, con `ON CONFLICT (chiave, date) DO UPDATE` per rendere idempotente il secondo giro del giorno;
   4. `DELETE` + `INSERT` della tabella corrente (come lo scambio della fase 1).
 
-- [ ] **Step 1:** test d'integrazione che falliscono:
+- [x] **Step 1:** test d'integrazione che falliscono:
   - primo giro: correnti e storico uguali, sanità saltata;
   - secondo giorno con un prezzo cambiato, uno uguale e uno sparito: storico +2 righe (cambiato e vuota), correnti senza
     lo sparito;
   - stesso giorno ripetuto: nessuna riga in più;
   - sanità: 60 righe dopo 100 → `SanityError`, nulla cambiato;
   - CardTrader: `cardtrader_blueprints` riscritta.
-- [ ] **Step 2:** `pnpm test:int prices-store`. Atteso: FAIL. Implementa. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(prices): prezzi correnti e storico dei soli cambiamenti`.
+- [x] **Step 2:** `pnpm test:int prices-store`. Atteso: FAIL. Implementa. Atteso: PASS.
+- [x] **Step 3:** commit `feat(prices): prezzi correnti e storico dei soli cambiamenti`.
+
+> **Fatto.** Per CardTrader una riga di storico nasce solo se cambiano `min` o `min_zero`: `count` varia ogni giorno con
+> le offerte e da solo non vale una riga. Le righe senza `min` non si salvano. Misura sul database locale con la price
+> guide reale: primo giro 126.299 righe in 1,2 s, storico di circa 10 MB; secondo giro dello stesso giorno 0,8 s e
+> nessuna riga in più; 105.686 stampe collegate a un prezzo Cardmarket.
 
 ### Task 6: Job dei prezzi
 
