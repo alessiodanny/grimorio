@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import '#lib/query/operators/all';
 import { findOperator } from '#lib/query/operators';
-import { nameMatchLang, requiredLiteral } from '#lib/query/operators/text';
+import { foldRegexLiterals, nameMatchLang, requiredLiteral } from '#lib/query/operators/text';
 import { addGrams, GRAM_WORDS } from '#lib/query/grams';
 import { normalize } from '#lib/query/normalize';
 import type { Op, Value } from '#lib/query/ast';
@@ -187,6 +187,40 @@ describe('oracle (o:)', () => {
 	});
 	it('regex sui testi localizzati', () => {
 		expect(compile('o', regex('^fulmine infligge'))(bolt)).toBe(true);
+	});
+	it('regex con accenti e legature: si confrontano col testo normalizzato', () => {
+		const citta = makeCard({
+			faces: [face('Test', 'Sorcery', 'Ogni città è tua. Æther, café, can’t stop.')],
+			localized: [loc('fr', 'Essai', 'Rituel', 'Créez un jeton.')]
+		});
+		expect(compile('o', regex('città'))(citta)).toBe(true);
+		expect(compile('o', regex('é'))(citta)).toBe(true);
+		expect(compile('o', regex('caf[éè],'))(citta)).toBe(true);
+		expect(
+			compile('o', regex('^æther'))(makeCard({ faces: [face('T', 'Sorcery', 'Æther surge')] }))
+		).toBe(true);
+		expect(compile('o', regex('can’t'))(citta)).toBe(true);
+		expect(compile('o', regex("can't"))(citta)).toBe(true);
+		expect(compile('o', regex('^créez'))(citta)).toBe(true);
+		expect(compile('o', regex('cittá x'))(citta)).toBe(false);
+	});
+	it('la normalizzazione della regex tocca solo i caratteri letterali', () => {
+		expect(foldRegexLiterals('città')).toBe('citta');
+		expect(foldRegexLiterals('\\D\\S\\W\\d')).toBe('\\D\\S\\W\\d');
+		expect(foldRegexLiterals('[^\\D]é')).toBe('[^\\D]e');
+		expect(foldRegexLiterals('Ærtai')).toBe('(?:AE)rtai'); // niente minuscole: la regex è case-insensitive
+		expect(foldRegexLiterals('æ+')).toBe('(?:ae)+');
+		expect(foldRegexLiterals('[æé]')).toBe('[æe]'); // in una classe una lettera resta una lettera
+		expect(foldRegexLiterals('\\é')).toBe('\\é'); // gli escape restano come sono
+		expect(foldRegexLiterals('[]é]')).toBe('[]e]');
+		expect(foldRegexLiterals('a{2,3}')).toBe('a{2,3}');
+		expect(foldRegexLiterals('﹖')).toBe('\\?'); // NFKD dà un metacarattere: va escapato
+	});
+	it('\\D e simili mantengono il loro significato', () => {
+		const digits = makeCard({ faces: [face('T', 'Sorcery', '123')] });
+		expect(compile('o', regex('^\\D'))(digits)).toBe(false);
+		expect(compile('o', regex('^\\d+$'))(digits)).toBe(true);
+		expect(compile('o', regex('\\D'))(bolt)).toBe(true);
 	});
 	it('regex di 201 caratteri -> warning, 200 ok', () => {
 		expect(warning('o', regex('a'.repeat(201)))).toMatch(/regex/i);

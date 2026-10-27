@@ -2,7 +2,7 @@ import { RE2JS } from 're2js';
 import type { Op, Value } from '../ast';
 import { diagnostic, type Diagnostic } from '../diagnostics';
 import { gramsOf, mayContain } from '../grams';
-import { normalize } from '../normalize';
+import { isCJK, normalize } from '../normalize';
 import { isEnglishTypeTerm } from '../type-words';
 import type { CompileOutput, IndexedCard, IndexedPrinting, Predicate } from '../types';
 import { registerOperator } from './index';
@@ -176,17 +176,70 @@ export function requiredLiteral(pattern: string): string | null {
 	return best.length >= MIN_LITERAL ? best.toLowerCase() : null;
 }
 
+const REGEX_META = /[\\^$.|?*+()[\]{}]/g;
+const LIGATURES: Record<string, string> = { æ: 'ae', Æ: 'AE', œ: 'oe', Œ: 'OE', ß: 'ss' };
+
+/** Un carattere letterale della regex come lo scrive `normalize` (senza minuscole), pronto per il pattern. */
+function foldChar(ch: string, cjk: boolean, inClass: boolean): string {
+	const folded =
+		LIGATURES[ch] ??
+		(/[’‘ʼ]/.test(ch)
+			? "'"
+			: cjk
+				? ch.normalize('NFKC')
+				: ch.normalize('NFKD').replace(/\p{M}/gu, ''));
+	if (folded === ch || folded === '') return ch;
+	// in una classe un carattere deve restare un carattere: [æ] non diventa [ae]
+	if (inClass) return [...folded].length === 1 ? folded.replace(REGEX_META, '\\$&') : ch;
+	const escaped = folded.replace(REGEX_META, '\\$&');
+	return [...folded].length === 1 ? escaped : `(?:${escaped})`;
+}
+
+/**
+ * Il pattern di `o:/…/` con i caratteri letterali normalizzati come i testi dell'indice (senza
+ * accenti, æ → ae, œ → oe, ß → ss, apostrofi tipografici → '), così `o:/città/` trova "citta".
+ * Gli escape (`\D`, `\é`, `\x{e9}`…) restano com'erano; niente minuscole (la regex è già
+ * case-insensitive). Nelle classi una legatura resta com'è, perché diventerebbe due caratteri.
+ */
+export function foldRegexLiterals(pattern: string): string {
+	const cjk = isCJK(pattern);
+	const chars = [...pattern];
+	let out = '';
+	let inClass = false;
+	for (let i = 0; i < chars.length; i++) {
+		const ch = chars[i];
+		if (ch === '\\') {
+			out += ch + (chars[i + 1] ?? '');
+			i++;
+		} else if (inClass) {
+			if (ch === ']') inClass = false;
+			out += ch === ']' ? ch : foldChar(ch, cjk, true);
+		} else if (ch === '[') {
+			inClass = true;
+			out += ch;
+			// `[^` e una `]` subito dopo l'apertura sono letterali della classe, non la chiudono
+			if (chars[i + 1] === '^') out += chars[++i];
+			if (chars[i + 1] === ']') out += chars[++i];
+		} else {
+			out += foldChar(ch, cjk, false);
+		}
+	}
+	return out;
+}
+
 function compileRegex(raw: string): Predicate | { warning: Diagnostic } {
 	if (raw.length > MAX_REGEX_LENGTH) {
 		return { warning: diagnostic('regex_too_long', { max: String(MAX_REGEX_LENGTH) }) };
 	}
+	// i testi dell'indice sono normalizzati: anche i caratteri letterali del pattern devono esserlo
+	const pattern = foldRegexLiterals(raw);
 	let re: RE2JS;
 	try {
-		re = RE2JS.compile(raw, RE2JS.CASE_INSENSITIVE | RE2JS.MULTILINE);
+		re = RE2JS.compile(pattern, RE2JS.CASE_INSENSITIVE | RE2JS.MULTILINE);
 	} catch {
 		return { warning: diagnostic('invalid_regex', {}) };
 	}
-	const literal = requiredLiteral(raw);
+	const literal = requiredLiteral(pattern);
 	const grams = literal ? gramsOf(literal) : null;
 	const test = literal
 		? (text: string) => text.includes(literal) && re.test(text)
