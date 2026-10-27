@@ -425,3 +425,16 @@ Le immagini delle carte non vengono mai ritagliate in modo da nascondere artista
 - Rispetto delle linee guida API di Scryfall: header richiesti, al massimo 10 richieste al secondo, nessun dato messo dietro paywall, attribuzione visibile.
 - Fan Content Policy di Wizards of the Coast: il sito è gratuito e riporta l'avviso richiesto.
 - Nessun dato personale raccolto nella fase 1, a parte i log tecnici di Caddy e Cloudflare.
+
+## 13. Deviazioni accettate in implementazione
+
+Differenze tra questa specifica e il codice della fase 1, decise durante l'implementazione e accettate in revisione. Dove contrastano con le sezioni sopra, vale questa.
+
+- **Compatibilità (§10):** la suite compat gira **di notte** (`.github/workflows/nightly-compat.yml`), non a ogni push: import reale in un Postgres usa e getta, fixture riscaricate da Scryfall (`pnpm compat:refresh`), poi il confronto. Le fixture salvate nel repository servono solo come ultimo riferimento. `/cards/search` di Scryfall accetta 2 richieste al secondo: `compat:refresh` ne fa una ogni 550 ms, non ogni 100 ms.
+- **Scambio delle tabelle (§4.2, punto 7):** non si rinominano le tabelle. In un'unica transazione ogni tabella vera viene svuotata (`DELETE`) e riempita dalla staging (`INSERT … SELECT`): le foreign key restano valide e chi legge non viene bloccato.
+- **Bulk data (§4.1):** dal 2026 Scryfall pubblica i file bulk come JSON Lines compressi con gzip (`jsonl_download_uri`); il worker li decomprime e li legge in streaming riga per riga.
+- **Prezzi (§6.2, `eur`/`usd`):** come su Scryfall, basta **una** stampa che soddisfa il confronto (non la più economica); senza prezzo normale vale quello foil (per `usd` poi l'etched).
+- **Carte nascoste di default:** come su Scryfall, senza `include:extras` restano fuori token, emblemi e altri layout extra, le carte con content warning, quelle che esistono solo come playtest o in set memorabilia/token e quelle non legali in nessun formato, mai in busta e solo digitali o solo in set funny; `s:`, `a:`, `banned:` e `lang:` diverso dall'inglese le mostrano comunque.
+- **`t:` con parole di tipo inglesi:** un termine fatto di parole di tipo inglesi (`t:creature`, `t:dragon`) cerca solo nella riga del tipo Oracle, non nelle righe stampate localizzate (come Scryfall: "Dragonete" non è `t:dragon`); le parole non inglesi cercano anche lì.
+- **Pannello filtri visuali (§2, §7.1):** previsto da questa specifica ma assente dal piano, è stato aggiunto come Task 20b (`FilterPanel.svelte`): scrive e modifica termini nella query, che resta la fonte di verità.
+- **Latenza (§6.6, §10):** il target **p95 < 20 ms** vale sull'hardware di produzione e si misura sul VPS con `deploy/measure-p95.ts` (docs/deploy.md, "Verifica prestazioni"). In CI il benchmark (indice sintetico di 32.000 carte con testi localizzati e più stampe per carta) e il controllo sull'indice reale nella suite compat usano soglie tolleranti (`GRIMORIO_P95_LIMIT_MS`: 60 ms e 80 ms), perché i runner condivisi sono più lenti e rumorosi.
