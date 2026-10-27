@@ -60,7 +60,9 @@ describe('search', () => {
 			cn: p.cn,
 			image: p.image,
 			eur: p.eur,
-			usd: p.usd
+			usd: p.usd,
+			cm: p.cm,
+			ct: p.ct
 		});
 		const [fire] = run('!"Fire // Ice"').results;
 		expect(fire.typeLine).toBe('Instant // Instant');

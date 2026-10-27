@@ -315,5 +315,8 @@
 	"prices_no_offers": "Nessuna offerta",
 	"prices_updated": "{source} aggiornato il {date}",
 	"card_col_cm": "CM",
-	"card_col_ct": "CT"
+	"card_col_ct": "CT",
+	"preview_from": "da",
+	"footer_prices_credit": "Prezzi da",
+	"footer_and": "e"
 }

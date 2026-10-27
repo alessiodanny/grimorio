@@ -64,6 +64,19 @@ describe('GET /api/search', () => {
 		});
 	});
 
+	it('gives cm and ct of the shown printing with every result', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const res = searchApi(index, params({ q: 'bolt' }));
+			const [first] = (res.body as { results: Record<string, unknown>[] }).results;
+			expect(first).toHaveProperty('cm');
+			expect(first).toHaveProperty('ct');
+			const card = index.cards.find((c) => c.oracleId === first.oracleId)!;
+			const p = card.printings.find((x) => x.id === first.printingId)!;
+			expect([first.cm, first.ct]).toEqual([p.cm, p.ct]);
+		});
+	});
+
 	it('passes pages beyond the end through as empty', async () => {
 		await withTestDb(async (ctx) => {
 			const index = await seed(ctx);
@@ -214,8 +227,8 @@ describe('getCardDetail', () => {
 			expect(detail.legalities).toBe(card.legalities);
 			expect(detail.localized.map((l) => l.lang)).toEqual(expect.arrayContaining(['it']));
 			expect(detail.printings).toHaveLength(card.printings.length);
-			expect(detail.printings.map((p) => [p.eur, p.usd])).toEqual(
-				card.printings.map((p) => [p.eur, p.usd])
+			expect(detail.printings.map((p) => [p.eur, p.usd, p.cm, p.ct])).toEqual(
+				card.printings.map((p) => [p.eur, p.usd, p.cm, p.ct])
 			);
 			const dates = detail.rulings.map((r) => r.publishedAt);
 			expect(dates).toEqual([...dates].sort());

@@ -89,6 +89,14 @@
 			<dd class="tabular-nums">{money(row.usd, 'USD')}</dd>
 		</div>
 	</dl>
+	{#if row.cm !== null || row.ct !== null}
+		<!-- CardTrader è il minimo nella lingua della stampa mostrata (spec fase 2 §7.2). -->
+		<p class="text-sm tabular-nums" data-testid="preview-shops">
+			{#if row.cm !== null}Cardmarket {m.preview_from()} {money(row.cm, 'EUR')}{/if}
+			{#if row.cm !== null && row.ct !== null}<span class="text-text-2"> · </span>{/if}
+			{#if row.ct !== null}CardTrader {m.preview_from()} {money(row.ct, 'EUR')}{/if}
+		</p>
+	{/if}
 
 	<section aria-label={m.preview_legalities()}>
 		<ul class="flex flex-wrap gap-1.5 text-xs">

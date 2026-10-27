@@ -464,9 +464,14 @@ export interface PrintingPrices {
   `PrintingPrices`) a ogni stampa.
 - Footer: "Prezzi da Cardmarket e CardTrader", con link.
 
-- [ ] **Step 1:** test che falliscono sulle nuove chiavi delle API e sull'anteprima.
-- [ ] **Step 2:** implementa. `pnpm test && pnpm test:int`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(ui): prezzi nell'anteprima e nelle API, attribuzione`.
+- [x] **Step 1:** test che falliscono sulle nuove chiavi delle API e sull'anteprima.
+- [x] **Step 2:** implementa. `pnpm test && pnpm test:int`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(ui): prezzi nell'anteprima e nelle API, attribuzione`.
+
+> **Fatto, con una semplificazione (specifica §7.4).** In `/api/cards/[id]` ogni stampa riceve `cm` e `ct` (i minimi
+> dell'indice), non l'oggetto `prices` completo: costruirlo per ogni stampa vorrebbe dire una query per stampa, e per
+> le carte molto ristampate sono migliaia. I dettagli completi restano nella pagina carta. Anche i risultati di
+> `/api/search` hanno `cm` e `ct`.
 
 ### Task 12: Test end-to-end
 

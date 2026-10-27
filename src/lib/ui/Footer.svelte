@@ -8,6 +8,8 @@
 	let { onshortcuts }: { onshortcuts: () => void } = $props();
 
 	const SCRYFALL_URL = 'https://scryfall.com';
+	const CARDMARKET_URL = 'https://www.cardmarket.com';
+	const CARDTRADER_URL = 'https://www.cardtrader.com';
 	const FAN_CONTENT_POLICY_URL = 'https://company.wizards.com/en/legal/fancontentpolicy';
 </script>
 
@@ -17,6 +19,13 @@
 			{m.footer_data_credit()}
 			<a class="text-text underline hover:text-accent" href={SCRYFALL_URL} rel="noopener"
 				>Scryfall</a
+			>. {m.footer_prices_credit()}
+			<a class="text-text underline hover:text-accent" href={CARDMARKET_URL} rel="noopener"
+				>Cardmarket</a
+			>
+			{m.footer_and()}
+			<a class="text-text underline hover:text-accent" href={CARDTRADER_URL} rel="noopener"
+				>CardTrader</a
 			>.
 		</p>
 		<p>

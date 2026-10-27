@@ -32,6 +32,9 @@ export interface ResultItem {
 	image: ImageRef | null;
 	eur: number | null;
 	usd: number | null;
+	/** Minimi Cardmarket e CardTrader (nella lingua) della stampa mostrata. */
+	cm: number | null;
+	ct: number | null;
 }
 
 export type SearchResponse =
@@ -100,7 +103,9 @@ function toResultItem({ card, p }: Row): ResultItem {
 		cn: p.cn,
 		image: p.image,
 		eur: p.eur,
-		usd: p.usd
+		usd: p.usd,
+		cm: p.cm,
+		ct: p.ct
 	};
 }
 
