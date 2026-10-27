@@ -1,6 +1,6 @@
 # Grimorio
 
-Fast multilingual Magic: The Gathering card search engine (SvelteKit + Postgres).
+Fast multilingual Magic: The Gathering card search engine (SvelteKit + Postgres, in-memory search index).
 
 ## Development
 
@@ -8,12 +8,37 @@ Fast multilingual Magic: The Gathering card search engine (SvelteKit + Postgres)
 corepack enable
 pnpm install
 cp .env.example .env
-docker compose up -d   # Postgres 17 on :5432
+docker compose up -d     # Postgres 17 on :5432
+pnpm db:migrate
+pnpm seed:fixtures       # small offline dataset (50 cards), or `pnpm run import` for the real data
 pnpm dev
 ```
 
-## Scripts
+## Data
 
-- `pnpm check` / `pnpm lint` - type-check and lint
-- `pnpm test` - unit tests (`tests/unit`); `pnpm test:int` - integration tests (`tests/int`, needs Postgres); `pnpm test:e2e` - Playwright (`tests/e2e`)
-- `pnpm db:generate` / `pnpm db:migrate` - Drizzle migrations
+- `pnpm seed:fixtures` - loads the committed mini fixtures (50 cards, 393 printings) into `DATABASE_URL`; no network.
+  Needs `pnpm db:migrate` first.
+- `pnpm run import` - the real daily import (`node worker/import.ts`): downloads the Scryfall bulk data (~500 MB) into
+  `DATABASE_URL`. Needs `SCRYFALL_CONTACT` (an email or URL, sent in the User-Agent). Use `pnpm run import`, not
+  `pnpm import`, which is a pnpm built-in.
+- `pnpm db:generate` / `pnpm db:migrate` - create / apply Drizzle migrations (`src/lib/server/db/migrations`).
+
+## Tests
+
+- `pnpm check` / `pnpm lint` - type-check (svelte-check) and Prettier + ESLint.
+- `pnpm test` - unit tests (`tests/unit`), no services needed.
+- `pnpm test:int` - integration tests (`tests/int`). Needs **Docker**: each file starts its own Postgres with
+  testcontainers (the dev database is not used).
+- `pnpm test:bench` - search latency on a synthetic 32 000-card index (spec §6.6). The p95 ceiling is 20 ms, or
+  `GRIMORIO_P95_LIMIT_MS` (CI uses a tolerant value; the 20 ms target is measured on production hardware, see
+  [docs/deploy.md](docs/deploy.md), "Verifica prestazioni").
+- `pnpm test:compat` - Scryfall compatibility (≥ 95/100 queries of `tests/compat/queries.txt`) and real-index latency.
+  Needs a fully imported database: `COMPAT_DATABASE_URL=<url> pnpm test:compat`. `pnpm compat:refresh` re-downloads the
+  expected results from Scryfall (needs `SCRYFALL_CONTACT`); it runs nightly in CI.
+- `pnpm test:e2e` - Playwright end-to-end tests (`tests/e2e`). Needs **Docker** (a throwaway Postgres with the mini
+  fixtures) and Chromium: `pnpm exec playwright install chromium` once. It builds the app and runs `node build`.
+
+## Deploy
+
+Production runs on a VPS with Docker Compose (app, worker, Postgres, Caddy behind Cloudflare), deployed by GitHub
+Actions after a green CI on `main`. Step-by-step guide: [docs/deploy.md](docs/deploy.md).
