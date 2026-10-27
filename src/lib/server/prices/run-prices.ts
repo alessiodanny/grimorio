@@ -17,6 +17,7 @@ import {
 	type CtMinimum,
 	type PrintingKey
 } from './cardtrader.ts';
+import { compactHistory } from './retention.ts';
 import { storeCardmarket, storeCardTrader } from './store.ts';
 
 /** Session-level advisory lock key: one price job at a time (distinct from the import's). */
@@ -195,6 +196,10 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 			};
 			const statuses = [result.cardmarket.status, result.cardtrader.status];
 			if (statuses.includes('succeeded')) await sql`NOTIFY cards_updated`;
+			// once a day with the job; a failure here costs only disk space, so it is just logged
+			await compactHistory(sql, today).catch((err) =>
+				console.error(`Price history retention failed: ${messageOf(err)}`)
+			);
 			if (deps.healthcheckUrl) {
 				const ok = statuses.every((s) => s === 'succeeded');
 				await ping(

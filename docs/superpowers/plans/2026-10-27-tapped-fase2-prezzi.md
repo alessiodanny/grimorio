@@ -344,13 +344,16 @@ export function runPrices(deps: { db: Db; sql: postgres.Sql; sources: PriceSourc
 - Oltre 12 mesi da `today`:
   - storici a cambiamenti: per ogni chiave e settimana ISO resta solo la riga con la data più alta;
   - `price_snapshots`: restano solo le righe del lunedì.
-- Lavora una partizione alla volta, così non blocca a lungo le tabelle; le partizioni più recenti di 12 mesi non vengono
-  lette.
+- Le `DELETE` filtrano su `date` più vecchia di 12 mesi, quindi Postgres tocca solo le partizioni vecchie; le righe
+  recenti non vengono lette.
 
-- [ ] **Step 1:** test che falliscono: dati sintetici su 14 mesi; dopo la compattazione i mesi recenti sono intatti, i
+- [x] **Step 1:** test che falliscono: dati sintetici su 14 mesi; dopo la compattazione i mesi recenti sono intatti, i
   vecchi hanno una riga per chiave e settimana (l'ultima) o solo i lunedì; rieseguire non cancella altro.
-- [ ] **Step 2:** `pnpm test:int retention`. Atteso: FAIL. Implementa. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(prices): storico giornaliero per 12 mesi, poi settimanale`.
+- [x] **Step 2:** `pnpm test:int retention`. Atteso: FAIL. Implementa. Atteso: PASS.
+- [x] **Step 3:** commit `feat(prices): storico giornaliero per 12 mesi, poi settimanale`.
+
+> **Fatto.** La compattazione gira alla fine di ogni giro del job; se fallisce si scrive solo nel log, perché costa
+> soltanto spazio e non deve far fallire le fonti.
 
 ---
 

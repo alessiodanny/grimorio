@@ -5,6 +5,7 @@ import { asc } from 'drizzle-orm';
 import postgres from 'postgres';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { importRuns } from '../../src/lib/server/db/schema.ts';
+import { ensureMonthPartitions } from '../../src/lib/server/import/partitions.ts';
 import { runImport } from '../../src/lib/server/import/run-import.ts';
 import { runPrices, type PriceSources } from '../../src/lib/server/prices/run-prices.ts';
 import {
@@ -159,6 +160,17 @@ describe('runPrices', () => {
 				{ kind: 'cardmarket', status: 'succeeded' },
 				{ kind: 'cardtrader', status: 'skipped' }
 			]);
+		});
+	});
+
+	it('compacts the history older than 12 months', async () => {
+		await withImported(async (ctx) => {
+			await ensureMonthPartitions(ctx.sql, '2025-09-01');
+			await ctx.sql`INSERT INTO price_snapshots (printing_id, date, eur)
+				VALUES ('00000000-0000-4000-8000-000000000001', '2025-09-02', 1)`; // a Tuesday
+			await run(ctx, both());
+			const old = await ctx.sql`SELECT 1 FROM price_snapshots WHERE date = '2025-09-02'`;
+			expect(old).toHaveLength(0);
 		});
 	});
 
