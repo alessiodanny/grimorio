@@ -219,3 +219,37 @@ test('dal footer si arriva alla pagina privacy', async ({ page }) => {
 	await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
 	await expect(page.getByRole('main')).toContainText('no cookies');
 });
+
+test('la pagina carta mostra i prezzi Cardmarket e CardTrader', async ({ page }) => {
+	await open(page, '/it/card/fdc/163');
+	const prices = page.getByRole('region', { name: 'Prezzi' });
+	await expect(prices.getByRole('rowheader', { name: 'Cardmarket' })).toBeVisible();
+	await expect(prices.getByRole('row', { name: /^Cardmarket minimo/ })).toContainText('€');
+	await expect(prices.getByRole('row', { name: /^CardTrader \(EN\)/ })).toContainText('NM da');
+	await expect(prices).toContainText('aggiornato il');
+	const shops = page.getByRole('region', { name: 'Compra e consulta' });
+	await expect(shops.getByRole('link', { name: /^Cardmarket/ })).toHaveAttribute(
+		'href',
+		'https://www.cardmarket.com/it/Magic/Products?idProduct=910585'
+	);
+});
+
+test('senza copie Near Mint CardTrader dice "Nessuna offerta"', async ({ page }) => {
+	await open(page, '/it/card/clb/781');
+	const prices = page.getByRole('region', { name: 'Prezzi' });
+	await expect(prices.getByRole('row', { name: /^CardTrader \(EN\)/ })).toContainText(
+		'Nessuna offerta'
+	);
+});
+
+test("ct< dalla barra filtra per il prezzo CardTrader e l'anteprima mostra i negozi", async ({
+	page
+}) => {
+	await open(page, '/it');
+	await search(page, 'ct<1.2');
+	await expect(rows(page).first()).toBeVisible();
+	await expect(page.getByTestId('preview-shops')).toContainText('CardTrader da');
+
+	await search(page, 'ct<0.5');
+	await expect(page.getByText('Nessuna carta trovata')).toBeVisible();
+});

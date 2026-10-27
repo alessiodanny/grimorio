@@ -478,13 +478,16 @@ export interface PrintingPrices {
 **Files:**
 - Modify: `tests/e2e/global-setup.ts` (dopo l'import, `runPrices` con le fonti finte), `tests/e2e/search.spec.ts`
 
-- [ ] **Step 1:** test:
+- [x] **Step 1:** test:
   - la pagina di una carta con prezzi mostra la sezione con Cardmarket e CardTrader;
   - una carta senza prezzi mostra "Nessuna offerta";
   - `ct<1` dalla barra di ricerca restituisce solo carte con un prezzo CardTrader sotto 1 €;
   - l'anteprima mostra la riga dei prezzi.
-- [ ] **Step 2:** `pnpm test:e2e`. Atteso: PASS.
-- [ ] **Step 3:** commit `test(e2e): prezzi nella pagina carta e ricerca ct`.
+- [x] **Step 2:** `pnpm test:e2e`. Atteso: PASS.
+- [x] **Step 3:** commit `test(e2e): prezzi nella pagina carta e ricerca ct`.
+
+> **Fatto.** Il setup degli e2e esegue `runPrices` con le fonti finte dopo l'import; 16 test e2e verdi. A fine
+> Milestone E: 575 test unitari, 123 d'integrazione, `check` e `lint` puliti.
 
 ---
 

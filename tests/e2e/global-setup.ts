@@ -8,6 +8,8 @@ import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { createDb } from '../../src/lib/server/db/client.ts';
 import { runImport } from '../../src/lib/server/import/run-import.ts';
+import { runPrices } from '../../src/lib/server/prices/run-prices.ts';
+import { createFakeCardmarket, createFakeCardTrader } from '../fixtures/fake-prices.ts';
 import { createFakeSource } from '../fixtures/fake-source.ts';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -80,6 +82,14 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 			});
 			if (result.status !== 'succeeded')
 				throw new Error(`Import fallito: ${JSON.stringify(result)}`);
+			const prices = await runPrices({
+				db,
+				sql,
+				sources: { cardmarket: createFakeCardmarket(), cardtrader: createFakeCardTrader() },
+				today: new Date().toISOString().slice(0, 10)
+			});
+			if (prices.cardmarket.status !== 'succeeded' || prices.cardtrader.status !== 'succeeded')
+				throw new Error(`Prezzi falliti: ${JSON.stringify(prices)}`);
 		} finally {
 			await sql.end();
 			await rm(tmpDir, { recursive: true, force: true });
