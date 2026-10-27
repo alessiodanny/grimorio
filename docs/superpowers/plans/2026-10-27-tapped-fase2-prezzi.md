@@ -167,11 +167,11 @@ export function fetchPriceGuide(opts?: { fetchImpl?: typeof fetch; retryBaseMs?:
 
 ```ts
 export interface CardTraderClient {
-	info(): Promise<{ id: number; name: string; currency: string }>;
+	info(): Promise<{ id: number; name: string }>;
 	magicGameId(): Promise<number>;
 	expansions(gameId: number): Promise<{ id: number; code: string; name: string }[]>;
 	blueprints(expansionId: number): Promise<CtBlueprint[]>;
-	products(expansionId: number, opts: { language: string; foil: boolean }): Promise<Record<string, CtProduct[]>>;
+	products(expansionId: number, opts: { language: string; foil: boolean }): Promise<Map<number, CtProduct[]>>;
 }
 export interface CtBlueprint { id: number; expansionId: number; name: string; version: string | null; scryfallId: string | null; cardMarketIds: number[] }
 export interface CtProduct {
@@ -181,20 +181,23 @@ export interface CtProduct {
 export function createCardTraderClient(opts: { token: string; fetchImpl?: typeof fetch; minIntervalMs?: number /* 125 */; retryBaseMs?: number }): CardTraderClient;
 ```
 
-- Il campo valuta di `/info` va verificato sulla risposta reale (Task 13): il client lo legge da dove si trova e lo
-  normalizza in `currency`.
+- La valuta si controlla sui prodotti (`price.currency`, documentato), non su `/info`: la documentazione non dice in
+  quale campo di `/info` stia. Il Task 6 fa fallire la fonte se un prodotto non è in `EUR`.
 - I prodotti con `on_vacation` restano nel risultato con `onVacation: true`; li scarta l'aggregazione (Task 4).
 
-- [ ] **Step 1:** test con `fetchImpl` finto che falliscono:
+- [x] **Step 1:** test con `fetchImpl` finto che falliscono:
   - header `Authorization: Bearer x` su ogni richiesta; il token non compare nel messaggio d'errore;
   - due richieste consecutive distano almeno `minIntervalMs`;
   - `429` e `503` ritentati con backoff, `401` no;
   - `expansions` filtra per `game_id`;
   - `products` mappa `properties_hash` (`condition`, `mtg_language`, `mtg_foil`, `signed`, `altered`) e
     `user.can_sell_via_hub` → `zero`.
-- [ ] **Step 2:** `pnpm test cardtrader-client`. Atteso: FAIL. Implementa sul modello di `scryfall/client.ts`
+- [x] **Step 2:** `pnpm test cardtrader-client`. Atteso: FAIL. Implementa sul modello di `scryfall/client.ts`
   (catena di partenze per il throttling). Atteso: PASS.
-- [ ] **Step 3:** commit `feat(prices): client dell'API CardTrader`.
+- [x] **Step 3:** commit `feat(prices): client dell'API CardTrader`.
+
+> **Fatto.** Le liste si accettano sia nude sia come `{ array: [...] }` (forma dell'esempio di `/games` nella
+> documentazione): quale delle due usi davvero ogni endpoint si verifica nel Task 13.
 
 ### Task 4: Minimi CardTrader e collegamento alle stampe
 
