@@ -19,7 +19,7 @@ export type SuggestResult = {
 export const MAX_ITEMS = 10;
 
 /** I formati di cui i dati hanno la legalità. */
-const FORMATS = [
+export const FORMATS = [
 	'standard',
 	'pioneer',
 	'modern',

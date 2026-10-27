@@ -64,9 +64,10 @@ function replaceValue(q: string, term: ColorTerm, value: string): string {
 	return q.slice(0, term.valueStart) + value + q.slice(term.valueEnd);
 }
 
-function removeTerm(q: string, term: ColorTerm): string {
-	let before = q.slice(0, term.start);
-	let after = q.slice(term.end);
+/** Toglie `[start, end)` dalla query e ripulisce gli spazi (e le parentesi) rimasti attorno. */
+export function removeRange(q: string, start: number, end: number): string {
+	let before = q.slice(0, start);
+	let after = q.slice(end);
 	if (/^\s/.test(after) && (before === '' || /(\s|\()$/.test(before))) after = after.trimStart();
 	if (/\s$/.test(before) && (after === '' || after.startsWith(')'))) before = before.trimEnd();
 	return before + after;
@@ -91,5 +92,7 @@ export function togglePip(q: string, pip: Pip): string {
 		if (!letters.delete(pip)) letters.add(pip);
 		next = ORDER.filter((letter) => letters.has(letter));
 	}
-	return next.length === 0 ? removeTerm(q, term) : replaceValue(q, term, next.join(''));
+	return next.length === 0
+		? removeRange(q, term.start, term.end)
+		: replaceValue(q, term, next.join(''));
 }

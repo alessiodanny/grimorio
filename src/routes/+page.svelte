@@ -4,6 +4,7 @@
 	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+	import FilterPanel from '#lib/ui/FilterPanel.svelte';
 	import ManaPips from '#lib/ui/ManaPips.svelte';
 	import { cardPath } from '#lib/ui/results.ts';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
@@ -56,6 +57,7 @@
 		<div class="flex justify-center">
 			<ManaPips value={q} onchange={(next) => (q = next)} />
 		</div>
+		<FilterPanel value={q} onchange={(next) => (q = next)} />
 	</div>
 
 	{#if data.loading}

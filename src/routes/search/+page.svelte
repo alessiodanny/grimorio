@@ -5,6 +5,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { accentFor } from '#lib/ui/accent.ts';
 	import { useAccent } from '#lib/ui/accent-store.svelte.ts';
+	import FilterPanel from '#lib/ui/FilterPanel.svelte';
 	import ManaPips from '#lib/ui/ManaPips.svelte';
 	import ResultsSection from '#lib/ui/ResultsSection.svelte';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
@@ -47,6 +48,7 @@
 		<SearchBar bind:value={q} autofocus={data.state === 'empty'} onsubmit={submit} />
 	</div>
 	<ManaPips value={q} onchange={(next) => ((q = next), submit(next))} />
+	<FilterPanel value={q} onchange={(next) => ((q = next), submit(next))} />
 </div>
 
 <ResultsSection bind:this={section} {data} path="/search" />
