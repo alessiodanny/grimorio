@@ -5,6 +5,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq, getTableColumns } from 'drizzle-orm';
 import { buildIndex, loadIndex } from '../../src/lib/server/index/build.ts';
 import { runImport } from '../../src/lib/server/import/run-import.ts';
+import { runPrices } from '../../src/lib/server/prices/run-prices.ts';
+import {
+	createFakeCardmarket,
+	createFakeCardTrader,
+	fakeCardmarketLow
+} from '../fixtures/fake-prices.ts';
 import { oracleCards, priceSnapshots, printings, sets } from '../../src/lib/server/db/schema.ts';
 import { createFakeSource } from '../fixtures/fake-source.ts';
 import { withTestDb, type TestDbContext } from './setup';
@@ -50,6 +56,32 @@ describe('loadIndex', () => {
 				.filter((p) => p.eur !== null || p.usd !== null);
 			expect(prices.length).toBeGreaterThan(0);
 			expect(index.trigrams.similar('lightnin bolt', 5, 0.3)).toContain('Lightning Bolt');
+		});
+	});
+
+	it('reads the current Cardmarket and CardTrader prices: same cm per product, ct per language', async () => {
+		await withTestDb(async (ctx) => {
+			expect((await importMini(ctx)).status).toBe('succeeded');
+			const sources = { cardmarket: createFakeCardmarket(), cardtrader: createFakeCardTrader() };
+			await runPrices({ db: ctx.db, sql: ctx.sql, sources, today: TODAY });
+
+			const index = await loadIndex(ctx.db);
+			const all = index.cards.flatMap((c) => c.printings);
+			expect(all.filter((p) => p.cm !== null).length).toBeGreaterThan(0);
+			expect(all.filter((p) => p.ct !== null).length).toBeGreaterThan(0);
+
+			const [row] = await ctx.sql<{ id: string; cardmarket_id: number }[]>`
+				SELECT id::text, cardmarket_id FROM printings WHERE cardmarket_id IS NOT NULL LIMIT 1`;
+			expect(all.find((p) => p.id === row.id)!.cm).toBe(fakeCardmarketLow(row.cardmarket_id) / 100);
+
+			// mid 47 in Italian and Japanese: one blueprint, one ct each, from the current table
+			const ct = await ctx.sql<{ printing_id: string; min: number }[]>`
+				SELECT printing_id::text, min FROM cardtrader_prices_current c
+				JOIN printings p ON p.id = c.printing_id
+				WHERE p.set_code = 'mid' AND p.collector_number = '47' AND NOT c.foil`;
+			for (const { printing_id, min } of ct) {
+				expect(all.find((p) => p.id === printing_id)!.ct).toBe(min / 100);
+			}
 		});
 	});
 

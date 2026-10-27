@@ -373,12 +373,16 @@ export function runPrices(deps: { db: Db; sql: postgres.Sql; sources: PriceSourc
   per tutte le lingue della stampa.
 - `ct`: `min` non foil, altrimenti foil, da `cardtrader_prices_current` per `printing_id`.
 
-- [ ] **Step 1:** test che falliscono: `buildIndex` copia `cm`/`ct` sulle stampe giuste; due stampe di lingue diverse
+- [x] **Step 1:** test che falliscono: `buildIndex` copia `cm`/`ct` sulle stampe giuste; due stampe di lingue diverse
   con lo stesso `cardmarket_id` hanno lo stesso `cm` e `ct` diversi; senza righe correnti i campi sono `null`.
-- [ ] **Step 2:** `pnpm test build && pnpm test:int index`. Atteso: FAIL. Implementa (una query in più nel
+- [x] **Step 2:** `pnpm test build && pnpm test:int index`. Atteso: FAIL. Implementa (una query in più nel
   `Promise.all` di `loadIndex`). Atteso: PASS.
-- [ ] **Step 3:** `pnpm test:bench`: il p95 non peggiora di oltre 1 ms.
-- [ ] **Step 4:** commit `feat(index): prezzi Cardmarket e CardTrader sulle stampe`.
+- [x] **Step 3:** `pnpm test:bench`: il p95 non peggiora di oltre 1 ms.
+- [x] **Step 4:** commit `feat(index): prezzi Cardmarket e CardTrader sulle stampe`.
+
+> **Fatto.** Due query in più in `loadIndex`, una per fonte. `Price` ha `cm` e `ct` facoltativi, così le mappe dei
+> prezzi esistenti restano valide. Benchmark su tre coppie alternate prima/dopo: p95 18,2–19,3 ms prima, 18,0–18,4 ms
+> dopo; le prime misure (fino a 34 ms) erano rumore di una macchina carica.
 
 ### Task 9: Operatori `cm`, `ct` e ordinamenti
 

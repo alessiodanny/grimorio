@@ -267,6 +267,22 @@ describe('buildIndex', () => {
 		]);
 	});
 
+	it('attaches the Cardmarket and CardTrader minimums, null when missing', () => {
+		const oracle = oracleOf('Lightning Bolt');
+		const en = printing(oracle.oracleId, { lang: 'en' });
+		const it = printing(oracle.oracleId, { lang: 'it' });
+		const prices = new Map([
+			[en.id, { eur: 1, usd: null, cm: 0.5, ct: 0.8 }],
+			[it.id, { eur: null, usd: null, cm: 0.5, ct: 1.2 }]
+		]);
+		const [card] = buildIndex([oracle], [en, it], prices).cards;
+		const byLang = Object.fromEntries(card.printings.map((p) => [p.lang, [p.cm, p.ct]]));
+		expect(byLang).toEqual({ en: [0.5, 0.8], it: [0.5, 1.2] });
+
+		const [bare] = buildIndex([oracle], [en], noPrices).cards;
+		expect([bare.printings[0].cm, bare.printings[0].ct]).toEqual([null, null]);
+	});
+
 	describe('preferred', () => {
 		const oracle = oracleOf('Lightning Bolt');
 		const pick = (prints: PrintingRow[]) => {

@@ -17,6 +17,10 @@ export interface IndexedPrinting {
 	artistNorm: string | null;
 	eur: number | null;
 	usd: number | null;
+	/** Minimo Cardmarket (price guide), uguale per tutte le lingue della stampa. */
+	cm: number | null;
+	/** Minimo CardTrader in condizione NM o migliore, nella lingua di questa stampa. */
+	ct: number | null;
 	image: ImageRef | null;
 	promo: boolean;
 	digital: boolean;

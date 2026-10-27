@@ -5,6 +5,8 @@ import { addGrams, GRAM_WORDS } from '../../query/grams.ts';
 import { normalize } from '../../query/normalize.ts';
 import type { Db } from '../db/client.ts';
 import {
+	cardmarketPricesCurrent,
+	cardtraderPricesCurrent,
 	oracleCards,
 	priceSnapshots,
 	printings,
@@ -47,7 +49,13 @@ export type PrintingInput = Pick<PrintingRow, (typeof PRINTING_COLUMNS)[number]>
 	imageUris: Pick<FaceImageUris, 'normal'>[] | null;
 	setType?: string | null;
 };
-export type Price = { eur: number | null; usd: number | null };
+/** Prezzi in euro/dollari di una stampa; `cm` e `ct` vengono dai prezzi della fase 2. */
+export type Price = {
+	eur: number | null;
+	usd: number | null;
+	cm?: number | null;
+	ct?: number | null;
+};
 export type PriceMap = Map<string, Price>;
 
 export interface SearchIndex {
@@ -218,6 +226,8 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		artistNorm: p.artist ? artistNormOf(p.artist) : null,
 		eur: price?.eur ?? null,
 		usd: price?.usd ?? null,
+		cm: price?.cm ?? null,
+		ct: price?.ct ?? null,
 		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
 		promo: p.promo,
 		digital: p.digital,
@@ -386,7 +396,7 @@ function printingColumns() {
  * resta in memoria: meno righe lette, picco di heap più basso.
  */
 export async function loadIndex(db: Db): Promise<SearchIndex> {
-	const [oracles, printingRows, priceRows] = await Promise.all([
+	const [oracles, printingRows, priceRows, cmRows, ctRows] = await Promise.all([
 		db.select(oracleColumns()).from(oracleCards).orderBy(oracleCards.name),
 		db
 			.select({
@@ -410,11 +420,40 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 				>`coalesce(${priceSnapshots.usd}, ${priceSnapshots.usdFoil}, ${priceSnapshots.usdEtched})::float8`
 			})
 			.from(priceSnapshots)
-			.where(sql`${priceSnapshots.date} = (SELECT max(date) FROM price_snapshots)`)
+			.where(sql`${priceSnapshots.date} = (SELECT max(date) FROM price_snapshots)`),
+		// Cardmarket: one product for every language of the printing; the plain low, else the foil one
+		db
+			.select({
+				printingId: printings.id,
+				cm: sql<number>`(coalesce(${cardmarketPricesCurrent.low}, ${cardmarketPricesCurrent.lowFoil}) / 100.0)::float8`
+			})
+			.from(printings)
+			.innerJoin(
+				cardmarketPricesCurrent,
+				eq(cardmarketPricesCurrent.idProduct, printings.cardmarketId)
+			),
+		// CardTrader: already per printing (language); the plain minimum, else the foil one
+		db
+			.select({
+				printingId: cardtraderPricesCurrent.printingId,
+				ct: sql<number>`(coalesce(
+					min(${cardtraderPricesCurrent.min}) FILTER (WHERE NOT ${cardtraderPricesCurrent.foil}),
+					min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil})
+				) / 100.0)::float8`
+			})
+			.from(cardtraderPricesCurrent)
+			.groupBy(cardtraderPricesCurrent.printingId)
 	]);
 
 	const prices: PriceMap = new Map(
 		priceRows.map((row) => [row.printingId, { eur: row.eur, usd: row.usd }])
 	);
+	const entry = (id: string) => {
+		let price = prices.get(id);
+		if (!price) prices.set(id, (price = { eur: null, usd: null }));
+		return price;
+	};
+	for (const row of cmRows) entry(row.printingId).cm = row.cm;
+	for (const row of ctRows) entry(row.printingId).ct = row.ct;
 	return buildIndex(oracles, printingRows, prices);
 }

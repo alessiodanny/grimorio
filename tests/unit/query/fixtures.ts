@@ -16,6 +16,8 @@ export function makePrinting(partial: Partial<IndexedPrinting> = {}): IndexedPri
 		artistNorm: null,
 		eur: null,
 		usd: null,
+		cm: null,
+		ct: null,
 		image: null,
 		promo: false,
 		digital: false,
