@@ -76,6 +76,12 @@ const EXTRA_LAYOUTS = new Set([
 ]);
 /** Sets whose cards Scryfall hides by default when they have no other printing. */
 const HIDDEN_SET_TYPES = new Set(['memorabilia', 'token']);
+/**
+ * Set "funny" di carte regalate e mai vendute, che Scryfall nasconde: Heroes of the Realm (`phtr`,
+ * `ph17`, `ph18`, ...), HasCon 2017, Happy Holidays. Nessun campo li distingue dai set funny venduti
+ * (Unsanctioned, The List Unfinity, Ponies), che Scryfall invece mostra.
+ */
+const isGiveawaySet = (code: string) => /^(ph(tr|\d\d)|h17|hho)$/.test(code.toLowerCase());
 const RARITY_RANK: Record<string, number> = {
 	common: 0,
 	uncommon: 1,
@@ -184,6 +190,16 @@ function numericStat(raw: string | null | undefined): number | null {
 	return null;
 }
 
+/**
+ * Artista normalizzato per `a:`. Con un soprannome tra virgolette (le carte Un: `Rebecca “Don't Mess
+ * with Me” Guay`) aggiunge, su una riga a parte, il nome senza: `a:"rebecca guay"` la trova, come Scryfall.
+ */
+function artistNormOf(artist: string): string {
+	const full = normalize(artist);
+	const plain = artist.replace(/\s*[“"][^”"]*[”"]\s*/g, ' ').trim();
+	return plain === artist ? full : `${full}\n${normalize(plain)}`;
+}
+
 /** Printings Scryfall ignores unless include:extras: playtest cards, memorabilia and token sets. */
 const isHiddenPrinting = (p: PrintingInput) =>
 	p.promoTypes.includes('playtest') || (!!p.setType && HIDDEN_SET_TYPES.has(p.setType));
@@ -199,7 +215,7 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		rarityRank: RARITY_RANK[p.rarity] ?? UNKNOWN_RARITY_RANK,
 		year: Number(p.releasedAt.slice(0, 4)),
 		released: p.releasedAt,
-		artistNorm: p.artist ? normalize(p.artist) : null,
+		artistNorm: p.artist ? artistNormOf(p.artist) : null,
 		eur: price?.eur ?? null,
 		usd: price?.usd ?? null,
 		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
@@ -235,7 +251,7 @@ function buildLocalized(sorted: PrintingInput[]): Localized[] {
 /**
  * Hidden unless include:extras, as on Scryfall: extra layouts, content warnings, cards that exist
  * only as playtest cards or only in memorabilia/token sets (front cards, oversized, Celebration),
- * and cards legal nowhere, never in boosters, only digital or only in funny sets.
+ * and cards legal nowhere, never in boosters, only digital or only in funny giveaway sets.
  */
 function isExtraCard(oracle: OracleInput, prints: PrintingInput[]): boolean {
 	if (EXTRA_LAYOUTS.has(oracle.layout) || oracle.contentWarning) return true;
@@ -246,7 +262,7 @@ function isExtraCard(oracle: OracleInput, prints: PrintingInput[]): boolean {
 	return (
 		!playable &&
 		!prints.some((p) => p.booster) &&
-		(prints.every((p) => p.digital) || prints.every((p) => p.setType === 'funny'))
+		(prints.every((p) => p.digital) || prints.every((p) => isGiveawaySet(p.setCode)))
 	);
 }
 

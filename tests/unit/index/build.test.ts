@@ -311,9 +311,13 @@ describe('buildIndex', () => {
 			expect(hidden({}, [playtest(), playtest()])).toBe(true);
 			expect(hidden({}, [playtest(), printing(oracle.oracleId)])).toBe(false);
 		});
-		it('unplayable promotional cards: no legal format, never in boosters, digital or funny', () => {
+		it('unplayable promotional cards: no legal format, never in boosters, digital or giveaway', () => {
 			const notLegal = { legalities: { vintage: 'not_legal', commander: 'not_legal' } } as const;
-			const heroes = () => ({ ...printing(oracle.oracleId), setType: 'funny', booster: false });
+			const heroes = () => ({
+				...printing(oracle.oracleId, { setCode: 'ph19' }),
+				setType: 'funny',
+				booster: false
+			});
 			const specialized = () => ({
 				...printing(oracle.oracleId, { digital: true }),
 				booster: false
@@ -324,6 +328,15 @@ describe('buildIndex', () => {
 			expect(hidden(notLegal, [{ ...heroes(), booster: true }])).toBe(false);
 			expect(hidden({}, [heroes()])).toBe(false);
 			expect(hidden(notLegal, [{ ...printing(oracle.oracleId), booster: false }])).toBe(false);
+			// funny boxed products (Unsanctioned, The List Unfinity) are shown, as on Scryfall
+			const unsanctioned = { ...heroes(), setCode: 'und' };
+			expect(hidden(notLegal, [unsanctioned])).toBe(false);
+			expect(
+				hidden(notLegal, [
+					{ ...heroes(), setCode: 'hho' },
+					{ ...heroes(), setCode: 'h17' }
+				])
+			).toBe(true);
 		});
 		it('cards printed only in memorabilia or token sets', () => {
 			const inSet = (setType: string) => ({ ...printing(oracle.oracleId), setType });
@@ -331,6 +344,16 @@ describe('buildIndex', () => {
 			expect(hidden({}, [inSet('memorabilia'), inSet('starter')])).toBe(false);
 			expect(hidden({}, [printing(oracle.oracleId)])).toBe(false);
 		});
+	});
+
+	it('finds artists with a quoted nickname by their plain name too', () => {
+		const [p] = buildIndex(
+			[oracle0()],
+			[printing(oracle0().oracleId, { artist: "Rebecca “Don't Mess with Me” Guay" })],
+			noPrices
+		).cards[0].printings;
+		expect(p.artistNorm).toContain("don't mess with me");
+		expect(p.artistNorm).toContain('rebecca guay');
 	});
 
 	it('collects the flavor names of the printings, normalized', () => {
