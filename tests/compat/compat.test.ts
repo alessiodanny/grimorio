@@ -10,6 +10,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createDb } from '../../src/lib/server/db/client.ts';
 import { loadIndex, type SearchIndex } from '../../src/lib/server/index/build.ts';
 import { search } from '../../src/lib/server/search/search.ts';
+import { formatLatency, measureSearch, P95_LIMIT_MS } from '../bench/measure.ts';
 
 const THRESHOLD = 0.95;
 const MAX_LISTED = 8;
@@ -95,5 +96,12 @@ describe.skipIf(!databaseUrl)('Scryfall compatibility', () => {
 			[`compat: ${matched}/${queries.length} queries match Scryfall`, ...report].join('\n')
 		);
 		expect(matched / queries.length).toBeGreaterThanOrEqual(THRESHOLD);
+	});
+
+	it(`searches the real index with p95 under ${P95_LIMIT_MS} ms (spec §6.6)`, () => {
+		const latency = measureSearch(index);
+		console.log(formatLatency('real index', latency));
+		expect(latency.failed).toEqual([]);
+		expect(latency.p95).toBeLessThan(P95_LIMIT_MS);
 	});
 });

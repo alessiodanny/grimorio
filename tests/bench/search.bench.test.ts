@@ -1,7 +1,10 @@
 /**
- * Search latency benchmark (spec §6.6, §10): p95 < 20 ms on a 32,000-card index.
- * The index is bench-2000.json replicated 16 times (unique oracle ids, names suffixed " #k");
- * 50 representative queries × 20 runs, cache disabled.
+ * Search latency benchmark (spec §6.6, §10): p95 < 20 ms on a 32,000-card index shaped like the
+ * real one. bench-2000.json is replicated 16 times (unique oracle ids, names suffixed " #k"); each
+ * card gets 14 printings like the real data (39k cards, 547k printings): its English printing,
+ * 7 English reprints in other sets and years, and 6 printings in other languages whose printed
+ * name, type and text come from the localized printings of the mini fixture (≈ 6 localized
+ * entries per card, as in the real index). 50 queries × 20 runs, cache disabled.
  *
  *   pnpm test:bench
  */
@@ -10,92 +13,150 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { OracleCardRow, PrintingRow } from '../../src/lib/server/db/schema.ts';
 import { buildIndex, type PriceMap, type SearchIndex } from '../../src/lib/server/index/build.ts';
 import { mapOracle, mapPrinting, mapPriceSnapshot } from '../../src/lib/server/scryfall/map.ts';
-import { search } from '../../src/lib/server/search/search.ts';
+import { BENCH_QUERIES, formatLatency, measureSearch, P95_LIMIT_MS } from './measure.ts';
 
 const COPIES = 16;
-const RUNS = 20;
-const P95_LIMIT_MS = 20;
-
-const QUERIES = [
-	'lightning',
-	'dragon',
-	'elf warrior',
-	'!"Lightning Bolt"',
-	'fulmine',
-	't:creature',
-	't:creature c:r',
-	't:"legendary creature" c:g',
-	't:instant o:"draw a card"',
-	'o:flying t:creature c:w mv<=3',
-	'o:"enters the battlefield"',
-	'o:/^when .* dies/',
-	'o:/\\bdestroy target (creature|artifact)\\b/',
-	'o:"~ deals"',
-	'c:rg',
-	'c=wu t:creature',
-	'c<=b mv<=2',
-	'c:m t:legendary',
-	'c:c t:artifact',
-	'id:esper',
-	'id<=simic t:creature',
-	'mv>=5 t:creature',
-	'mv=3',
-	'mv:even t:sorcery',
-	'm:rr',
-	'm:{W/U}',
-	'm={2}{G}',
-	'pow>=4 tou<=3',
-	'pow=0',
-	'loy>=4',
-	'r:mythic',
-	'r>=rare t:creature',
-	's:m19',
-	'f:modern t:creature c:b',
-	'f:pauper',
-	'banned:legacy',
-	'k:flying c:u',
-	'a:"john avon"',
-	'year>=2020 t:land',
-	'lang:ja',
-	'eur<1 t:creature',
-	'usd>=10',
-	'is:commander',
-	'is:dfc',
-	'is:vanilla',
-	'(t:elf or t:goblin) c:g',
-	'-t:creature c:g o:search',
-	't:creature -(c:r or c:b) mv<=2',
-	'order:edhrec t:creature c:g',
-	'order:usd dir:desc unique:prints t:creature'
+const REPRINTS = 7;
+const LOCALIZED = 6;
+const REPRINT_SETS = [
+	'lea',
+	'leb',
+	'2ed',
+	'3ed',
+	'4ed',
+	'5ed',
+	'ice',
+	'mir',
+	'tmp',
+	'usg',
+	'mmq',
+	'inv',
+	'ody',
+	'ons',
+	'mrd',
+	'chk',
+	'rav',
+	'tsp',
+	'lrw',
+	'ala',
+	'zen',
+	'som',
+	'isd',
+	'rtr',
+	'ths',
+	'ktk',
+	'bfz',
+	'soi',
+	'kld',
+	'akh',
+	'xln',
+	'dom',
+	'm19',
+	'grn',
+	'rna',
+	'war',
+	'eld',
+	'thb',
+	'iko',
+	'znr',
+	'khm',
+	'stx',
+	'afr',
+	'mid',
+	'vow',
+	'neo',
+	'snc',
+	'dmu',
+	'bro',
+	'one',
+	'mom',
+	'woe',
+	'lci',
+	'mkm',
+	'otj',
+	'blb',
+	'dsk',
+	'fdn',
+	'dft',
+	'tdm'
 ];
+const RARITIES = ['common', 'uncommon', 'rare', 'mythic'];
 
-/** bench-2000.json × 16: copy k gets unique ids and " #k" appended to every name. */
+type Json = Record<string, unknown>;
+const readJson = (path: string) =>
+	JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as Json[];
+
+/** Localized printed fields from the mini fixture, grouped by language. */
+function localizedPool(): Map<string, Partial<PrintingRow>[]> {
+	const pool = new Map<string, Partial<PrintingRow>[]>();
+	for (const json of readJson('../fixtures/mini/all_cards.json')) {
+		const row = mapPrinting(json);
+		if (row.lang === 'en' || !row.printedName) continue;
+		const fields = {
+			lang: row.lang,
+			printedName: row.printedName,
+			printedTypeLine: row.printedTypeLine,
+			printedText: row.printedText
+		};
+		pool.set(row.lang, [...(pool.get(row.lang) ?? []), fields]);
+	}
+	return pool;
+}
+
 function buildBenchIndex(): SearchIndex {
-	const cards = JSON.parse(
-		readFileSync(new URL('../fixtures/bench-2000.json', import.meta.url), 'utf8')
-	) as Array<Record<string, unknown>>;
+	const cards = readJson('../fixtures/bench-2000.json');
+	const pool = localizedPool();
+	const langs = [...pool.keys()];
 	const oracles: OracleCardRow[] = [];
 	const printings: PrintingRow[] = [];
 	const prices: PriceMap = new Map();
+	let serial = 0;
 	for (let k = 0; k < COPIES; k++) {
-		for (const card of cards) {
-			const copy = structuredClone(card);
-			copy.id = `${card.id}-${k}`;
-			copy.oracle_id = `${card.oracle_id}-${k}`;
-			copy.name = `${card.name} #${k}`;
-			const faces = copy.card_faces as Array<Record<string, unknown>> | undefined;
-			for (const face of faces ?? []) face.name = `${face.name} #${k}`;
-			oracles.push(mapOracle(copy) as OracleCardRow);
-			printings.push(mapPrinting(copy) as PrintingRow);
-			const price = mapPriceSnapshot(copy, '2026-10-26');
-			if (price) prices.set(copy.id, { eur: price.eur ?? null, usd: price.usd ?? null });
-		}
+		cards.forEach((card, c) => {
+			const oracleId = `${card.oracle_id}-${k}`;
+			const faces = (card.card_faces as Json[] | undefined)?.map((f) => ({
+				...f,
+				name: `${f.name} #${k}`
+			}));
+			oracles.push({
+				...(mapOracle(card) as OracleCardRow),
+				oracleId,
+				name: `${card.name} #${k}`,
+				cardFaces: faces ?? null
+			});
+			const base = { ...(mapPrinting(card) as PrintingRow), oracleId };
+			const price = mapPriceSnapshot(card, '2026-10-26');
+			const add = (over: Partial<PrintingRow>, factor: number) => {
+				const id = `p-${++serial}`;
+				printings.push({ ...base, ...over, id });
+				if (price && factor > 0)
+					prices.set(id, {
+						eur: price.eur == null ? null : price.eur * factor,
+						usd: price.usd == null ? null : price.usd * factor
+					});
+			};
+			add({}, 1);
+			for (let r = 0; r < REPRINTS; r++) {
+				const n = c * 7 + k * 3 + r;
+				add(
+					{
+						setCode: REPRINT_SETS[n % REPRINT_SETS.length],
+						collectorNumber: String(n % 300),
+						rarity: RARITIES[n % RARITIES.length],
+						releasedAt: `${1994 + (n % 32)}-0${1 + (n % 9)}-15`
+					},
+					0.5 + (n % 5) / 2
+				);
+			}
+			for (let l = 0; l < LOCALIZED; l++) {
+				const lang = langs[(c + k + l) % langs.length];
+				const entries = pool.get(lang)!;
+				add({ ...entries[(c * 13 + k) % entries.length], promo: false }, 0);
+			}
+		});
 	}
 	return buildIndex(oracles, printings, prices);
 }
-
-const percentile = (sorted: number[], p: number) =>
-	sorted[Math.min(sorted.length - 1, Math.ceil((p / 100) * sorted.length) - 1)];
 
 describe('search benchmark', () => {
 	let index: SearchIndex;
@@ -103,39 +164,17 @@ describe('search benchmark', () => {
 		index = buildBenchIndex();
 	});
 
-	it(`p95 is under ${P95_LIMIT_MS} ms on a ${COPIES * 2000}-card index`, () => {
+	it(`p95 is under ${P95_LIMIT_MS} ms on a ${COPIES * 2000}-card index shaped like the real one`, () => {
 		expect(index.cards).toHaveLength(COPIES * 2000);
-		expect(QUERIES).toHaveLength(50);
+		const printingCount = index.cards.reduce((n, card) => n + card.printings.length, 0);
+		const localizedCount = index.cards.reduce((n, card) => n + card.localized.length, 0);
+		expect(printingCount / index.cards.length).toBe(1 + REPRINTS + LOCALIZED);
+		expect(localizedCount / index.cards.length).toBeGreaterThanOrEqual(5);
+		expect(BENCH_QUERIES).toHaveLength(50);
 
-		// warm-up: JIT and lazily built structures are not part of the measure
-		for (const q of QUERIES) search(index, q, { page: 1, cache: false });
-
-		const times: number[] = [];
-		const worst = new Map<string, number>();
-		for (let run = 0; run < RUNS; run++) {
-			for (const q of QUERIES) {
-				const start = performance.now();
-				const res = search(index, q, { page: 1, cache: false });
-				const ms = performance.now() - start;
-				expect(res.ok).toBe(true);
-				times.push(ms);
-				worst.set(q, Math.max(worst.get(q) ?? 0, ms));
-			}
-		}
-		times.sort((a, b) => a - b);
-		const p50 = percentile(times, 50);
-		const p95 = percentile(times, 95);
-		const slowest = [...worst]
-			.sort((a, b) => b[1] - a[1])
-			.slice(0, 5)
-			.map(([q, ms]) => `${ms.toFixed(1)} ms  ${q}`);
-		console.log(
-			[
-				`bench: ${times.length} searches, p50 ${p50.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms, max ${times[times.length - 1].toFixed(2)} ms`,
-				'slowest queries (worst run):',
-				...slowest.map((s) => `  ${s}`)
-			].join('\n')
-		);
-		expect(p95).toBeLessThan(P95_LIMIT_MS);
+		const latency = measureSearch(index);
+		console.log(formatLatency('bench', latency));
+		expect(latency.failed).toEqual([]);
+		expect(latency.p95).toBeLessThan(P95_LIMIT_MS);
 	});
 });
