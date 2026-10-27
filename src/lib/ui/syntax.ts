@@ -60,6 +60,8 @@ export const SYNTAX_OPERATORS: readonly SyntaxOperator[] = [
 	{ id: 'year', keys: ['year'], meaning: m.syntax_op_year, example: 'year>=2020' },
 	{ id: 'lang', keys: ['lang'], meaning: m.syntax_op_lang, example: 'lang:it' },
 	{ id: 'price', keys: ['eur', 'usd'], meaning: m.syntax_op_price, example: 'eur<1' },
+	{ id: 'cm', keys: ['cm'], meaning: m.syntax_op_cm, example: 'cm<0.5' },
+	{ id: 'ct', keys: ['ct'], meaning: m.syntax_op_ct, example: 'lang:it ct<1' },
 	{ id: 'is', keys: ['is'], meaning: m.syntax_op_is, example: 'is:commander' },
 	{ id: 'order', keys: ['order'], meaning: m.syntax_op_order, example: 't:dragon order:mv' },
 	{

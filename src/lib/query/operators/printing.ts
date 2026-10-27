@@ -125,8 +125,9 @@ registerOperator({
 /**
  * Prezzo della stampa (ultimo snapshot; senza prezzo normale quello foil, poi etched): con `p`
  * quello della stampa, altrimenti basta una stampa (Scryfall); senza prezzo → false, anche con `!=`.
+ * `cm` e `ct` (minimi Cardmarket e CardTrader, fase 2) funzionano allo stesso modo.
  */
-function priceOperator(key: 'eur' | 'usd'): void {
+function priceOperator(key: 'eur' | 'usd' | 'cm' | 'ct'): void {
 	registerOperator({
 		printing: true,
 		keys: [key],
@@ -145,3 +146,5 @@ function priceOperator(key: 'eur' | 'usd'): void {
 }
 priceOperator('eur');
 priceOperator('usd');
+priceOperator('cm');
+priceOperator('ct');

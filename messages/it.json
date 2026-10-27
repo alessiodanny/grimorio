@@ -297,5 +297,9 @@
 	"privacy_policies": "Informativa di",
 	"privacy_contact": "Per domande sulla privacy scrivi a",
 	"keys_enter_key": "Invio",
-	"error_code": "Codice dell'errore: {id}"
+	"error_code": "Codice dell'errore: {id}",
+	"filters_order_cm": "Prezzo minimo Cardmarket",
+	"filters_order_ct": "Prezzo minimo CardTrader",
+	"syntax_op_cm": "Prezzo più basso in vendita su Cardmarket, in euro, in qualsiasi lingua e condizione.",
+	"syntax_op_ct": "Prezzo più basso su CardTrader, in euro, per copie Near Mint o migliori nella lingua della stampa: con lang:it cerchi le copie italiane."
 }

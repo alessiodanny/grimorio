@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { buildIndex, type PrintingInput, type SearchIndex } from '#lib/server/index/build';
 import type { OracleCardRow, PrintingRow } from '#lib/server/db/schema';
 import { mapOracle, mapPrinting } from '#lib/server/scryfall/map';
-import { buildMiniIndex } from './mini-index';
+import { buildMiniIndex, miniPrices } from './mini-index';
 
 const readMini = (f: string) =>
 	JSON.parse(readFileSync(`tests/fixtures/mini/${f}`, 'utf8')) as Record<string, unknown>[];
@@ -146,6 +146,24 @@ describe('search', () => {
 		for (const row of r.results) expect(cardOf(row.name).typeNorm).not.toContain('land');
 		expect(names(run('include:extras t:token').results)).toContain('Goblin');
 		expect(names(run('t:token').results)).not.toContain('Goblin');
+	});
+
+	it('order:cm and order:ct sort by the shown printing, without a price last', () => {
+		const priced = buildMiniIndex(miniPrices());
+		for (const key of ['cm', 'ct'] as const) {
+			for (const dir of ['asc', 'desc']) {
+				const r = ok(search(priced, `order:${key} dir:${dir}`, { page: 1 }));
+				const shown = r.results.map((x) => {
+					const card = priced.cards.find((c) => c.oracleId === x.oracleId)!;
+					return card.printings.find((p) => p.id === x.printingId)![key];
+				});
+				const firstNull = shown.indexOf(null);
+				expect(firstNull).toBeGreaterThan(0);
+				expect(shown.slice(firstNull).every((v) => v === null)).toBe(true);
+				const values = shown.slice(0, firstNull) as number[];
+				expect(values).toEqual([...values].sort((a, b) => (dir === 'asc' ? a - b : b - a)));
+			}
+		}
 	});
 
 	it('order:edhrec, power, toughness and eur put nulls last whatever the direction', () => {

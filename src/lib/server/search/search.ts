@@ -118,7 +118,9 @@ const SORT_KEYS: Record<OrderKey, (row: Row) => Key> = {
 	toughness: ({ card }) => card.toughness,
 	set: ({ p }) => p.released,
 	eur: ({ p }) => p.eur,
-	usd: ({ p }) => p.usd
+	usd: ({ p }) => p.usd,
+	cm: ({ p }) => p.cm,
+	ct: ({ p }) => p.ct
 };
 
 // Posizione di ogni carta nell'ordine per nome, calcolata una volta per indice: i confronti

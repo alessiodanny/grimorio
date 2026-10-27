@@ -175,3 +175,22 @@ describe('s: e lang: senza stampa usano il riassunto della carta', () => {
 		}
 	});
 });
+
+describe('cm / ct', () => {
+	const it_ = makePrinting({ lang: 'it', cm: 0.4, ct: 0.9 });
+	const en = makePrinting({ lang: 'en', cm: 0.4, ct: 1.5 });
+	const none = makePrinting({ lang: 'ja' });
+	const card = makeCard({ printings: [en, it_, none] });
+	it('come eur: basta una stampa, con p quella stampa', () => {
+		expect(compile('ct', '1', '<')(card)).toBe(true);
+		expect(compile('ct', '1', '<')(card, en)).toBe(false);
+		expect(compile('ct', '1', '<')(card, it_)).toBe(true);
+		expect(compile('cm', '0.4')(card)).toBe(true);
+		expect(compile('cm', '0.3', '<=')(card)).toBe(false);
+		expect(compile('ct', '1', '!=')(card, none)).toBe(false);
+	});
+	it('valore non numerico → avviso', () => {
+		expect(warning('ct', 'abc')).toMatch(/ct/);
+		expect(warning('cm', 'x')).toMatch(/cm/);
+	});
+});

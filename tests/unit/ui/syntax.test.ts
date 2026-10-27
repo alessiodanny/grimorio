@@ -29,7 +29,8 @@ describe('syntax guide', () => {
 			...['pow', 'power', 'tou', 'toughness', 'loy', 'loyalty'],
 			...['r', 'rarity', 's', 'set', 'e', 'edition', 'f', 'format', 'legal'],
 			...['banned', 'restricted', 'k', 'keyword', 'a', 'artist', 'year', 'lang'],
-			...['eur', 'usd', 'is', 'order', 'dir', 'unique']
+			...['eur', 'usd', 'is', 'order', 'dir', 'unique'],
+			...['cm', 'ct'] // fase 2
 		];
 		for (const key of spec) expect(keys, key).toContain(key);
 		expect(keys.toSorted()).toEqual(spec.toSorted()); // and nothing else

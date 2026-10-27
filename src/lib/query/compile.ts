@@ -16,7 +16,9 @@ export type OrderKey =
 	| 'toughness'
 	| 'set'
 	| 'eur'
-	| 'usd';
+	| 'usd'
+	| 'cm'
+	| 'ct';
 /** Avviso su un termine ignorato: codice, parametri e testo italiano (vedi diagnostics.ts) più la posizione. */
 export type Warning = Diagnostic & { start: number; end: number };
 export interface CompiledQuery {
@@ -50,7 +52,9 @@ export const ORDER_KEYS: readonly OrderKey[] = [
 	'toughness',
 	'set',
 	'eur',
-	'usd'
+	'usd',
+	'cm',
+	'ct'
 ];
 export const MODIFIER_KEYS = ['order', 'dir', 'unique', 'include'];
 

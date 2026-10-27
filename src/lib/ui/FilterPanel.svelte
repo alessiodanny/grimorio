@@ -88,7 +88,9 @@
 		toughness: m.filters_order_toughness,
 		set: m.filters_order_set,
 		eur: m.filters_order_eur,
-		usd: m.filters_order_usd
+		usd: m.filters_order_usd,
+		cm: m.filters_order_cm,
+		ct: m.filters_order_ct
 	};
 
 	const mvOpLabels: Record<(typeof FILTER_MV_OPS)[number], () => string> = {

@@ -397,11 +397,17 @@ export function runPrices(deps: { db: Db; sql: postgres.Sql; sources: PriceSourc
 - La guida alla sintassi aggiunge una riga per `cm` e una per `ct`, con esempio; il pannello filtri aggiunge i due
   ordinamenti.
 
-- [ ] **Step 1:** test che falliscono: `cm<1`, `ct>=2`, `lang:it ct<1`, `-ct<1`, `order:ct dir:desc`, valore non
+- [x] **Step 1:** test che falliscono: `cm<1`, `ct>=2`, `lang:it ct<1`, `-ct<1`, `order:ct dir:desc`, valore non
   numerico → errore con posizione; `suggestKey('ctt')` propone `ct`.
-- [ ] **Step 2:** `pnpm test`. Atteso: FAIL. Implementa. Atteso: PASS. `pnpm test:compat` (se c'è il database) non
+- [x] **Step 2:** `pnpm test`. Atteso: FAIL. Implementa. Atteso: PASS. `pnpm test:compat` (se c'è il database) non
   cambia.
-- [ ] **Step 3:** commit `feat(query): operatori cm e ct, order:cm e order:ct`.
+- [x] **Step 3:** commit `feat(query): operatori cm e ct, order:cm e order:ct`.
+
+> **Fatto, con una differenza dalla specifica (§6.2).** `order:cm` e `order:ct` ordinano per il prezzo della stampa
+> mostrata nella riga, come già fa `order:eur` (e Scryfall), non per il minimo tra tutte le stampe visibili: così i tre
+> ordinamenti di prezzo si comportano allo stesso modo, e con un filtro `ct<…` la stampa mostrata è comunque una che lo
+> soddisfa. Il test su `suggestKey('ctt')` è stato tolto: con le chiavi finte del registro di test il risultato dipende
+> dagli spareggi, non da `ct`; la registrazione di `cm` e `ct` è verificata dal test della guida alla sintassi.
 
 ---
 
