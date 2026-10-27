@@ -1,4 +1,5 @@
 import type { CompileOutput, IndexedCard } from '../types';
+import { diagnostic } from '../diagnostics';
 import { registerOperator } from './index';
 import { withOp } from './text';
 
@@ -49,7 +50,7 @@ registerOperator({
 		withOp(op, 'is', () => {
 			const name = value.raw.toLowerCase();
 			if (!Object.hasOwn(CHECKS, name))
-				return { warning: `Valore sconosciuto per is: "${value.raw}"` };
+				return { warning: diagnostic('unknown_is_value', { value: value.raw }) };
 			return CHECKS[name];
 		})
 });

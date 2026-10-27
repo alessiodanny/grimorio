@@ -7,6 +7,7 @@
 	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
 	import { localizeHref } from '#lib/paraglide/runtime.js';
+	import { diagnosticMessage } from '#lib/ui/diagnostic-message.ts';
 	import { enterOpensSelected, keyToAction, nextView, VIEWS, type View } from '#lib/ui/keyboard.ts';
 	import { cardPath, rowDomId, type ResultRow, type ResultsData } from '#lib/ui/results.ts';
 	import ResultsGrid from '#lib/ui/ResultsGrid.svelte';
@@ -199,7 +200,10 @@
 	{#if data.warnings.length > 0}
 		<ul aria-label={m.results_warnings()} class="mt-3 space-y-1 text-sm text-[#e5c07b]">
 			{#each data.warnings as warning, i (i)}
-				<li><span class="font-semibold">{m.search_warning()}:</span> {warning.message}</li>
+				<li>
+					<span class="font-semibold">{m.search_warning()}:</span>
+					{diagnosticMessage(warning)}
+				</li>
 			{/each}
 		</ul>
 	{/if}

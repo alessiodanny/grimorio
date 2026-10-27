@@ -8,11 +8,11 @@ export function word(raw: string): Value {
 }
 export function compile(key: string, raw: string, op: Op = ':'): Predicate {
 	const out = findOperator(key)!.compile(op, word(raw));
-	if (typeof out !== 'function') throw new Error(`warning: ${out.warning}`);
+	if (typeof out !== 'function') throw new Error(`warning: ${out.warning.message}`);
 	return out;
 }
 export function warning(key: string, raw: string, op: Op = ':'): string {
 	const out = findOperator(key)!.compile(op, word(raw));
 	if (typeof out === 'function') throw new Error('expected a warning');
-	return out.warning;
+	return out.warning.message;
 }

@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
+	import { diagnosticMessage } from './diagnostic-message.ts';
 	import { diagnostics, highlight } from './highlight.ts';
 	import { suggestAt, type SuggestKind } from './suggest.ts';
 
@@ -239,13 +240,13 @@
 			{#if diag.error}
 				<li class="text-[#ff8a80]">
 					<span class="font-semibold">{m.search_error()}:</span>
-					{diag.error.message}
+					{diagnosticMessage(diag.error)}
 				</li>
 			{/if}
 			{#each diag.warnings as warning, i (i)}
 				<li class="text-[#e5c07b]">
 					<span class="font-semibold">{m.search_warning()}:</span>
-					{warning.message}
+					{diagnosticMessage(warning)}
 				</li>
 			{/each}
 		</ul>

@@ -1,4 +1,5 @@
 import type { Node, Op, Value } from './ast';
+import { diagnostic, type Diagnostic } from './diagnostics';
 import { normalize } from './normalize';
 import { findOperator, knownKeys, suggestKey } from './operators/index';
 import './operators/all';
@@ -16,11 +17,8 @@ export type OrderKey =
 	| 'set'
 	| 'eur'
 	| 'usd';
-export interface Warning {
-	message: string;
-	start: number;
-	end: number;
-}
+/** Avviso su un termine ignorato: codice, parametri e testo italiano (vedi diagnostics.ts) più la posizione. */
+export type Warning = Diagnostic & { start: number; end: number };
 export interface CompiledQuery {
 	predicate: Predicate; // include già il filtro extras
 	order: OrderKey;
@@ -75,32 +73,40 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 	const costOf = (pred: Predicate) => costs.get(pred) ?? 1;
 	const withCost = (pred: Predicate, cost: number) => (costs.set(pred, cost), pred);
 
-	const warn = (node: Node, message: string): null => {
-		warnings.push({ message, start: node.span.start, end: node.span.end });
+	const warn = (node: Node, d: Diagnostic): null => {
+		warnings.push({ ...d, start: node.span.start, end: node.span.end });
 		return null;
 	};
 
 	/** Applica un modificatore globale; restituisce sempre null (nessun filtro). */
 	function modifier(node: Extract<Node, { kind: 'term' }>, key: string): null {
-		if (node.op !== ':' && node.op !== '=') return warn(node, `Operatore non valido per ${key}`);
+		if (node.op !== ':' && node.op !== '=')
+			return warn(node, diagnostic('invalid_operator', { key }));
 		const value = node.value.raw.toLowerCase();
 		switch (key) {
 			case 'order':
 				if ((ORDER_KEYS as readonly string[]).includes(value)) options.order = value as OrderKey;
 				else
-					warn(node, `Ordinamento non valido: ${node.value.raw}. Valori: ${ORDER_KEYS.join(', ')}`);
+					warn(
+						node,
+						diagnostic('invalid_order', { value: node.value.raw, values: ORDER_KEYS.join(', ') })
+					);
 				break;
 			case 'dir':
 				if (value === 'asc' || value === 'desc') options.dir = value;
-				else warn(node, `Direzione non valida: ${node.value.raw}. Valori: asc, desc`);
+				else warn(node, diagnostic('invalid_dir', { value: node.value.raw, values: 'asc, desc' }));
 				break;
 			case 'unique':
 				if (value === 'cards' || value === 'prints') options.unique = value;
-				else warn(node, `Valore non valido per unique: ${node.value.raw}. Valori: cards, prints`);
+				else
+					warn(
+						node,
+						diagnostic('invalid_unique', { value: node.value.raw, values: 'cards, prints' })
+					);
 				break;
 			default:
 				if (value === 'extras') options.includeExtras = true;
-				else warn(node, `Valore non valido per include: ${node.value.raw}. Valori: extras`);
+				else warn(node, diagnostic('invalid_include', { value: node.value.raw, values: 'extras' }));
 		}
 		return null;
 	}
@@ -113,7 +119,7 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 		negated: boolean,
 		internal = false
 	): Predicate | null {
-		if (value.raw === '') return warn(node, 'Valore vuoto');
+		if (value.raw === '') return warn(node, diagnostic('empty_value', {}));
 		// Le chiavi interne (`__name`, `__exact`) non sono digitabili dall'utente.
 		const def = key.startsWith('__') && !internal ? undefined : findOperator(key);
 		if (!def) {
@@ -121,8 +127,8 @@ export function compileQuery(ast: Node | null): { query: CompiledQuery; warnings
 			return warn(
 				node,
 				suggestion
-					? `Chiave sconosciuta: ${key}. Forse intendevi ${suggestion}?`
-					: `Chiave sconosciuta: ${key}`
+					? diagnostic('unknown_key_suggestion', { key, suggestion })
+					: diagnostic('unknown_key', { key })
 			);
 		}
 		const out = def.compile(op, value);

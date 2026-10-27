@@ -1,5 +1,6 @@
 import type { Op } from '../ast';
 import type { CompileOutput, IndexedCard, IndexedPrinting, Predicate } from '../types';
+import { diagnostic, type Diagnostic } from '../diagnostics';
 import { registerOperator } from './index';
 import { invalidValue, numberTest, parseNumber } from './numeric';
 
@@ -45,10 +46,10 @@ function perPrintingNumber(
 	return perPrinting((p) => test(read(p)), op === '!=');
 }
 
-function equalityOnly(key: string, op: Op): { warning: string } | null {
+function equalityOnly(key: string, op: Op): { warning: Diagnostic } | null {
 	return op === ':' || op === '=' || op === '!='
 		? null
-		: { warning: `Operatore non valido per ${key}` };
+		: { warning: diagnostic('invalid_operator', { key }) };
 }
 
 export const RARITIES: Record<string, number> = {

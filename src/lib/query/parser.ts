@@ -1,26 +1,42 @@
 import type { Node, Op, ParseError, ParseResult, Span, Token, Value } from './ast';
+import { diagnostic, type DiagnosticCode } from './diagnostics';
 import { tokenize } from './lexer';
 
 class SyntaxFailure {
 	constructor(readonly error: ParseError) {}
 }
 
-const fail = (message: string, span: Span): never => {
-	throw new SyntaxFailure({ message, start: span.start, end: span.end });
+/** I codici degli errori di sintassi: nessuno ha parametri. */
+type SyntaxCode = Extract<
+	DiagnosticCode,
+	| 'unclosed_string'
+	| 'unclosed_regex'
+	| 'unclosed_paren'
+	| 'extra_paren'
+	| 'missing_negated_term'
+	| 'missing_value'
+	| 'missing_exact_name'
+	| 'missing_expression'
+	| 'invalid_expression'
+	| 'too_deep'
+>;
+
+const fail = (code: SyntaxCode, span: Span): never => {
+	throw new SyntaxFailure({ ...diagnostic(code, {}), start: span.start, end: span.end });
 };
 
 function errorToken(t: Token): never {
 	switch (t.text[0]) {
 		case '"':
-			return fail('Stringa non chiusa', t);
+			return fail('unclosed_string', t);
 		case '/':
-			return fail('Regex non chiusa', t);
+			return fail('unclosed_regex', t);
 		case '(':
-			return fail('Parentesi non chiusa', t);
+			return fail('unclosed_paren', t);
 		case ')':
-			return fail('Parentesi chiusa in più', t);
+			return fail('extra_paren', t);
 		default:
-			return fail("Manca il termine dopo '-'", t);
+			return fail('missing_negated_term', t);
 	}
 }
 
@@ -33,12 +49,17 @@ function toValue(t: Token): Value {
 }
 
 /** Il token subito dopo `after` (senza spazi), se può fare da valore; altrimenti lancia l'errore adatto. */
-function adjacentValue(t: Token | undefined, after: Token, missing: Token, message: string): Token {
+function adjacentValue(
+	t: Token | undefined,
+	after: Token,
+	missing: Token,
+	code: SyntaxCode
+): Token {
 	if (t !== undefined && t.start === after.end) {
 		if (t.type === 'word' || t.type === 'string' || t.type === 'regex') return t;
 		if (t.type === 'error') return errorToken(t);
 	}
-	return fail(message, missing);
+	return fail(code, missing);
 }
 
 /** Profondità massima di parentesi e negazioni annidate: evita lo stack overflow. */
@@ -49,7 +70,7 @@ class Parser {
 	private depth = 0;
 
 	private enter(t: Token) {
-		if (++this.depth > MAX_DEPTH) fail('Troppe parentesi annidate', t);
+		if (++this.depth > MAX_DEPTH) fail('too_deep', t);
 	}
 
 	constructor(private readonly tokens: Token[]) {}
@@ -57,7 +78,7 @@ class Parser {
 	parseQuery(): Node {
 		const node = this.parseOr();
 		const rest = this.tokens[this.pos];
-		if (rest) fail('Espressione non valida', rest);
+		if (rest) fail('invalid_expression', rest);
 		return node;
 	}
 
@@ -107,7 +128,7 @@ class Parser {
 		}
 		if (children.length === 0) {
 			const t = this.tokens[this.pos];
-			return fail('Espressione mancante', t ?? this.tokens[startIdx - 1]);
+			return fail('missing_expression', t ?? this.tokens[startIdx - 1]);
 		}
 		if (children.length === 1) return children[0];
 		return { kind: 'and', children, span: this.span(startIdx) };
@@ -137,20 +158,15 @@ class Parser {
 				const inner = this.parseOr();
 				this.depth--;
 				const close = this.tokens[this.pos];
-				if (close?.type !== 'rparen') return fail('Parentesi non chiusa', t);
+				if (close?.type !== 'rparen') return fail('unclosed_paren', t);
 				this.pos++;
 				return inner;
 			}
 			case 'rparen':
-				return fail('Espressione mancante', t);
+				return fail('missing_expression', t);
 			case 'key': {
 				const op = this.tokens[startIdx + 1];
-				const value = adjacentValue(
-					this.tokens[startIdx + 2],
-					op,
-					op,
-					"Manca il valore dopo l'operatore"
-				);
+				const value = adjacentValue(this.tokens[startIdx + 2], op, op, 'missing_value');
 				this.pos += 3;
 				return {
 					kind: 'term',
@@ -162,7 +178,7 @@ class Parser {
 				};
 			}
 			case 'bang': {
-				const value = adjacentValue(this.tokens[startIdx + 1], t, t, "Manca il nome dopo '!'");
+				const value = adjacentValue(this.tokens[startIdx + 1], t, t, 'missing_exact_name');
 				this.pos += 2;
 				return {
 					kind: 'exact',

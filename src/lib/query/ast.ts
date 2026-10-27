@@ -1,3 +1,5 @@
+import type { Diagnostic } from './diagnostics';
+
 export type Span = { start: number; end: number };
 export type Op = ':' | '=' | '!=' | '<' | '<=' | '>' | '>=';
 /** `raw` è senza virgolette / slash. */
@@ -9,7 +11,8 @@ export type Node =
 	/** `key` null = ricerca per nome. */
 	| { kind: 'term'; key: string | null; op: Op; value: Value; span: Span; keySpan?: Span }
 	| { kind: 'exact'; value: string; span: Span };
-export type ParseError = { message: string; start: number; end: number };
+/** Errore di sintassi: codice, parametri e testo italiano (vedi diagnostics.ts) più la posizione. */
+export type ParseError = Diagnostic & Span;
 export type ParseResult = { ok: true; ast: Node | null } | { ok: false; error: ParseError };
 export type TokenType =
 	| 'key'

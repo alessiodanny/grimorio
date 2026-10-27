@@ -19,13 +19,13 @@ function regex(raw: string): Value {
 }
 function compile(key: string, value: Value, op: Op = ':'): Predicate {
 	const out = findOperator(key)!.compile(op, value);
-	if ('warning' in out) throw new Error(`warning: ${out.warning}`);
+	if ('warning' in out) throw new Error(`warning: ${out.warning.message}`);
 	return out;
 }
 function warning(key: string, value: Value, op: Op = ':'): string {
 	const out = findOperator(key)!.compile(op, value);
 	if (typeof out === 'function') throw new Error('expected a warning');
-	return out.warning;
+	return out.warning.message;
 }
 function face(name: string, typeLine: string, text: string): CardFace {
 	return makeFace({ name, typeLine, text });

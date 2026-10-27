@@ -1,5 +1,6 @@
 import { RE2JS } from 're2js';
 import type { Op, Value } from '../ast';
+import { diagnostic, type Diagnostic } from '../diagnostics';
 import { gramsOf, mayContain } from '../grams';
 import { normalize } from '../normalize';
 import { isEnglishTypeTerm } from '../type-words';
@@ -25,14 +26,14 @@ export function nameMatchLang(
 /** `:` e `=` usano il predicato, `!=` lo nega, gli altri operatori sono un warning. */
 export function withOp(op: Op, key: string, build: () => CompileOutput): CompileOutput {
 	if (op !== ':' && op !== '=' && op !== '!=')
-		return { warning: `Operatore non valido per ${key}` };
+		return { warning: diagnostic('invalid_operator', { key }) };
 	const out = build();
 	if (typeof out !== 'function' || op !== '!=') return out;
 	return (card, p) => !out(card, p);
 }
 
-function noRegex(key: string, value: Value): { warning: string } | null {
-	return value.type === 'regex' ? { warning: `Regex non supportata per ${key}` } : null;
+function noRegex(key: string, value: Value): { warning: Diagnostic } | null {
+	return value.type === 'regex' ? { warning: diagnostic('regex_not_supported', { key }) } : null;
 }
 
 registerOperator({
@@ -175,15 +176,15 @@ export function requiredLiteral(pattern: string): string | null {
 	return best.length >= MIN_LITERAL ? best.toLowerCase() : null;
 }
 
-function compileRegex(raw: string): Predicate | { warning: string } {
+function compileRegex(raw: string): Predicate | { warning: Diagnostic } {
 	if (raw.length > MAX_REGEX_LENGTH) {
-		return { warning: `Regex troppo lunga (massimo ${MAX_REGEX_LENGTH} caratteri)` };
+		return { warning: diagnostic('regex_too_long', { max: String(MAX_REGEX_LENGTH) }) };
 	}
 	let re: RE2JS;
 	try {
 		re = RE2JS.compile(raw, RE2JS.CASE_INSENSITIVE | RE2JS.MULTILINE);
 	} catch {
-		return { warning: 'Regex non valida' };
+		return { warning: diagnostic('invalid_regex', {}) };
 	}
 	const literal = requiredLiteral(raw);
 	const grams = literal ? gramsOf(literal) : null;

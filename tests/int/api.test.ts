@@ -79,7 +79,13 @@ describe('GET /api/search', () => {
 			const res = searchApi(index, params({ q: '(t:elf' }));
 			expect(res.status).toBe(400);
 			expect(res.body).toEqual({
-				error: { message: expect.any(String), start: expect.any(Number), end: expect.any(Number) }
+				error: {
+					code: 'unclosed_paren',
+					params: {},
+					message: 'Parentesi non chiusa',
+					start: 0,
+					end: 1
+				}
 			});
 		});
 	});

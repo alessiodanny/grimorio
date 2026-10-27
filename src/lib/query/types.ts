@@ -1,4 +1,5 @@
 import type { Op, Value } from './ast';
+import type { Diagnostic } from './diagnostics';
 
 export interface ImageRef {
 	normal: string;
@@ -95,7 +96,7 @@ export interface IndexedCard {
  * Gli operatori a livello di carta ignorano `p`.
  */
 export type Predicate = (card: IndexedCard, p?: IndexedPrinting) => boolean;
-export type CompileOutput = Predicate | { warning: string };
+export type CompileOutput = Predicate | { warning: Diagnostic };
 export interface OperatorDef {
 	keys: string[];
 	/** Operatore a livello di stampa: la ricerca valuta la query stampa per stampa. */

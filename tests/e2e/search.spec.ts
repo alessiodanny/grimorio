@@ -118,6 +118,31 @@ test('un errore di sintassi mostra il messaggio e sottolinea la barra', async ({
 	await expect(underlined).toHaveCSS('text-decoration-style', 'wavy');
 });
 
+test('errori e avvisi della query sono nella lingua della pagina', async ({ page }) => {
+	await open(page, '/en');
+	const box = searchBox(page);
+	await box.fill('(t:elf');
+	const message = page.locator(`#${await box.getAttribute('aria-describedby')}`);
+	await expect(message).toHaveText('Error: Unclosed parenthesis');
+
+	await open(page, '/en/search?q=tpye%3Aelf');
+	await expect(page.getByRole('list', { name: 'Search warnings' })).toHaveText(
+		'Warning: Unknown key: tpye. Did you mean type?'
+	);
+});
+
+test('una pagina inesistente è un 404 nella lingua della pagina', async ({ page }) => {
+	for (const [path, heading] of [
+		['/en/nope', 'Page not found'],
+		['/it/nope', 'Pagina non trovata'],
+		['/it/card/zzz/999', 'Carta non trovata']
+	]) {
+		const res = await page.goto(path);
+		expect(res?.status(), path).toBe(404);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+	}
+});
+
 test('il selettore lingua porta alla stessa pagina in inglese', async ({ page }) => {
 	await open(page, '/it/search?q=t%3Acreature');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'it');

@@ -1,5 +1,6 @@
 import type { Op } from '../ast';
 import { matchColor, parseColorValue } from '../colors';
+import { diagnostic, type Diagnostic } from '../diagnostics';
 import type { CardFace, CompileOutput, IndexedCard } from '../types';
 import { registerOperator } from './index';
 
@@ -31,8 +32,8 @@ export function numberTest(op: Op, target: number): NumberTest {
 	}
 }
 
-export function invalidValue(key: string, raw: string): { warning: string } {
-	return { warning: `Valore non valido per ${key}: "${raw}"` };
+export function invalidValue(key: string, raw: string): { warning: Diagnostic } {
+	return { warning: diagnostic('invalid_value', { key, value: raw }) };
 }
 
 /** Statistica di faccia: basta una faccia (Avacyn // Avacyn, the Purifier è pow>=6). */
@@ -60,7 +61,8 @@ registerOperator({
 	compile: (op, value): CompileOutput => {
 		const raw = value.raw.toLowerCase();
 		if (raw === 'even' || raw === 'odd') {
-			if (op !== ':' && op !== '=') return { warning: 'Operatore non valido per mv' };
+			if (op !== ':' && op !== '=')
+				return { warning: diagnostic('invalid_operator', { key: 'mv' }) };
 			const remainder = raw === 'even' ? 0 : 1;
 			return (card) => card.cmc % 2 === remainder;
 		}
@@ -127,7 +129,7 @@ registerOperator({
 	keys: ['m', 'mana'],
 	compile: (op, value): CompileOutput => {
 		if (op !== ':' && op !== '=' && op !== '!=' && op !== '>=')
-			return { warning: 'Operatore non valido per m' };
+			return { warning: diagnostic('invalid_operator', { key: 'm' }) };
 		const wanted = parseManaSymbols(value.raw);
 		if (!wanted) return invalidValue('m', value.raw);
 		const entries = [...wanted];
