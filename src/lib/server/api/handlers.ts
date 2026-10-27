@@ -13,7 +13,7 @@ export interface ApiResult {
 const LOADING: ApiResult = { status: 503, body: { error: { message: 'Dati in caricamento' } } };
 
 /** `page` intero ≥ 1; qualsiasi altro valore diventa 1. */
-function parsePage(raw: string | null): number {
+export function parsePage(raw: string | null): number {
 	if (raw === null || !/^\d+$/.test(raw)) return 1;
 	const page = Number(raw);
 	return Number.isSafeInteger(page) && page >= 1 ? page : 1;
@@ -22,7 +22,7 @@ function parsePage(raw: string | null): number {
 const MODIFIERS = ['order', 'dir', 'unique'] as const;
 
 /** `q` più `order`/`dir`/`unique` (spec §7.2) come termini modificatori; solo parole minuscole, il resto si ignora. */
-function composeQuery(params: URLSearchParams): string {
+export function composeQuery(params: URLSearchParams): string {
 	let q = params.get('q') ?? '';
 	for (const key of MODIFIERS) {
 		const value = params.get(key);

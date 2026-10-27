@@ -1,0 +1,53 @@
+<script lang="ts">
+	import * as m from '#lib/paraglide/messages.js';
+	import { rowDomId, smallImage, type ResultRow } from './results.ts';
+
+	let {
+		results,
+		selectedId,
+		href,
+		onselect
+	}: {
+		results: ResultRow[];
+		selectedId: string;
+		href: (row: ResultRow) => string;
+		onselect: (row: ResultRow) => void;
+	} = $props();
+</script>
+
+<ul
+	aria-label={m.results_list()}
+	class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+>
+	{#each results as row (row.printingId)}
+		{@const current = row.printingId === selectedId}
+		<li>
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- `href` arriva già risolto dalla pagina -->
+			<a
+				id={rowDomId(row)}
+				href={href(row)}
+				aria-current={current ? 'true' : undefined}
+				class="block rounded-[4.5%] outline-offset-4 aria-[current=true]:outline-2 aria-[current=true]:outline-accent"
+				onfocus={() => onselect(row)}
+			>
+				<div class="aspect-[488/680] overflow-hidden rounded-[4.5%] bg-surface">
+					{#if row.image}
+						<img
+							src={smallImage(row.image.normal)}
+							alt={row.displayName}
+							width="146"
+							height="204"
+							loading="lazy"
+							class="size-full object-cover"
+						/>
+					{:else}
+						<div class="flex size-full items-center justify-center p-2 text-center text-sm">
+							{row.displayName}
+						</div>
+					{/if}
+				</div>
+			</a>
+			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		</li>
+	{/each}
+</ul>
