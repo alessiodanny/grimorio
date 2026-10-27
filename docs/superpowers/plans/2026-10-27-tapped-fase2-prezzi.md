@@ -134,21 +134,27 @@ export interface CardmarketPrice {
 	lowFoil: number | null; trendFoil: number | null; avg30Foil: number | null;
 }
 export const PRICE_GUIDE_URL = 'https://downloads.s3.cardmarket.com/productCatalog/priceGuide/price_guide_1.json';
-export function parsePriceGuide(json: unknown): { createdAt: string; prices: CardmarketPrice[] };
-export function fetchPriceGuide(fetchImpl?: typeof fetch): Promise<{ createdAt: string; prices: CardmarketPrice[] }>;
+export interface PriceGuide { createdAt: string; prices: CardmarketPrice[]; duplicates: number }
+export function toCents(euro: number | null | undefined): number | null;
+export function parsePriceGuide(json: unknown): PriceGuide;
+export function fetchPriceGuide(opts?: { fetchImpl?: typeof fetch; retryBaseMs?: number }): Promise<PriceGuide>;
 ```
 
-- [ ] **Step 1:** salva in `tests/fixtures/prices/price_guide_extract.json` le prime 30 voci del file reale più `version`
+- [x] **Step 1:** salva in `tests/fixtures/prices/price_guide_extract.json` le prime 30 voci del file reale più `version`
   e `createdAt` (una volta, a mano; il file è pubblico). Aggiungi a mano 3 voci limite: tutti i valori `null`, valori con
   più di due decimali, `idProduct` ripetuto.
-- [ ] **Step 2:** test che falliscono:
+- [x] **Step 2:** test che falliscono:
   - conversione in centesimi con arrotondamento (`0.075` → `8`);
   - voci tutte vuote scartate;
   - `idProduct` ripetuto: vince l'ultima voce, e il conteggio dei doppi è esposto;
   - forma sbagliata (`priceGuides` mancante, `idProduct` non numerico) → errore con messaggio chiaro;
   - `fetchPriceGuide` con `fetchImpl` finto: 3 tentativi sui `5xx`, poi errore.
-- [ ] **Step 3:** `pnpm test cardmarket`. Atteso: FAIL. Implementa. Atteso: PASS.
-- [ ] **Step 4:** commit `feat(prices): lettura della price guide Cardmarket`.
+- [x] **Step 3:** `pnpm test cardmarket`. Atteso: FAIL. Implementa. Atteso: PASS.
+- [x] **Step 4:** commit `feat(prices): lettura della price guide Cardmarket`.
+
+> **Fatto.** File reale del 2026-10-27: 128.915 voci, 126.299 con almeno un prezzo, nessun doppio, letto in circa
+> 0,5 s con 65 MB di heap. Contiene anche categorie diverse dalle carte singole: si salvano tutte, il join con
+> `printings.cardmarket_id` tiene solo quelle che servono.
 
 ### Task 3: Client CardTrader
 
