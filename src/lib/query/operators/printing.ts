@@ -12,6 +12,29 @@ function perPrinting(matches: (p: IndexedPrinting) => boolean, negate: boolean):
 	return (card, p) => (p ? matches(p) : card.printings.some(matches));
 }
 
+/**
+ * Come `perPrinting` su un campo testuale, ma senza `p` legge il riassunto della carta
+ * (" lea m19 ") invece di scorrere le stampe.
+ */
+function perPrintingCode(
+	code: string,
+	read: (p: IndexedPrinting) => string,
+	summary: (card: IndexedCard) => string | undefined,
+	negate: boolean
+): Predicate {
+	const key = ` ${code} `;
+	const matches = (p: IndexedPrinting) => read(p) === code;
+	const any = (card: IndexedCard) => {
+		const codes = summary(card);
+		// un codice con spazi potrebbe attraversare due voci del riassunto
+		return codes === undefined || /\s/.test(code)
+			? card.printings.some(matches)
+			: codes.includes(key);
+	};
+	if (negate) return (card, p) => (p ? !matches(p) : !any(card));
+	return (card, p) => (p ? matches(p) : any(card));
+}
+
 /** Operatore di confronto d'ordine su un numero della stampa. */
 function perPrintingNumber(
 	op: Op,
@@ -61,7 +84,12 @@ registerOperator({
 		const bad = equalityOnly('s', op);
 		if (bad) return bad;
 		const code = value.raw.toLowerCase();
-		return perPrinting((p) => p.set === code, op === '!=');
+		return perPrintingCode(
+			code,
+			(p) => p.set,
+			(card) => card.printingSets,
+			op === '!='
+		);
 	}
 });
 
@@ -84,7 +112,12 @@ registerOperator({
 		if (bad) return bad;
 		const code = value.raw.toLowerCase();
 		if (code === 'any') return op === '!=' ? () => false : () => true;
-		return perPrinting((p) => p.lang === code, op === '!=');
+		return perPrintingCode(
+			code,
+			(p) => p.lang,
+			(card) => card.printingLangs,
+			op === '!='
+		);
 	}
 });
 

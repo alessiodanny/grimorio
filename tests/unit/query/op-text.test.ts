@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import '#lib/query/operators/all';
 import { findOperator } from '#lib/query/operators';
 import { nameMatchLang, requiredLiteral } from '#lib/query/operators/text';
+import { addGrams, GRAM_WORDS } from '#lib/query/grams';
 import { normalize } from '#lib/query/normalize';
 import type { Op, Value } from '#lib/query/ast';
 import type { CardFace, IndexedCard, Localized, Predicate } from '#lib/query/types';
@@ -338,5 +339,32 @@ describe('requiredLiteral (prefiltro delle regex)', () => {
 		const p = compile('o', regex('DEALS \\d'));
 		expect(p(bolt)).toBe(true);
 		expect(p(goblin)).toBe(false);
+	});
+});
+
+describe('prefiltro a trigrammi dei testi localizzati', () => {
+	const withGrams = (card: IndexedCard): IndexedCard => {
+		const bits = new Uint32Array(GRAM_WORDS);
+		for (const l of card.localized)
+			for (const t of [l.nameNorm, l.typeNorm, l.textNorm]) addGrams(bits, t);
+		return { ...card, localizedGrams: bits };
+	};
+	const fast = withGrams(bolt);
+	it('o:, regex, ~, t:, nome ed esatto danno gli stessi risultati', () => {
+		for (const [key, value, expected] of [
+			['o', str('infligge 3'), true],
+			['o', str('infligge 4'), false],
+			['o', regex('^fulmine infligge'), true],
+			['o', str('~ infligge 3'), true],
+			['t', word('istantaneo'), true],
+			['t', word('incantesimo'), false],
+			['__name', word('fulmine'), true],
+			['__exact', word('Fulmine'), true],
+			['__name', word('saetta'), false]
+		] as const) {
+			expect(compile(key, value)(fast), `${key}:${value.raw}`).toBe(expected);
+			expect(compile(key, value)(bolt), `${key}:${value.raw}`).toBe(expected);
+		}
+		expect(nameMatchLang(fast, 'fulmine')).toBe('it');
 	});
 });

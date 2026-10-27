@@ -1,5 +1,6 @@
 import { RE2JS } from 're2js';
 import type { Op, Value } from '../ast';
+import { gramsOf, mayContain } from '../grams';
 import { normalize } from '../normalize';
 import { isEnglishTypeTerm } from '../type-words';
 import type { CompileOutput, IndexedCard, IndexedPrinting, Predicate } from '../types';
@@ -8,10 +9,15 @@ import { registerOperator } from './index';
 const MAX_REGEX_LENGTH = 200;
 
 /** Lingua in cui il termine (già normalizzato) corrisponde al nome della carta: 'en', la lingua localizzata, o null. */
-export function nameMatchLang(card: IndexedCard, termNorm: string): string | null {
+export function nameMatchLang(
+	card: IndexedCard,
+	termNorm: string,
+	grams: Int32Array | null = gramsOf(termNorm)
+): string | null {
 	if (card.nameNorm.includes(termNorm)) return 'en';
 	for (const face of card.faces) if (face.nameNorm.includes(termNorm)) return 'en';
 	for (const flavor of card.flavorNamesNorm) if (flavor.includes(termNorm)) return 'en';
+	if (!mayContain(card.localizedGrams, grams)) return null;
 	for (const l of card.localized) if (l.nameNorm.includes(termNorm)) return l.lang;
 	return null;
 }
@@ -34,7 +40,8 @@ registerOperator({
 	compile: (op, value) =>
 		withOp(op, '__name', () => {
 			const term = normalize(value.raw);
-			return (card) => nameMatchLang(card, term) !== null;
+			const grams = gramsOf(term);
+			return (card) => nameMatchLang(card, term, grams) !== null;
 		})
 });
 
@@ -43,10 +50,12 @@ registerOperator({
 	compile: (op, value) =>
 		withOp(op, '__exact', () => {
 			const term = normalize(value.raw);
+			const grams = gramsOf(term);
 			return (card) => {
 				if (card.nameNorm === term) return true;
 				for (const face of card.faces) if (face.nameNorm === term) return true;
 				if (card.flavorNamesNorm.includes(term)) return true;
+				if (!mayContain(card.localizedGrams, grams)) return false;
 				for (const l of card.localized) if (l.nameNorm === term) return true;
 				return false;
 			};
@@ -61,9 +70,10 @@ registerOperator({
 			if (bad) return bad;
 			const term = normalize(value.raw);
 			const englishOnly = isEnglishTypeTerm(term);
+			const grams = gramsOf(term);
 			return (card) => {
 				if (card.typeNorm.includes(term)) return true;
-				if (englishOnly) return false;
+				if (englishOnly || !mayContain(card.localizedGrams, grams)) return false;
 				for (const l of card.localized) if (l.typeNorm.includes(term)) return true;
 				return false;
 			};
@@ -172,11 +182,13 @@ function compileRegex(raw: string): Predicate | { warning: string } {
 		return { warning: 'Regex non valida' };
 	}
 	const literal = requiredLiteral(raw);
+	const grams = literal ? gramsOf(literal) : null;
 	const test = literal
 		? (text: string) => text.includes(literal) && re.test(text)
 		: (text: string) => re.test(text);
 	return (card) => {
 		for (const face of card.faces) if (test(face.textNorm)) return true;
+		if (!mayContain(card.localizedGrams, grams)) return false;
 		for (const l of card.localized) if (test(l.textNorm)) return true;
 		return false;
 	};
@@ -212,8 +224,10 @@ const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&
 function compileOracleText(value: string): Predicate {
 	const term = normalize(value);
 	if (!term.includes('~')) {
+		const grams = gramsOf(term);
 		return (card) => {
 			if (card.textNorm.includes(term)) return true;
+			if (!mayContain(card.localizedGrams, grams)) return false;
 			for (const l of card.localized) if (l.textNorm.includes(term)) return true;
 			return false;
 		};
@@ -230,11 +244,13 @@ function compileOracleText(value: string): Predicate {
 	// prefiltro: il pezzo letterale più lungo deve comparire comunque
 	const literal = parts.reduce((a, b) => (b.length > a.length ? b : a));
 	const candidate = (text: string) => text.includes(literal);
+	const grams = gramsOf(literal);
 	return (card) => {
 		for (const face of card.faces) {
 			if (!candidate(face.textNorm)) continue;
 			if (matchesName(face.textNorm, face.nameNorm) || selfRef.test(face.textNorm)) return true;
 		}
+		if (!mayContain(card.localizedGrams, grams)) return false;
 		for (const l of card.localized)
 			if (candidate(l.textNorm) && matchesName(l.textNorm, l.nameNorm)) return true;
 		return false;

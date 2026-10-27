@@ -78,9 +78,14 @@ export interface IndexedCard {
 	isExtra: boolean;
 	edhrecRank: number | null;
 	localized: Localized[];
+	/** Trigrammi di nomi, tipi e testi localizzati (vedi grams.ts); assente senza voci localizzate. */
+	localizedGrams?: Uint32Array;
 	/** Nomi alternativi (`flavor_name`) delle stampe, normalizzati: la ricerca per nome li include. */
 	flavorNamesNorm: string[];
 	printings: IndexedPrinting[];
+	/** Set e lingue distinti delle stampe, come " lea m19 " e " en ja ": s: e lang: senza stampa. */
+	printingSets?: string;
+	printingLangs?: string;
 	preferred: number; // indice in printings
 }
 

@@ -147,3 +147,31 @@ describe('eur / usd', () => {
 		expect(warning('eur', 'cheap')).toMatch(/cheap/);
 	});
 });
+
+describe('s: e lang: senza stampa usano il riassunto della carta', () => {
+	const prints = [
+		makePrinting({ set: 'lea', lang: 'en' }),
+		makePrinting({ set: 'm19', lang: 'ja' })
+	];
+	const plain = makeCard({ printings: prints });
+	const summarized = makeCard({
+		printings: prints,
+		printingSets: ' lea m19 ',
+		printingLangs: ' en ja '
+	});
+	it('stessi risultati con e senza riassunto', () => {
+		for (const [key, raw, op, expected] of [
+			['s', 'm19', ':', true],
+			['s', 'm1', ':', false],
+			['s', 'lea', '!=', false],
+			['s', 'dom', '!=', true],
+			['lang', 'ja', ':', true],
+			['lang', 'j', ':', false],
+			['lang', 'it', '!=', true],
+			['s', 'lea m19', ':', false]
+		] as const) {
+			expect(compile(key, raw, op)(plain), `${key}${op}${raw}`).toBe(expected);
+			expect(compile(key, raw, op)(summarized), `${key}${op}${raw}`).toBe(expected);
+		}
+	});
+});

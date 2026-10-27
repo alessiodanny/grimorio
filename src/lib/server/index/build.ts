@@ -1,6 +1,7 @@
 import { eq, getTableColumns, sql } from 'drizzle-orm';
 import type { CardFace, IndexedCard, IndexedPrinting, Localized } from '../../query/types.ts';
 import { maskFromLetters } from '../../query/colors.ts';
+import { addGrams, GRAM_WORDS } from '../../query/grams.ts';
 import { normalize } from '../../query/normalize.ts';
 import type { Db } from '../db/client.ts';
 import {
@@ -212,6 +213,18 @@ function isExtraCard(oracle: OracleInput, prints: PrintingInput[]): boolean {
 	);
 }
 
+/** Bitset dei trigrammi di nomi, tipi e testi localizzati: prefiltro di o:, t: e nome. */
+function gramsOfLocalized(localized: Localized[]): Uint32Array | undefined {
+	if (localized.length === 0) return undefined;
+	const bits = new Uint32Array(GRAM_WORDS);
+	for (const l of localized) {
+		addGrams(bits, l.nameNorm);
+		addGrams(bits, l.typeNorm);
+		addGrams(bits, l.textNorm);
+	}
+	return bits;
+}
+
 function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMap): IndexedCard {
 	const rawFaces = rawFacesOf(oracle);
 	const front = rawFaces[0];
@@ -220,6 +233,7 @@ function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMa
 	const faces = buildFaces(oracle, rawFaces, colorMask);
 
 	const sorted = [...prints].sort(byNewest);
+	const localized = buildLocalized(sorted);
 	const indexed = sorted.map((p) => toIndexedPrinting(p, prices.get(p.id)));
 	const preferredAt = sorted.findIndex(
 		(p) => p.lang.toLowerCase() === 'en' && !p.promo && !p.digital && p.highresImage
@@ -258,11 +272,14 @@ function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMa
 		reserved: oracle.reserved,
 		isExtra: isExtraCard(oracle, prints),
 		edhrecRank: oracle.edhrecRank,
-		localized: buildLocalized(sorted),
+		localized,
+		localizedGrams: gramsOfLocalized(localized),
 		flavorNamesNorm: [
 			...new Set(sorted.flatMap((p) => (p.flavorName ? [normalize(p.flavorName)] : [])))
 		],
 		printings: indexed,
+		printingSets: ` ${[...new Set(indexed.map((p) => p.set))].join(' ')} `,
+		printingLangs: ` ${[...new Set(indexed.map((p) => p.lang))].join(' ')} `,
 		preferred: preferredAt >= 0 ? preferredAt : 0
 	};
 }

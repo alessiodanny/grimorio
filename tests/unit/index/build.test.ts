@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { gramsOf, mayContain } from '#lib/query/grams';
 import { normalize } from '#lib/query/normalize';
 import { buildIndex, type PrintingInput } from '#lib/server/index/build';
 import type { OracleCardRow, PrintingRow } from '#lib/server/db/schema';
@@ -121,6 +122,28 @@ describe('buildIndex', () => {
 		).cards[0].localized;
 		expect(it.textNorm).toBe('volare');
 		expect(it.text).toBe('Volare (Questa creatura può bloccare.)');
+	});
+
+	it('summarizes the sets and languages of the printings for s: and lang:', () => {
+		const card = build('Lightning Bolt');
+		const sets = new Set(card.printings.map((p) => p.set));
+		const langs = new Set(card.printings.map((p) => p.lang));
+		expect(card.printingSets).toBe(` ${[...sets].join(' ')} `);
+		expect(card.printingLangs).toBe(` ${[...langs].join(' ')} `);
+	});
+
+	it('builds a trigram bitset over the localized names, types and texts', () => {
+		const card = build('Lightning Bolt');
+		expect(card.localizedGrams).toBeInstanceOf(Uint32Array);
+		for (const lit of ['fulmine', 'infligge 3', '稲妻'])
+			expect(mayContain(card.localizedGrams, gramsOf(lit)), lit).toBe(true);
+		for (const l of card.localized)
+			for (const text of [l.nameNorm, l.typeNorm, l.textNorm])
+				expect(mayContain(card.localizedGrams, gramsOf(text)), text).toBe(true);
+		expect(mayContain(card.localizedGrams, gramsOf('enters the battlefield'))).toBe(false);
+		expect(build('Lightning Bolt').localized.length).toBeGreaterThan(0);
+		const noLocalized = buildIndex([oracleOf('Black Lotus')], [], noPrices).cards[0];
+		expect(noLocalized.localizedGrams).toBeUndefined();
 	});
 
 	it('keeps one localized entry per language, from the newest printing with a printed name', () => {
