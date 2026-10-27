@@ -4,18 +4,24 @@ import { routePath } from '#lib/routing.ts';
 import { createRateLimiter } from '#lib/server/rate-limit.ts';
 import { createRateLimitHandle } from '#lib/server/rate-limit-handle.ts';
 
-function event(path: string, ip = '1.1.1.1') {
+function event(path: string, ip = '1.1.1.1', routeId: string | null = null) {
 	return {
 		url: new URL(path, 'http://localhost'),
 		request: new Request('http://localhost' + path),
+		route: { id: routeId },
 		getClientAddress: () => ip
 	} as unknown as RequestEvent;
 }
 
 const pass = async () => new Response('ok');
 
-function run(handle: ReturnType<typeof createRateLimitHandle>, path: string, ip?: string) {
-	return handle({ event: event(path, ip), resolve: pass });
+function run(
+	handle: ReturnType<typeof createRateLimitHandle>,
+	path: string,
+	ip?: string,
+	routeId?: string | null
+) {
+	return handle({ event: event(path, ip, routeId), resolve: pass });
 }
 
 describe('routePath (reroute)', () => {
@@ -31,6 +37,12 @@ describe('routePath (reroute)', () => {
 		expect(route('/api/search')).toBe('/api/search');
 		expect(route('/it/api/search')).toBe('/it/api/search');
 		expect(route('/en/api/cards/x')).toBe('/en/api/cards/x');
+	});
+
+	it('vale anche per le varianti con %xx (SvelteKit decodifica prima di scegliere la route)', () => {
+		expect(route('/%61pi/search')).toBe('/%61pi/search'); // = /api/search, resta l'API
+		expect(route('/it/%61pi/search')).toBe('/it/%61pi/search'); // 404 come /it/api/search
+		expect(route('/en/%2561pi/x')).toBe('/%2561pi/x'); // %25 → resta '%61pi', è una pagina
 	});
 });
 
@@ -51,6 +63,23 @@ describe('createRateLimitHandle', () => {
 		for (let i = 0; i < 120; i++) await run(handle, '/it/api/search');
 		expect((await run(handle, '/api/search')).status).toBe(429);
 		expect((await run(handle, '/en/api/search')).status).toBe(429);
+	});
+
+	it('limita le varianti percent-encoded di /api/*', async () => {
+		for (const path of ['/%61pi/search', '/it/%61pi/search', '/a%70i/x']) {
+			const handle = make();
+			for (let i = 0; i < 120; i++) await run(handle, path);
+			expect((await run(handle, path)).status).toBe(429);
+		}
+	});
+
+	it('decide sulla route scelta: id /api/* limitato, route di pagina no', async () => {
+		const handle = make();
+		for (let i = 0; i < 120; i++) await run(handle, '/qualunque', undefined, '/api/search');
+		expect((await run(handle, '/qualunque', undefined, '/api/search')).status).toBe(429);
+		const pages = make();
+		for (let i = 0; i < 200; i++)
+			expect((await run(pages, '/it/search', undefined, '/search')).status).toBe(200);
 	});
 
 	it('non limita le pagine', async () => {
