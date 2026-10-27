@@ -25,9 +25,9 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
-		"import": "node worker/import.ts",
-		"seed:fixtures": "node scripts/seed-fixtures.ts",
-		"compat:refresh": "node scripts/compat.ts"
+		"import": "node --env-file-if-exists=.env worker/import.ts",
+		"seed:fixtures": "node --env-file-if-exists=.env scripts/seed-fixtures.ts",
+		"compat:refresh": "node --env-file-if-exists=.env scripts/compat.ts"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
