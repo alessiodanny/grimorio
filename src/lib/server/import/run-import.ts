@@ -136,7 +136,7 @@ async function runLocked(deps: ImportDeps): Promise<ImportResult> {
 				.set({ status: 'skipped', finishedAt: new Date(), bulkUpdatedAt: updatedAt })
 				.where(eq(importRuns.id, run.id));
 		} else {
-			dir = await mkdtemp(join(deps.tmpDir, 'grimorio-import-'));
+			dir = await mkdtemp(join(deps.tmpDir, 'tapped-import-'));
 			const paths: Record<string, string> = {};
 			for (const type of BULK_TYPES) {
 				const uri = meta.find((m) => m.type === type)!.download_uri;

@@ -1,4 +1,4 @@
-# Grimorio
+# Tapped
 
 Fast multilingual Magic: The Gathering card search engine (SvelteKit + Postgres, in-memory search index).
 
@@ -30,7 +30,7 @@ pnpm dev
 - `pnpm test:int` - integration tests (`tests/int`). Needs **Docker**: each file starts its own Postgres with
   testcontainers (the dev database is not used).
 - `pnpm test:bench` - search latency on a synthetic 32 000-card index (spec §6.6). The p95 ceiling is 20 ms, or
-  `GRIMORIO_P95_LIMIT_MS` (CI uses a tolerant value; the 20 ms target is measured on production hardware, see
+  `TAPPED_P95_LIMIT_MS` (CI uses a tolerant value; the 20 ms target is measured on production hardware, see
   [docs/deploy.md](docs/deploy.md), "Verifica prestazioni").
 - `pnpm test:compat` - Scryfall compatibility (≥ 95/100 queries of `tests/compat/queries.txt`) and real-index latency.
   Needs a fully imported database: `COMPAT_DATABASE_URL=<url> pnpm test:compat`. `pnpm compat:refresh` re-downloads the

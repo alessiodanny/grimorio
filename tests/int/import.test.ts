@@ -26,7 +26,7 @@ const miniCards = (file: string): Card[] => JSON.parse(readFileSync(new URL(file
 
 let tmpDir: string;
 beforeEach(async () => {
-	tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-import-test-'));
+	tmpDir = await mkdtemp(join(tmpdir(), 'tapped-import-test-'));
 });
 afterEach(async () => {
 	await rm(tmpDir, { recursive: true, force: true });

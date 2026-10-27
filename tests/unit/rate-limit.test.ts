@@ -41,4 +41,14 @@ describe('createRateLimiter', () => {
 		for (let i = 0; i < 10; i++) limiter.check('fresh', 5000);
 		expect(limiter.size()).toBe(1);
 	});
+
+	it('sweep drops only the expired windows', () => {
+		const limiter = createRateLimiter({ limit: 1, windowMs: 1000 });
+		limiter.check('old', 0);
+		limiter.check('new', 900);
+		limiter.sweep(1000);
+		expect(limiter.size()).toBe(1);
+		limiter.sweep(1900);
+		expect(limiter.size()).toBe(0);
+	});
 });

@@ -72,7 +72,7 @@ export function createScryfallSource(opts: ScryfallSourceOptions): ScryfallClien
 	const minIntervalMs = opts.minIntervalMs ?? 100;
 	const retryBaseMs = opts.retryBaseMs ?? 500;
 	const headers = {
-		'User-Agent': `Grimorio/${opts.version} (+${opts.contact})`,
+		'User-Agent': `Tapped/${opts.version} (+${opts.contact})`,
 		Accept: 'application/json'
 	};
 

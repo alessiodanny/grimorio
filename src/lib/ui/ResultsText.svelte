@@ -1,6 +1,7 @@
 <script lang="ts">
 	import * as m from '#lib/paraglide/messages.js';
 	import ManaCost from './ManaCost.svelte';
+	import RulesText from './RulesText.svelte';
 	import { powerToughness, rowDomId, type ResultRow } from './results.ts';
 
 	let {
@@ -54,7 +55,7 @@
 			<p class="text-sm text-text-2">
 				{row.typeLine}{#if pt}<span class="ml-2 text-text">{pt}</span>{/if}
 			</p>
-			<p class="mt-1 text-sm leading-relaxed whitespace-pre-line">{textOf(row)}</p>
+			<RulesText text={textOf(row)} class="mt-1 text-sm leading-relaxed" />
 		</li>
 	{/each}
 </ul>

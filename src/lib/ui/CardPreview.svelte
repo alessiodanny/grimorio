@@ -2,6 +2,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import ManaCost from './ManaCost.svelte';
+	import RulesText from './RulesText.svelte';
 	import { powerToughness, type LegalStatus, type ResultRow } from './results.ts';
 
 	let { row, href }: { row: ResultRow; href: string } = $props();
@@ -61,7 +62,7 @@
 	<section aria-label={m.preview_oracle()} class="space-y-2 text-sm leading-relaxed">
 		{#each row.preview.faces as face, i (i)}
 			{#if face.text}
-				<p class="whitespace-pre-line">{face.text}</p>
+				<RulesText text={face.text} />
 			{/if}
 		{/each}
 	</section>
@@ -74,7 +75,7 @@
 			<p class="mb-1 text-xs text-text-2 uppercase">
 				{m.preview_printed({ lang: printed.lang.toUpperCase() })}
 			</p>
-			<p class="whitespace-pre-line">{printed.text}</p>
+			<RulesText text={printed.text} />
 		</section>
 	{/if}
 

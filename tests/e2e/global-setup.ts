@@ -67,7 +67,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 	try {
 		const databaseUrl = container.getConnectionUri();
 		const { db, sql } = createDb(databaseUrl);
-		const tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-e2e-'));
+		const tmpDir = await mkdtemp(join(tmpdir(), 'tapped-e2e-'));
 		try {
 			await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
 			const result = await runImport({

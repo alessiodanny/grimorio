@@ -7,6 +7,8 @@ export interface RateLimiterOptions {
 
 export interface RateLimiter {
 	check(ip: string, now: number): { ok: boolean; retryAfterS: number };
+	/** Elimina le finestre scadute: un IP non resta in memoria oltre la sua finestra. */
+	sweep(now: number): void;
 	/** Numero di IP tracciati (per i test). */
 	size(): number;
 }
@@ -20,11 +22,13 @@ export function createRateLimiter({
 	const windows = new Map<string, { start: number; count: number }>();
 	let calls = 0;
 
+	function sweep(now: number) {
+		for (const [key, w] of windows) if (now - w.start >= windowMs) windows.delete(key);
+	}
+
 	return {
 		check(ip, now) {
-			if (++calls % sweepEvery === 0) {
-				for (const [key, w] of windows) if (now - w.start >= windowMs) windows.delete(key);
-			}
+			if (++calls % sweepEvery === 0) sweep(now);
 			let w = windows.get(ip);
 			if (!w || now - w.start >= windowMs) {
 				w = { start: now, count: 0 };
@@ -36,6 +40,7 @@ export function createRateLimiter({
 			}
 			return { ok: false, retryAfterS: Math.max(1, Math.ceil((w.start + windowMs - now) / 1000)) };
 		},
+		sweep,
 		size: () => windows.size
 	};
 }

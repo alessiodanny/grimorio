@@ -16,6 +16,7 @@
 		rarityKey
 	} from '#lib/ui/card-page.ts';
 	import ManaCost from '#lib/ui/ManaCost.svelte';
+	import RulesText from '#lib/ui/RulesText.svelte';
 	import { powerToughness, cardPath, type LegalStatus } from '#lib/ui/results.ts';
 	import { keyToAction } from '#lib/ui/keyboard.ts';
 	import { cardMeta } from '#lib/ui/seo.ts';
@@ -60,6 +61,7 @@
 	function onkeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented || !fromResults) return;
 		const target = event.target instanceof HTMLElement ? event.target : null;
+		if (target?.closest('dialog')) return; // l'elenco delle scorciatoie è aperto
 		const targetIsInput =
 			!!target && (target.matches('input, textarea, select') || target.isContentEditable);
 		const action = keyToAction({
@@ -127,7 +129,7 @@
 								{#if face.printed.typeLine}
 									<p class="text-text-2">{face.printed.typeLine}</p>
 								{/if}
-								<p class="mt-2 whitespace-pre-line">{face.printed.text ?? ''}</p>
+								<RulesText text={face.printed.text} class="mt-2" />
 							</div>
 						{/if}
 						<div class="text-sm leading-relaxed">
@@ -140,7 +142,7 @@
 							{/if}
 							<p class="text-text-2">{face.oracle.typeLine}</p>
 							{#if face.oracle.text}
-								<p class="mt-2 whitespace-pre-line">{face.oracle.text}</p>
+								<RulesText text={face.oracle.text} class="mt-2" />
 							{:else}
 								<p class="mt-2 text-text-2">{m.card_no_text()}</p>
 							{/if}
@@ -230,7 +232,7 @@
 								<time class="text-xs text-text-2" datetime={ruling.publishedAt}
 									>{ruling.publishedAt}</time
 								>
-								<p class="whitespace-pre-line">{ruling.comment}</p>
+								<RulesText text={ruling.comment} />
 							</li>
 						{/each}
 					</ul>

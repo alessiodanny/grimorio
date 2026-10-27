@@ -5,7 +5,7 @@
 # There is deliberately no `build:` here: a failed pull must fail, not build something else.
 # For a local build add deploy/docker-compose.build.yml (see docs/deploy.md, "Provare lo stack in locale").
 
-name: grimorio
+name: tapped
 
 x-image: &image ${IMAGE:?set IMAGE in deploy/.env}:${IMAGE_TAG:?set IMAGE_TAG in deploy/.env (the deploy workflow writes it)}
 # Docker keeps container logs forever by default: rotate them (5 files of 10 MB per service).
@@ -15,7 +15,7 @@ x-logging: &logging
     max-size: '10m'
     max-file: '5'
 
-x-database-url: &database-url postgres://grimorio:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/grimorio
+x-database-url: &database-url postgres://tapped:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}@postgres:5432/tapped
 
 services:
   app:
@@ -32,6 +32,7 @@ services:
       # adapter-node: public origin (CSRF check) and client address as set by Caddy (see deploy/Caddyfile).
       ORIGIN: https://${SITE_DOMAIN:?set SITE_DOMAIN in deploy/.env}
       PUBLIC_SITE_URL: https://${SITE_DOMAIN}
+      PUBLIC_CONTACT_EMAIL: ${PUBLIC_CONTACT_EMAIL:-}
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: '1'
       # The nightly reload builds the new index while the old one still serves (~1.7 GB heap at
@@ -70,7 +71,7 @@ services:
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
       S3_REGION: ${S3_REGION:-auto}
-      S3_PREFIX: ${S3_PREFIX:-grimorio}
+      S3_PREFIX: ${S3_PREFIX:-tapped}
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
       BACKUP_HEALTHCHECK_URL: ${BACKUP_HEALTHCHECK_URL:-}
 
@@ -79,14 +80,14 @@ services:
     restart: unless-stopped
     logging: *logging
     environment:
-      POSTGRES_USER: grimorio
+      POSTGRES_USER: tapped
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: grimorio
+      POSTGRES_DB: tapped
     volumes:
       - pgdata:/var/lib/postgresql/data
     shm_size: 256mb
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U grimorio -d grimorio']
+      test: ['CMD-SHELL', 'pg_isready -U tapped -d tapped']
       interval: 5s
       timeout: 3s
       retries: 10

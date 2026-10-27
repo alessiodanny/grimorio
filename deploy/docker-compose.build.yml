@@ -1,5 +1,5 @@
 # Local-only override: build the image from this checkout instead of pulling it.
-#   docker compose -p grimorio-prodtest -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build
+#   docker compose -p tapped-prodtest -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build
 # Never use it on the VPS (see docs/deploy.md, "Provare lo stack in locale").
 services:
   app:

@@ -55,19 +55,19 @@ const detail = {
 	printing
 } as CardPageDetail;
 
-const BASE = 'https://grimorio.example';
+const BASE = 'https://tapped.example';
 
 describe('cardMeta', () => {
 	it('titles the page with the printed name in the page language and links both locales', () => {
 		const meta = cardMeta(detail, 'it', BASE);
-		expect(meta.title).toBe('Fulmine — Grimorio');
+		expect(meta.title).toBe('Fulmine — Tapped');
 		expect(meta.alternates).toEqual({
-			it: 'https://grimorio.example/it/card/tle/32/it',
-			en: 'https://grimorio.example/en/card/tle/32/it'
+			it: 'https://tapped.example/it/card/tle/32/it',
+			en: 'https://tapped.example/en/card/tle/32/it'
 		});
 		expect(meta.ogImage).toBe('https://img.example/front.jpg');
-		expect(meta.url).toBe('https://grimorio.example/it/card/tle/32/it');
-		expect(cardMeta(detail, 'en', BASE).url).toBe('https://grimorio.example/en/card/tle/32/it');
+		expect(meta.url).toBe('https://tapped.example/it/card/tle/32/it');
+		expect(cardMeta(detail, 'en', BASE).url).toBe('https://tapped.example/en/card/tle/32/it');
 	});
 
 	it('describes the card with the type line and the text of the printing', () => {
@@ -88,10 +88,10 @@ describe('cardMeta', () => {
 			}
 		} as CardPageDetail;
 		const meta = cardMeta(english, 'en', BASE);
-		expect(meta.title).toBe('Lightning Bolt — Grimorio');
+		expect(meta.title).toBe('Lightning Bolt — Tapped');
 		expect(meta.description).toContain('Instant');
 		expect(meta.description).toContain('deals 3 damage');
-		expect(meta.alternates.en).toBe('https://grimorio.example/en/card/tle/32');
+		expect(meta.alternates.en).toBe('https://tapped.example/en/card/tle/32');
 	});
 
 	it('truncates long text to about 150 characters, without newlines', () => {
@@ -105,31 +105,31 @@ describe('cardMeta', () => {
 		expect(description.endsWith('…')).toBe(true);
 	});
 
-	it('has no og image without an image and encodes odd collector numbers', () => {
+	it('falls back to the site image and encodes odd collector numbers', () => {
 		const odd = {
 			...detail,
 			printing: { ...printing, image: null, cn: '1★', lang: 'en' }
 		} as CardPageDetail;
 		const meta = cardMeta(odd, 'en', BASE);
-		expect(meta.ogImage).toBeNull();
-		expect(meta.alternates.it).toBe('https://grimorio.example/it/card/tle/1%E2%98%85');
+		expect(meta.ogImage).toBe('https://tapped.example/og.png');
+		expect(meta.alternates.it).toBe('https://tapped.example/it/card/tle/1%E2%98%85');
 	});
 });
 
 describe('pageMeta', () => {
 	it('links the page in both locales and marks the current one', () => {
 		const meta = pageMeta('/sets', 'it', BASE, {
-			title: 'Espansioni – Grimorio',
+			title: 'Espansioni – Tapped',
 			description: 'Elenco'
 		});
 		expect(meta).toEqual({
-			title: 'Espansioni – Grimorio',
+			title: 'Espansioni – Tapped',
 			description: 'Elenco',
-			ogImage: null,
-			url: 'https://grimorio.example/it/sets',
+			ogImage: 'https://tapped.example/og.png',
+			url: 'https://tapped.example/it/sets',
 			alternates: {
-				it: 'https://grimorio.example/it/sets',
-				en: 'https://grimorio.example/en/sets'
+				it: 'https://tapped.example/it/sets',
+				en: 'https://tapped.example/en/sets'
 			}
 		});
 	});
@@ -137,12 +137,12 @@ describe('pageMeta', () => {
 	it('maps the home to /it and /en and keeps a query string', () => {
 		const home = pageMeta('/', 'en', BASE, { title: 'G', description: 'd' });
 		expect(home.alternates).toEqual({
-			it: 'https://grimorio.example/it',
-			en: 'https://grimorio.example/en'
+			it: 'https://tapped.example/it',
+			en: 'https://tapped.example/en'
 		});
-		expect(home.url).toBe('https://grimorio.example/en');
+		expect(home.url).toBe('https://tapped.example/en');
 		expect(pageMeta('/sets/tle?page=2', 'en', BASE, { title: 't', description: 'd' }).url).toBe(
-			'https://grimorio.example/en/sets/tle?page=2'
+			'https://tapped.example/en/sets/tle?page=2'
 		);
 	});
 });

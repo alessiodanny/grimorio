@@ -1,5 +1,11 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
+	import { localizeHref } from '#lib/paraglide/runtime.js';
+
+	/** Apre l'elenco delle scorciatoie da tastiera. */
+	let { onshortcuts }: { onshortcuts: () => void } = $props();
 
 	const SCRYFALL_URL = 'https://scryfall.com';
 	const FAN_CONTENT_POLICY_URL = 'https://company.wizards.com/en/legal/fancontentpolicy';
@@ -18,6 +24,18 @@
 			<a class="text-text underline hover:text-accent" href={FAN_CONTENT_POLICY_URL} rel="noopener"
 				>{m.footer_fan_policy()}</a
 			>{m.footer_fan_after()}
+		</p>
+		<p class="flex flex-wrap gap-x-4 gap-y-1">
+			<a
+				class="text-text underline hover:text-accent"
+				href={resolve(localizeHref('/privacy') as Path)}>{m.footer_privacy()}</a
+			>
+			<!-- La tastiera non serve sui telefoni: il pulsante c'è solo da tablet in su. -->
+			<button
+				type="button"
+				class="hidden text-text underline hover:text-accent sm:inline"
+				onclick={onshortcuts}>{m.keys_open()} <kbd class="font-mono">?</kbd></button
+			>
 		</p>
 	</div>
 </footer>

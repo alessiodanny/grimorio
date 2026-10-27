@@ -39,7 +39,7 @@ describe('createScryfallSource', () => {
 		await src.getSets();
 		expect(calls).toHaveLength(2);
 		for (const c of calls) {
-			expect(c.headers.get('user-agent')).toBe('Grimorio/1.2.3 (+dev@example.test)');
+			expect(c.headers.get('user-agent')).toBe('Tapped/1.2.3 (+dev@example.test)');
 			expect(c.headers.get('accept')).toBe('application/json');
 		}
 		expect(calls[0].url).toBe('https://api.scryfall.com/bulk-data');
@@ -126,18 +126,18 @@ describe('createScryfallSource', () => {
 	});
 
 	it('download streams the body to the destination file', async () => {
-		const dir = await mkdtemp(join(tmpdir(), 'grimorio-dl-'));
+		const dir = await mkdtemp(join(tmpdir(), 'tapped-dl-'));
 		tmpDirs.push(dir);
 		const dest = join(dir, 'out.json');
 		const { calls, fetchImpl } = fakeFetch(() => new Response('[{"a":1}]'));
 		const src = createScryfallSource({ ...opts, fetchImpl, minIntervalMs: 0 });
 		await src.download('https://data.scryfall.io/o.json', dest);
 		expect(await readFile(dest, 'utf8')).toBe('[{"a":1}]');
-		expect(calls[0].headers.get('user-agent')).toBe('Grimorio/1.2.3 (+dev@example.test)');
+		expect(calls[0].headers.get('user-agent')).toBe('Tapped/1.2.3 (+dev@example.test)');
 	});
 
 	it('download turns a gzipped JSONL file into a JSON array file', async () => {
-		const dir = await mkdtemp(join(tmpdir(), 'grimorio-dl-'));
+		const dir = await mkdtemp(join(tmpdir(), 'tapped-dl-'));
 		tmpDirs.push(dir);
 		const dest = join(dir, 'out.json');
 		const body = gzipSync('{"a":1}\n{"b":"x\\ny"}\n\n{"c":[]}\n');
@@ -148,7 +148,7 @@ describe('createScryfallSource', () => {
 	});
 
 	it('download writes an empty array for an empty JSONL file', async () => {
-		const dir = await mkdtemp(join(tmpdir(), 'grimorio-dl-'));
+		const dir = await mkdtemp(join(tmpdir(), 'tapped-dl-'));
 		tmpDirs.push(dir);
 		const dest = join(dir, 'out.json');
 		const { fetchImpl } = fakeFetch(() => new Response(gzipSync('')));

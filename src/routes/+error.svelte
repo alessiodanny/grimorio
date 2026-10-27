@@ -25,6 +25,9 @@
 	<p class="text-sm text-text-2">{page.status}</p>
 	<h1 class="mt-2 text-2xl font-semibold">{heading}</h1>
 	<p class="mt-3 text-text-2">{notFound ? m.error_not_found_hint() : m.error_generic_hint()}</p>
+	{#if page.error?.id}
+		<p class="mt-2 text-sm text-text-2">{m.error_code({ id: page.error.id })}</p>
+	{/if}
 	<a
 		class="mt-6 inline-block text-accent underline underline-offset-2"
 		href={resolve(localizeHref('/') as Path)}>{m.error_back_home()}</a

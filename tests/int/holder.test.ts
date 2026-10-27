@@ -15,7 +15,7 @@ import { withTestDb, type TestDbContext } from './setup';
 
 let tmpDir: string;
 beforeEach(async () => {
-	tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-holder-test-'));
+	tmpDir = await mkdtemp(join(tmpdir(), 'tapped-holder-test-'));
 });
 afterEach(async () => {
 	await __resetIndexHolderForTests();

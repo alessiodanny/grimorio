@@ -24,7 +24,7 @@
 		heading = 'h1'
 	}: { data: ResultsData; path: string; heading?: 'h1' | 'h2' } = $props();
 
-	const STORAGE_KEY = 'grimorio.view';
+	const STORAGE_KEY = 'tapped.view';
 	const viewLabels: Record<View, () => string> = {
 		split: m.view_split,
 		grid: m.view_grid,
@@ -112,6 +112,7 @@
 	function onkeydown(event: KeyboardEvent) {
 		if (event.defaultPrevented) return; // l'ha già gestito un componente (Esc nell'elenco dei suggerimenti)
 		const target = event.target instanceof HTMLElement ? event.target : null;
+		if (target?.closest('dialog')) return; // l'elenco delle scorciatoie è aperto
 		const targetIsInput =
 			!!target && (target.matches('input, textarea, select') || target.isContentEditable);
 		const action = keyToAction({

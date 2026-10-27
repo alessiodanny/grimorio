@@ -9,6 +9,8 @@ export type KeyAction =
 	| { type: 'cycleView' }
 	| { type: 'page'; delta: 1 | -1 }
 	| { type: 'escape' }
+	/** Apre l'elenco delle scorciatoie (lo gestisce il layout, su tutte le pagine). */
+	| { type: 'help' }
 	| { type: 'none' };
 
 const NONE: KeyAction = { type: 'none' };
@@ -41,6 +43,8 @@ export function keyToAction(e: {
 			return { type: 'page', delta: 1 };
 		case 'ArrowLeft':
 			return { type: 'page', delta: -1 };
+		case '?':
+			return { type: 'help' };
 		default:
 			return NONE;
 	}

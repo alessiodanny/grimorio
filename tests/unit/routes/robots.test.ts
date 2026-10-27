@@ -16,23 +16,23 @@ const get = (origin = 'http://internal.test:5173') =>
 
 describe('robots.txt', () => {
 	it('points to the sitemap and keeps crawlers off the search result pages', () => {
-		expect(renderRobotsTxt('https://grimorio.example')).toBe(
+		expect(renderRobotsTxt('https://tapped.example')).toBe(
 			[
 				'User-agent: *',
 				'Disallow: /it/search',
 				'Disallow: /en/search',
 				'',
-				'Sitemap: https://grimorio.example/sitemap.xml',
+				'Sitemap: https://tapped.example/sitemap.xml',
 				''
 			].join('\n')
 		);
 	});
 
 	it('uses PUBLIC_SITE_URL, else the request origin', async () => {
-		env.site = 'https://grimorio.example';
+		env.site = 'https://tapped.example';
 		const res = get();
 		expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8');
-		expect(await res.text()).toContain('Sitemap: https://grimorio.example/sitemap.xml');
+		expect(await res.text()).toContain('Sitemap: https://tapped.example/sitemap.xml');
 		env.site = undefined;
 		expect(await get().text()).toContain('Sitemap: http://internal.test:5173/sitemap.xml');
 	});

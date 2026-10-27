@@ -4,7 +4,7 @@
 #   app    -> node deploy/start.ts        (Drizzle migrations, then the SvelteKit adapter-node server)
 #   worker -> supercronic deploy/crontab  (daily import + nightly backup)
 #
-# Build from the repository root:  docker build -f deploy/Dockerfile -t grimorio .
+# Build from the repository root:  docker build -f deploy/Dockerfile -t tapped .
 # Node runs the TypeScript files (deploy/start.ts, worker/import.ts) natively, no tsx.
 
 ARG NODE_IMAGE=node:24-trixie-slim

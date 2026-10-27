@@ -9,6 +9,8 @@
 	import ManaPips from '#lib/ui/ManaPips.svelte';
 	import ResultsSection from '#lib/ui/ResultsSection.svelte';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
+	import { siteImage } from '#lib/ui/seo.ts';
+	import { siteOrigin } from '#lib/ui/site-origin.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -41,6 +43,10 @@
 
 <svelte:head>
 	<title>{data.q ? m.results_title({ q: data.q }) : m.app_name()}</title>
+	<!-- Le ricerche non vanno indicizzate, ma un link condiviso deve avere titolo e immagine. -->
+	<meta property="og:site_name" content={m.app_name()} />
+	<meta property="og:title" content={data.q ? m.results_title({ q: data.q }) : m.app_name()} />
+	<meta property="og:image" content={siteImage(siteOrigin())} />
 </svelte:head>
 
 <div class="space-y-3">

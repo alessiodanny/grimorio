@@ -200,3 +200,22 @@ test('il footer cita Scryfall e la Fan Content Policy', async ({ page }) => {
 	await expect(footer).toContainText('Scryfall');
 	await expect(footer).toContainText('Fan Content Policy');
 });
+
+test('? apre le scorciatoie da tastiera, Esc le chiude', async ({ page }) => {
+	await open(page, '/it/search?q=t:creature');
+	await page.locator('body').click({ position: { x: 5, y: 5 } });
+	await page.keyboard.press('?');
+	const dialog = page.getByRole('dialog', { name: 'Scorciatoie da tastiera' });
+	await expect(dialog).toBeVisible();
+	await expect(dialog).toContainText('Apri la carta selezionata');
+	await page.keyboard.press('Escape');
+	await expect(dialog).toBeHidden();
+});
+
+test('dal footer si arriva alla pagina privacy', async ({ page }) => {
+	await open(page, '/en');
+	await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+	await expect(page).toHaveURL(/\/en\/privacy$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
+	await expect(page.getByRole('main')).toContainText('no cookies');
+});

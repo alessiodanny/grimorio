@@ -17,7 +17,7 @@
 	/** `value` è la query; `onchange` riceve la query con i termini dei filtri riscritti. */
 	let { value, onchange }: { value: string; onchange: (q: string) => void } = $props();
 
-	const STORAGE_KEY = 'grimorio.filters';
+	const STORAGE_KEY = 'tapped.filters';
 
 	const typeLabels: Record<string, () => string> = {
 		artifact: m.filters_type_artifact,

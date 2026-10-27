@@ -17,7 +17,7 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('DATABASE_URL is not set');
 
 const { db, sql } = createDb(databaseUrl);
-const tmpDir = mkdtempSync(join(tmpdir(), 'grimorio-seed-'));
+const tmpDir = mkdtempSync(join(tmpdir(), 'tapped-seed-'));
 try {
 	const result = await runImport({
 		db,

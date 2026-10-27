@@ -1,11 +1,11 @@
-# Deploy di Grimorio
+# Deploy di Tapped
 
-Guida passo passo per mettere Grimorio in produzione su un VPS (spec §9). Lo stack è definito in
+Guida passo passo per mettere Tapped in produzione su un VPS (spec §9). Lo stack è definito in
 `deploy/docker-compose.prod.yml` e ha quattro servizi:
 
 | Servizio   | Immagine                          | Cosa fa                                                                                                     |
 | ---------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `app`      | `ghcr.io/<owner>/grimorio`        | applica le migrazioni Drizzle, poi avvia SvelteKit (`node deploy/start.ts`)                                 |
+| `app`      | `ghcr.io/<owner>/tapped`        | applica le migrazioni Drizzle, poi avvia SvelteKit (`node deploy/start.ts`)                                 |
 | `worker`   | la stessa immagine di `app`       | `supercronic` esegue `deploy/crontab`: backup alle 03:30 UTC, import Scryfall alle 04:00 UTC                |
 | `postgres` | `postgres:17`                     | database, volume `pgdata`                                                                                   |
 | `caddy`    | `caddy:2`                         | HTTPS, compressione, reverse proxy verso `app:3000`; accetta solo gli IP di Cloudflare (altrimenti 403)     |
@@ -29,11 +29,11 @@ la pubblica su GitHub Container Registry (`:<sha>` e `:latest`) e aggiorna il VP
 4. Genera **sul tuo computer** una chiave dedicata al deploy (senza passphrase, serve alla CI) e autorizzala:
 
    ```bash
-   ssh-keygen -t ed25519 -f grimorio_deploy -C "grimorio-ci" -N ""
+   ssh-keygen -t ed25519 -f tapped_deploy -C "tapped-ci" -N ""
    ```
 
-   Incolla il contenuto di `grimorio_deploy.pub` in `/home/deploy/.ssh/authorized_keys` sul VPS (modo `600`, proprietario `deploy`).
-   Il file `grimorio_deploy` (privato) andrà nei segreti di GitHub, poi cancellalo dal tuo computer.
+   Incolla il contenuto di `tapped_deploy.pub` in `/home/deploy/.ssh/authorized_keys` sul VPS (modo `600`, proprietario `deploy`).
+   Il file `tapped_deploy` (privato) andrà nei segreti di GitHub, poi cancellalo dal tuo computer.
 
 ## 2. Installare Docker
 
@@ -48,7 +48,7 @@ Verifica con `su - deploy -c "docker compose version"`. Consigliati: aggiornamen
 ## 3. DNS e Cloudflare
 
 1. Aggiungi il dominio a Cloudflare (piano gratuito) e usa i suoi nameserver.
-2. Crea **solo** un record `A` (niente `AAAA`) per il nome del sito, per esempio `grimorio.example.com`, che punta
+2. Crea **solo** un record `A` (niente `AAAA`) per il nome del sito, per esempio `tapped.example.com`, che punta
    all'IP del VPS, con la nuvola **arancione** (proxied). Cloudflare serve comunque IPv6 ai visitatori; il tratto
    Cloudflare → VPS resta IPv4. Un record `AAAA` farebbe passare le connessioni per il proxy userland di Docker, che sulla
    rete IPv4 di Compose mostra a Caddy l'IP del gateway (172.x) invece di quello di Cloudflare: Caddy risponderebbe 403 a
@@ -71,9 +71,9 @@ Repository → Settings → Secrets and variables → Actions:
 | --------------------------------------- | --------- | ----------------------------------------------------------------------------------------------- |
 | `DEPLOY_HOST`                           | secret    | IP o host del VPS                                                                               |
 | `DEPLOY_USER`                           | secret    | `deploy`                                                                                        |
-| `DEPLOY_KEY`                            | secret    | contenuto del file privato `grimorio_deploy` (intero, con le righe `BEGIN`/`END`)               |
+| `DEPLOY_KEY`                            | secret    | contenuto del file privato `tapped_deploy` (intero, con le righe `BEGIN`/`END`)               |
 | `DEPLOY_KNOWN_HOSTS`                    | secret    | **obbligatorio**: la chiave del server, verificata (vedi sotto); senza, il deploy si ferma con un errore |
-| `DEPLOY_PATH`                           | variable  | facoltativo, cartella sul VPS (default `/opt/grimorio`)                                         |
+| `DEPLOY_PATH`                           | variable  | facoltativo, cartella sul VPS (default `/opt/tapped`)                                         |
 | `SCRYFALL_CONTACT`                      | variable  | già usata dalla CI notturna (`nightly-compat.yml`)                                              |
 
 Per `DEPLOY_KNOWN_HOSTS`, dal tuo computer: `ssh-keyscan -t ed25519 <host>` stampa una riga `<host> ssh-ed25519 AAAA...`.
@@ -90,7 +90,7 @@ una CI verde su `main`.
 Come root:
 
 ```bash
-mkdir -p /opt/grimorio/deploy && chown -R deploy:deploy /opt/grimorio   # se hai cambiato DEPLOY_PATH, usa quello
+mkdir -p /opt/tapped/deploy && chown -R deploy:deploy /opt/tapped   # se hai cambiato DEPLOY_PATH, usa quello
 ```
 
 Il deploy copia ogni volta `compose`, `Caddyfile`, ecc. dalla cartella `deploy/` del repository. L'unico file che
@@ -98,14 +98,14 @@ Il deploy copia ogni volta `compose`, `Caddyfile`, ecc. dalla cartella `deploy/`
 
 ```bash
 # dal tuo computer, nel repository
-scp deploy/.env.example deploy@<IP>:/opt/grimorio/deploy/.env
+scp deploy/.env.example deploy@<IP>:/opt/tapped/deploy/.env
 # sul VPS
-nano /opt/grimorio/deploy/.env && chmod 600 /opt/grimorio/deploy/.env
+nano /opt/tapped/deploy/.env && chmod 600 /opt/tapped/deploy/.env
 ```
 
 Variabili da impostare (l'elenco completo, commentato, è in `deploy/.env.example`):
 
-- `IMAGE`: `ghcr.io/<owner minuscolo>/grimorio`.
+- `IMAGE`: `ghcr.io/<owner minuscolo>/tapped`.
 - `SITE_DOMAIN`: il nome del sito; `EXTRA_ALLOWED_RANGES` **vuoto**.
 - `POSTGRES_PASSWORD`: `openssl rand -hex 24` (solo lettere e cifre, finisce in un URL).
 - `SCRYFALL_CONTACT`: la tua email o un URL (Scryfall lo richiede nello User-Agent).
@@ -113,7 +113,7 @@ Variabili da impostare (l'elenco completo, commentato, è in `deploy/.env.exampl
 - `S3_*`: bucket e chiavi dell'object storage per i backup (R2, Backblaze B2, Hetzner Object Storage, Wasabi...).
   Crea il bucket a mano e usa una chiave limitata a quel bucket.
 
-Se il pacchetto `grimorio` su ghcr.io è **privato** (lo è per default), il VPS deve poter scaricarlo, una volta sola:
+Se il pacchetto `tapped` su ghcr.io è **privato** (lo è per default), il VPS deve poter scaricarlo, una volta sola:
 crea un Personal Access Token (classic) con il solo permesso `read:packages` e, come `deploy`,
 `echo <TOKEN> | docker login ghcr.io -u <tuo-utente-github> --password-stdin`.
 
@@ -127,7 +127,7 @@ crea un Personal Access Token (classic) con il solo permesso `read:packages` e, 
 2. Sul VPS controlla che i quattro servizi siano su:
 
    ```bash
-   cd /opt/grimorio
+   cd /opt/tapped
    docker compose -f deploy/docker-compose.prod.yml ps
    docker compose -f deploy/docker-compose.prod.yml logs app | tail   # "migrations applied", "Listening on ..."
    ```
@@ -150,12 +150,12 @@ crea un Personal Access Token (classic) con il solo permesso `read:packages` e, 
 ### Verifica prestazioni
 
 L'obiettivo della spec (§6.6) è **p95 < 20 ms** per ricerca lato server, cache esclusa, misurato sull'hardware di
-produzione. La CI gira su runner condivisi più lenti e controlla solo soglie larghe (`GRIMORIO_P95_LIMIT_MS`: 60 ms per il
+produzione. La CI gira su runner condivisi più lenti e controlla solo soglie larghe (`TAPPED_P95_LIMIT_MS`: 60 ms per il
 benchmark sintetico in `ci.yml`, 80 ms per l'indice reale in `nightly-compat.yml`), quindi la misura vera si fa qui, dopo il
 primo import e dopo ogni modifica importante al motore di ricerca:
 
 ```bash
-cd /opt/grimorio
+cd /opt/tapped
 docker compose -f deploy/docker-compose.prod.yml run --rm --no-deps app node deploy/measure-p95.ts
 ```
 
@@ -173,17 +173,32 @@ Annota ogni misura nel registro qui sotto (data, `IMAGE_TAG` da `deploy/.env`, v
 
 ## 7. healthchecks.io
 
-1. Crea un check **Grimorio import**: periodo **1 giorno**, grace time **26 ore** (l'import gira alle 04:00 UTC).
+1. Crea un check **Tapped import**: periodo **1 giorno**, grace time **26 ore** (l'import gira alle 04:00 UTC).
 2. Copia l'URL di ping in `HEALTHCHECK_URL` nel `.env` del VPS e rilancia `docker compose -f deploy/docker-compose.prod.yml up -d`
    (usa l'`IMAGE_TAG` già scritto nel `.env` dall'ultimo deploy).
    L'import chiama l'URL solo se finisce bene: se non arriva per più di 26 ore ricevi l'avviso.
-3. Facoltativo: un secondo check **Grimorio backup** (stessi tempi) con il suo URL in `BACKUP_HEALTHCHECK_URL`. `backup.sh`
+3. Facoltativo: un secondo check **Tapped backup** (stessi tempi) con il suo URL in `BACKUP_HEALTHCHECK_URL`. `backup.sh`
    lo chiama a ogni backup riuscito e su `<URL>/fail` quando fallisce.
+
+### Sito raggiungibile ed errori
+
+healthchecks.io aspetta i ping, non controlla il sito. Per sapere quando il sito non risponde serve un monitor che lo
+interroghi da fuori, per esempio UptimeRobot (piano gratuito):
+
+1. Nuovo monitor **HTTP(s)** su `https://<SITE_DOMAIN>/api/health`, ogni **5 minuti**, avviso via email.
+2. `/api/health` risponde 200 solo se l'app gira e Postgres risponde: copre app, database, Caddy e Cloudflare insieme.
+
+Gli errori inattesi dell'app finiscono nel log con una riga `[error] <codice> <metodo> <percorso>` seguita dallo stack;
+la pagina d'errore mostra lo stesso codice, così una segnalazione si ritrova subito:
+
+```sh
+docker compose -f deploy/docker-compose.prod.yml logs app | grep -A20 '\[error\] <codice>'
+```
 
 ## 8. Backup e ripristino
 
 `deploy/backup.sh` gira ogni notte alle 03:30 UTC dentro `worker`: `pg_dump -Fc` (formato compresso), controlla che il file si
-possa leggere con `pg_restore --list`, lo carica come `<S3_PREFIX>/grimorio-<data>.dump` e cancella i backup più vecchi di
+possa leggere con `pg_restore --list`, lo carica come `<S3_PREFIX>/tapped-<data>.dump` e cancella i backup più vecchi di
 `BACKUP_RETENTION_DAYS` (14). Come client S3 usa **rclone**: un solo binario, parla con qualunque storage compatibile S3 solo
 con variabili d'ambiente (nessun file di configurazione) e sa già cancellare per età (`--min-age`). Ogni errore termina lo
 script con exit code ≠ 0, un messaggio nel log del worker e, se configurato, il ping `/fail`.
@@ -193,17 +208,17 @@ Prova a mano: `docker compose -f deploy/docker-compose.prod.yml exec worker /app
 ### Ripristinare da un backup
 
 ```bash
-cd /opt/grimorio
+cd /opt/tapped
 c="docker compose -f deploy/docker-compose.prod.yml"
 $c stop app                                              # niente scritture durante il ripristino
-$c exec worker /app/deploy/restore.sh                    # l'ultimo backup; oppure ... restore.sh grimorio-20261027T033000Z.dump
+$c exec worker /app/deploy/restore.sh                    # l'ultimo backup; oppure ... restore.sh tapped-20261027T033000Z.dump
 $c up -d app                                             # riparte sull'IMAGE_TAG di deploy/.env, applica eventuali migrazioni, ricarica l'indice
 ```
 
 Per elencare i backup apri il bucket dal pannello del provider.
 Per **verificare** un backup senza toccare i dati in uso, ripristinalo in un database di prova:
-`$c exec postgres createdb -U grimorio prova` poi
-`$c exec -e RESTORE_DATABASE_URL=postgres://grimorio:<password>@postgres:5432/prova worker /app/deploy/restore.sh`.
+`$c exec postgres createdb -U tapped prova` poi
+`$c exec -e RESTORE_DATABASE_URL=postgres://tapped:<password>@postgres:5432/prova worker /app/deploy/restore.sh`.
 Se il VPS è perso: ricrea tutto (punti 1-5), fai partire lo stack, poi ripristina come sopra invece di fare il primo import.
 
 ## 9. Aggiornare l'elenco degli IP di Cloudflare
@@ -227,7 +242,7 @@ Il deploy copia il file sul VPS; `up -d` ricrea il container `caddy` perché il 
   commit precedente e rilancia:
 
   ```bash
-  cd /opt/grimorio
+  cd /opt/tapped
   sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<sha-del-commit-precedente>/' deploy/.env
   docker compose -f deploy/docker-compose.prod.yml up -d app worker
   ```
@@ -242,12 +257,12 @@ Si può far girare lo stesso stack sul proprio computer, in un progetto Compose 
 
 ```bash
 cd deploy && cp .env.example .env   # SITE_DOMAIN=localhost, EXTRA_ALLOWED_RANGES=private_ranges,
-                                    # IMAGE=grimorio-prodtest, IMAGE_TAG=local, POSTGRES_PASSWORD=...
+                                    # IMAGE=tapped-prodtest, IMAGE_TAG=local, POSTGRES_PASSWORD=...
 # docker-compose.build.yml (solo locale) costruisce l'immagine da questo checkout invece di scaricarla
-docker compose -p grimorio-prodtest -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build
+docker compose -p tapped-prodtest -f docker-compose.prod.yml -f docker-compose.build.yml up -d --build
 curl -sk https://localhost/en       # certificato interno di Caddy: -k
-docker compose -p grimorio-prodtest -f docker-compose.prod.yml exec worker node worker/import.ts
-docker compose -p grimorio-prodtest -f docker-compose.prod.yml down -v   # cancella anche i volumi
+docker compose -p tapped-prodtest -f docker-compose.prod.yml exec worker node worker/import.ts
+docker compose -p tapped-prodtest -f docker-compose.prod.yml down -v   # cancella anche i volumi
 ```
 
 `EXTRA_ALLOWED_RANGES` serve solo qui, per far passare la rete interna di Docker nonostante il blocco Cloudflare: in

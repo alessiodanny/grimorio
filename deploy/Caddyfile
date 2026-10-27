@@ -3,7 +3,7 @@
 # the rate limit keyed on it can be trusted (spec §9, Task 15 note).
 #
 # Env:
-#   SITE_DOMAIN            public host name, e.g. grimorio.example.com (Caddy obtains its certificate)
+#   SITE_DOMAIN            public host name, e.g. tapped.example.com (Caddy obtains its certificate)
 #   CLOUDFLARE_RANGES      space-separated Cloudflare CIDRs, from deploy/cloudflare-ips.env
 #   EXTRA_ALLOWED_RANGES   further CIDRs (or `private_ranges`) allowed besides Cloudflare. EMPTY IN
 #                          PRODUCTION; only for testing the stack locally without Cloudflare.

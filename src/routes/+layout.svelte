@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Path } from '$app/types';
-	import { resolve } from '$app/paths';
+	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref, locales, type Locale } from '#lib/paraglide/runtime.js';
@@ -9,10 +9,12 @@
 	import { provideAccent } from '#lib/ui/accent-store.svelte.ts';
 	import AccentStyle from '#lib/ui/AccentStyle.svelte';
 	import Footer from '#lib/ui/Footer.svelte';
+	import KeyboardHelp from '#lib/ui/KeyboardHelp.svelte';
 	import type { LayoutProps } from './$types';
 	import '../app.css';
 
 	let { children }: LayoutProps = $props();
+	let keyboardHelp: KeyboardHelp | undefined = $state();
 
 	provideAccent();
 	// Segnale per i test E2E: da qui in poi la pagina risponde a tastiera e form (prima è solo HTML).
@@ -32,46 +34,54 @@
 
 <div class="flex min-h-dvh flex-col">
 	<header class="border-b border-border px-4 py-3">
-		<div class="mx-auto flex max-w-6xl items-center gap-4">
+		<div class="mx-auto flex max-w-6xl items-center gap-2 sm:gap-4">
 			<a
 				class="flex items-center gap-2 text-lg font-semibold tracking-tight text-text"
 				href={resolve(localizeHref('/') as Path)}
 				aria-label={m.nav_home()}
 			>
-				<svg class="size-6 text-accent" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-					<path d="M12 2 21 12 12 22 3 12Z" />
+				<!-- Il simbolo di tap ({T}) nel colore d'accento. -->
+				<svg class="size-6 shrink-0 text-accent" viewBox="0 0 100 100" aria-hidden="true">
+					<circle cx="50" cy="50" r="50" fill="currentColor" />
+					<path
+						transform="translate(0 -1)"
+						style="fill: var(--bg)"
+						d="M85.332 59.918h-36.004l13.185-9.383c-4.898-3.887-10.566-5.828-16.984-5.828-3.211 0-5.414.613-6.59 1.836-1.184 1.227-1.777 3.445-1.777 6.654 0 8.873 4.563 18.34 13.691 28.396l-10.391 10.521c-12.09-14.705-18.129-27.844-18.129-39.424 0-6.928 2.086-12.447 6.27-16.545 4.18-4.098 9.746-6.148 16.668-6.148 8.453 0 17.664 3.215 27.641 9.635l7.728-13.182 4.692 33.468z"
+					/>
 				</svg>
 				{m.app_name()}
 			</a>
 			<nav aria-label={m.nav_main()} class="ml-auto">
-				<ul class="flex items-center gap-1 text-sm">
+				<ul class="flex items-center gap-0.5 text-sm sm:gap-1">
 					<li>
 						<a
-							class="rounded px-2 py-1 text-text-2 hover:text-text"
+							class="rounded px-1.5 py-1 text-text-2 hover:text-text sm:px-2"
 							href={resolve(localizeHref('/sets') as Path)}>{m.nav_sets()}</a
 						>
 					</li>
 					<li>
 						<a
-							class="rounded px-2 py-1 text-text-2 hover:text-text"
+							class="rounded px-1.5 py-1 text-text-2 hover:text-text sm:px-2"
 							href={resolve(localizeHref('/syntax') as Path)}>{m.nav_syntax()}</a
 						>
 					</li>
 				</ul>
 			</nav>
 			<nav aria-label={m.nav_language()}>
-				<ul class="flex items-center gap-1 text-sm">
+				<ul class="flex items-center gap-0.5 text-sm sm:gap-1">
 					{#each locales as target (target)}
 						<li>
 							<a
-								class="rounded px-2 py-1 text-text-2 hover:text-text aria-[current=true]:bg-surface aria-[current=true]:text-text"
+								class="rounded px-1.5 py-1 text-text-2 hover:text-text aria-[current=true]:bg-surface aria-[current=true]:text-text sm:px-2"
 								href={href(target)}
 								hreflang={target}
 								data-sveltekit-reload
 								lang={target}
 								aria-current={target === locale ? 'true' : undefined}
 							>
-								{languageNames[target]()}
+								<!-- Sui telefoni il codice (IT/EN), che sta nella riga con il resto. -->
+								<span class="uppercase sm:hidden" aria-hidden="true">{target}</span>
+								<span class="sr-only sm:not-sr-only">{languageNames[target]()}</span>
 							</a>
 						</li>
 					{/each}
@@ -84,12 +94,15 @@
 		{@render children()}
 	</main>
 
-	<Footer />
+	<Footer onshortcuts={() => keyboardHelp?.open()} />
 </div>
+
+<KeyboardHelp bind:this={keyboardHelp} />
 
 <!-- Dopo `children`: in SSR la pagina ha già scritto l'accento nello store. -->
 <AccentStyle />
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	<link rel="apple-touch-icon" href={asset('apple-touch-icon.png')} />
 </svelte:head>

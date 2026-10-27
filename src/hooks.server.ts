@@ -1,5 +1,10 @@
 import { building } from '$app/env';
-import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
+import {
+	sequence,
+	type Handle,
+	type HandleServerError,
+	type ServerInit
+} from '@sveltejs/kit/hooks';
 import { db, sql } from '#lib/server/db/index.ts';
 import { startIndexHolder } from '#lib/server/index/holder.ts';
 import { handleParaglide } from '#lib/server/paraglide-handle.ts';
@@ -15,7 +20,23 @@ export const init: ServerInit = () => {
 };
 
 const limiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
+// Anche senza traffico gli IP scaduti escono dalla memoria entro un minuto (lo promette /privacy).
+const sweepTimer = setInterval(() => limiter.sweep(Date.now()), 60_000);
+sweepTimer.unref();
+import.meta.hot?.dispose(() => clearInterval(sweepTimer));
 
 const handleRateLimit = createRateLimitHandle(limiter);
 
 export const handle: Handle = sequence(handleRateLimit, handleParaglide);
+
+/**
+ * Errori inattesi: una riga `[error]` nel log con un codice che la pagina d'errore mostra, così una
+ * segnalazione si ritrova nel log. Si registra la pagina, non chi l'ha chiesta (niente IP: vedi /privacy).
+ */
+export const handleError: HandleServerError = ({ kind, error, event }) => {
+	// 404, `error(...)` e validazioni sono risposte previste: niente log.
+	if (kind !== 'unknown') return;
+	const id = crypto.randomUUID().slice(0, 8);
+	console.error(`[error] ${id} ${event.request.method} ${event.url.pathname}`, error);
+	return { id };
+};

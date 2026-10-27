@@ -14,8 +14,11 @@ export interface PageMeta {
 
 export type CardMeta = PageMeta;
 
+/** Immagine di condivisione del sito (`static/og.png`, 1200×630) per le pagine senza una carta. */
+export const siteImage = (origin: string): string => `${origin}/og.png`;
+
 /**
- * Metadati SEO di una pagina senza immagine (home, espansioni, guida). `path` è il percorso non
+ * Metadati SEO di una pagina senza carta (home, espansioni, guida): l'immagine è quella del sito. `path` è il percorso non
  * localizzato (`/`, `/sets`, `/sets/tle?page=2`); `origin` come in `cardMeta`.
  */
 export function pageMeta(
@@ -28,7 +31,7 @@ export function pageMeta(
 		it: `${origin}${localizeHref(path, { locale: 'it' })}`,
 		en: `${origin}${localizeHref(path, { locale: 'en' })}`
 	};
-	return { ...text, ogImage: null, url: alternates[locale], alternates };
+	return { ...text, ogImage: siteImage(origin), url: alternates[locale], alternates };
 }
 
 const TEXT_LENGTH = 150;
@@ -47,9 +50,9 @@ export function cardMeta(detail: CardView, locale: 'it' | 'en', origin: string):
 		en: `${origin}${localizeHref(path, { locale: 'en' })}`
 	};
 	return {
-		title: `${displayName(detail)} — Grimorio`,
+		title: `${displayName(detail)} — Tapped`,
 		description: excerpt ? `${displayType(detail)} — ${excerpt}` : displayType(detail),
-		ogImage: detail.printing.image?.normal ?? null,
+		ogImage: detail.printing.image?.normal ?? siteImage(origin),
 		url: alternates[locale],
 		alternates
 	};

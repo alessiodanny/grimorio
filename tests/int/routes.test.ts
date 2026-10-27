@@ -32,7 +32,7 @@ beforeEach(() => {
 	const { ctx, index } = seeded();
 	state.index = index;
 	state.db = ctx.db;
-	state.site = 'https://grimorio.example';
+	state.site = 'https://tapped.example';
 });
 
 const url = (path: string) => new URL(path, 'http://internal.test:5173');
@@ -78,7 +78,7 @@ describe('sitemap routes', () => {
 		const xml = await (await call(handler, path, params)).text();
 		const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]!);
 		expect(locs.length).toBeGreaterThan(0);
-		for (const loc of locs) expect(loc.startsWith('https://grimorio.example/')).toBe(true);
+		for (const loc of locs) expect(loc.startsWith('https://tapped.example/')).toBe(true);
 	});
 
 	it.each(cases)(
@@ -94,16 +94,16 @@ describe('sitemap routes', () => {
 
 	it('l’indice elenca i blocchi di carte e quello delle espansioni', async () => {
 		const xml = await (await call(getSitemapIndex, '/sitemap.xml')).text();
-		expect(xml).toContain('<loc>https://grimorio.example/sitemap/cards-0.xml</loc>');
-		expect(xml).toContain('<loc>https://grimorio.example/sitemap/sets.xml</loc>');
+		expect(xml).toContain('<loc>https://tapped.example/sitemap/cards-0.xml</loc>');
+		expect(xml).toContain('<loc>https://tapped.example/sitemap/sets.xml</loc>');
 	});
 
 	it('il blocco di carte ha le pagine /it/card e /en/card', async () => {
 		const xml = await (
 			await call(getCardsSitemap, '/sitemap/cards-0.xml', { chunk: 'cards-0.xml' })
 		).text();
-		expect(xml).toContain('<loc>https://grimorio.example/it/card/');
-		expect(xml).toContain('<loc>https://grimorio.example/en/card/');
+		expect(xml).toContain('<loc>https://tapped.example/it/card/');
+		expect(xml).toContain('<loc>https://tapped.example/en/card/');
 	});
 
 	it.each([

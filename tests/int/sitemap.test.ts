@@ -12,7 +12,7 @@ import {
 } from '../../src/lib/server/pages/sitemap.ts';
 import { useSeededDb } from './seed';
 
-const ORIGIN = 'https://grimorio.example';
+const ORIGIN = 'https://tapped.example';
 
 const seeded = useSeededDb();
 

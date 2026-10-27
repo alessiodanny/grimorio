@@ -9,7 +9,7 @@ import { withTestDb, type TestDbContext } from './setup';
 
 /** Importa le fixture `mini` nel database di prova e ne costruisce l'indice. */
 export async function seedFixtures(ctx: TestDbContext): Promise<SearchIndex> {
-	const tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-seed-'));
+	const tmpDir = await mkdtemp(join(tmpdir(), 'tapped-seed-'));
 	try {
 		const result = await runImport({
 			db: ctx.db,

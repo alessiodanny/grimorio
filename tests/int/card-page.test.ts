@@ -11,7 +11,7 @@ import { withTestDb, type TestDbContext } from './setup';
 
 let tmpDir: string;
 beforeEach(async () => {
-	tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-card-page-test-'));
+	tmpDir = await mkdtemp(join(tmpdir(), 'tapped-card-page-test-'));
 });
 afterEach(async () => {
 	await rm(tmpDir, { recursive: true, force: true });

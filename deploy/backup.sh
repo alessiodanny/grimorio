@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Nightly Postgres backup to S3-compatible object storage (run by supercronic, see deploy/crontab).
 #
-#   pg_dump -Fc (custom format, already compressed) -> <bucket>/<prefix>/grimorio-<UTC timestamp>.dump
+#   pg_dump -Fc (custom format, already compressed) -> <bucket>/<prefix>/tapped-<UTC timestamp>.dump
 #   then delete the dumps older than BACKUP_RETENTION_DAYS (default 14).
 #
 # rclone is used as the S3 client: one static binary, works with any S3-compatible provider
@@ -9,7 +9,7 @@
 # "delete files older than N days" filter. No config file is written.
 #
 # Required env: DATABASE_URL, S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
-# Optional env: S3_REGION (default "auto"), S3_PREFIX (default "grimorio"),
+# Optional env: S3_REGION (default "auto"), S3_PREFIX (default "tapped"),
 #               BACKUP_RETENTION_DAYS (default 14), BACKUP_HEALTHCHECK_URL (pinged on success, "/fail" on failure)
 # Any failure exits non-zero with a message on stderr (supercronic logs it; the healthcheck, if set, goes red).
 set -Eeuo pipefail
@@ -41,21 +41,21 @@ for var in DATABASE_URL S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_
 done
 
 retention_days="${BACKUP_RETENTION_DAYS:-14}"
-prefix="${S3_PREFIX:-grimorio}"
-remote="grimorio:${S3_BUCKET}/${prefix}"
+prefix="${S3_PREFIX:-tapped}"
+remote="tapped:${S3_BUCKET}/${prefix}"
 
-# No config file: the remote is defined by the RCLONE_CONFIG_GRIMORIO_* variables below.
+# No config file: the remote is defined by the RCLONE_CONFIG_TAPPED_* variables below.
 export RCLONE_CONFIG=/dev/null
-export RCLONE_CONFIG_GRIMORIO_TYPE=s3
-export RCLONE_CONFIG_GRIMORIO_PROVIDER=Other
-export RCLONE_CONFIG_GRIMORIO_ENDPOINT="$S3_ENDPOINT"
-export RCLONE_CONFIG_GRIMORIO_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
-export RCLONE_CONFIG_GRIMORIO_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
-export RCLONE_CONFIG_GRIMORIO_REGION="${S3_REGION:-auto}"
+export RCLONE_CONFIG_TAPPED_TYPE=s3
+export RCLONE_CONFIG_TAPPED_PROVIDER=Other
+export RCLONE_CONFIG_TAPPED_ENDPOINT="$S3_ENDPOINT"
+export RCLONE_CONFIG_TAPPED_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
+export RCLONE_CONFIG_TAPPED_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
+export RCLONE_CONFIG_TAPPED_REGION="${S3_REGION:-auto}"
 # The bucket already exists: don't try to create it (keys scoped to one bucket can't).
-export RCLONE_CONFIG_GRIMORIO_NO_CHECK_BUCKET=true
+export RCLONE_CONFIG_TAPPED_NO_CHECK_BUCKET=true
 
-name="grimorio-$(date -u +%Y%m%dT%H%M%SZ).dump"
+name="tapped-$(date -u +%Y%m%dT%H%M%SZ).dump"
 tmp="$(mktemp "${TMPDIR:-/tmp}/${name}.XXXXXX")"
 
 log "dumping the database to $name"
@@ -69,7 +69,7 @@ rclone copyto "$tmp" "${remote}/${name}"
 rclone lsf "${remote}" --include "$name" | grep -qx "$name" # confirm it landed
 
 log "deleting backups older than ${retention_days} days"
-rclone delete "${remote}" --min-age "${retention_days}d" --include 'grimorio-*.dump'
+rclone delete "${remote}" --min-age "${retention_days}d" --include 'tapped-*.dump'
 
 log "done"
 ping_healthcheck ""

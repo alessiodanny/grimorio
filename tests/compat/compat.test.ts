@@ -85,7 +85,7 @@ describe.skipIf(!databaseUrl)('Scryfall compatibility', () => {
 				return;
 			}
 			report.push(
-				`#${i + 1} ${query}  (scryfall ${expected.size}, grimorio ${ids.size})`,
+				`#${i + 1} ${query}  (scryfall ${expected.size}, tapped ${ids.size})`,
 				...notes.map((n) => `    ${n}`),
 				...(missing.length ? [`    missing ${missing.length}: ${list(missing)}`] : []),
 				...(extra.length ? [`    extra ${extra.length}: ${list(extra)}`] : [])

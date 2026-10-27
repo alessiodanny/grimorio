@@ -13,7 +13,7 @@ const TODAY = '2026-10-26';
 
 let tmpDir: string;
 beforeEach(async () => {
-	tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-index-test-'));
+	tmpDir = await mkdtemp(join(tmpdir(), 'tapped-index-test-'));
 });
 afterEach(async () => {
 	await rm(tmpDir, { recursive: true, force: true });

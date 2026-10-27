@@ -3,7 +3,7 @@
 #
 #   docker compose -f deploy/docker-compose.prod.yml stop app
 #   docker compose -f deploy/docker-compose.prod.yml exec worker /app/deploy/restore.sh            # newest backup
-#   docker compose -f deploy/docker-compose.prod.yml exec worker /app/deploy/restore.sh grimorio-20261027T033000Z.dump
+#   docker compose -f deploy/docker-compose.prod.yml exec worker /app/deploy/restore.sh tapped-20261027T033000Z.dump
 #   docker compose -f deploy/docker-compose.prod.yml up -d app
 #
 # Env: the same S3_* and DATABASE_URL as backup.sh; RESTORE_DATABASE_URL overrides the target
@@ -16,18 +16,18 @@ for var in DATABASE_URL S3_ENDPOINT S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_
 done
 
 export RCLONE_CONFIG=/dev/null
-export RCLONE_CONFIG_GRIMORIO_TYPE=s3
-export RCLONE_CONFIG_GRIMORIO_PROVIDER=Other
-export RCLONE_CONFIG_GRIMORIO_ENDPOINT="$S3_ENDPOINT"
-export RCLONE_CONFIG_GRIMORIO_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
-export RCLONE_CONFIG_GRIMORIO_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
-export RCLONE_CONFIG_GRIMORIO_REGION="${S3_REGION:-auto}"
-export RCLONE_CONFIG_GRIMORIO_NO_CHECK_BUCKET=true
+export RCLONE_CONFIG_TAPPED_TYPE=s3
+export RCLONE_CONFIG_TAPPED_PROVIDER=Other
+export RCLONE_CONFIG_TAPPED_ENDPOINT="$S3_ENDPOINT"
+export RCLONE_CONFIG_TAPPED_ACCESS_KEY_ID="$S3_ACCESS_KEY_ID"
+export RCLONE_CONFIG_TAPPED_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
+export RCLONE_CONFIG_TAPPED_REGION="${S3_REGION:-auto}"
+export RCLONE_CONFIG_TAPPED_NO_CHECK_BUCKET=true
 
-remote="grimorio:${S3_BUCKET}/${S3_PREFIX:-grimorio}"
+remote="tapped:${S3_BUCKET}/${S3_PREFIX:-tapped}"
 name="${1:-}"
 if [[ -z "$name" ]]; then
-  name="$(rclone lsf "$remote" --include 'grimorio-*.dump' | sort | tail -n 1)"
+  name="$(rclone lsf "$remote" --include 'tapped-*.dump' | sort | tail -n 1)"
   [[ -n "$name" ]] || { echo "restore: no backups found in $remote" >&2; exit 1; }
 fi
 

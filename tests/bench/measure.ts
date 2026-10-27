@@ -4,7 +4,7 @@
  *
  * The 20 ms target is measured on production-class hardware (see docs/deploy.md, "Verifica
  * prestazioni"). Shared CI runners are slower and noisy, so the workflows raise the ceiling with
- * GRIMORIO_P95_LIMIT_MS; the measured p50/p95/max are always printed.
+ * TAPPED_P95_LIMIT_MS; the measured p50/p95/max are always printed.
  */
 import { search } from '../../src/lib/server/search/search.ts';
 import type { SearchIndex } from '../../src/lib/server/index/build.ts';
@@ -15,13 +15,13 @@ function limitFromEnv(raw: string | undefined): number {
 	if (raw === undefined || raw.trim() === '') return P95_TARGET_MS;
 	const limit = Number(raw);
 	if (!Number.isFinite(limit) || limit <= 0) {
-		throw new Error(`GRIMORIO_P95_LIMIT_MS must be a positive number of ms, got "${raw}"`);
+		throw new Error(`TAPPED_P95_LIMIT_MS must be a positive number of ms, got "${raw}"`);
 	}
 	return limit;
 }
 
-/** The p95 ceiling the tests assert: GRIMORIO_P95_LIMIT_MS, or the spec target. */
-export const P95_LIMIT_MS = limitFromEnv(process.env.GRIMORIO_P95_LIMIT_MS);
+/** The p95 ceiling the tests assert: TAPPED_P95_LIMIT_MS, or the spec target. */
+export const P95_LIMIT_MS = limitFromEnv(process.env.TAPPED_P95_LIMIT_MS);
 export const RUNS = 20;
 
 /** 50 representative queries: names, every operator family, regexes, sorts, unique:prints. */

@@ -19,6 +19,11 @@ describe('keyToAction', () => {
 		expect(key('v')).toEqual({ type: 'cycleView' });
 	});
 
+	it('? apre le scorciatoie, ma non mentre si scrive', () => {
+		expect(key('?')).toEqual({ type: 'help' });
+		expect(key('?', true)).toEqual({ type: 'none' });
+	});
+
 	it('le frecce laterali cambiano pagina', () => {
 		expect(key('ArrowRight')).toEqual({ type: 'page', delta: 1 });
 		expect(key('ArrowLeft')).toEqual({ type: 'page', delta: -1 });

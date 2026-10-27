@@ -9,7 +9,7 @@ import { createDb } from '../../src/lib/server/db/client';
 const MIGRATIONS_FOLDER = fileURLToPath(
 	new URL('../../src/lib/server/db/migrations', import.meta.url)
 );
-const TEMPLATE_DB = 'grimorio_template';
+const TEMPLATE_DB = 'tapped_template';
 
 export type TestDbContext = ReturnType<typeof createDb> & { url: string };
 

@@ -15,7 +15,7 @@
 		<link rel="alternate" hreflang="en" href={meta.alternates.en} />
 		<link rel="alternate" hreflang="x-default" href={meta.alternates.en} />
 		<meta property="og:type" content="website" />
-		<meta property="og:site_name" content="Grimorio" />
+		<meta property="og:site_name" content={m.app_name()} />
 		<meta property="og:title" content={meta.title} />
 		<meta property="og:description" content={meta.description} />
 		<meta property="og:url" content={meta.url} />
