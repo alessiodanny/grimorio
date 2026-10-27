@@ -23,7 +23,7 @@
 
 <div class="flex min-h-dvh flex-col">
 	<header class="border-b border-border px-4 py-3">
-		<div class="mx-auto flex max-w-6xl items-center justify-between gap-4">
+		<div class="mx-auto flex max-w-6xl items-center gap-4">
 			<a
 				class="flex items-center gap-2 text-lg font-semibold tracking-tight text-text"
 				href={resolve(localizeHref('/') as Path)}
@@ -34,6 +34,22 @@
 				</svg>
 				{m.app_name()}
 			</a>
+			<nav aria-label={m.nav_main()} class="ml-auto">
+				<ul class="flex items-center gap-1 text-sm">
+					<li>
+						<a
+							class="rounded px-2 py-1 text-text-2 hover:text-text"
+							href={resolve(localizeHref('/sets') as Path)}>{m.nav_sets()}</a
+						>
+					</li>
+					<li>
+						<a
+							class="rounded px-2 py-1 text-text-2 hover:text-text"
+							href={resolve(localizeHref('/syntax') as Path)}>{m.nav_syntax()}</a
+						>
+					</li>
+				</ul>
+			</nav>
 			<nav aria-label={m.nav_language()}>
 				<ul class="flex items-center gap-1 text-sm">
 					{#each locales as target (target)}

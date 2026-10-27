@@ -2,14 +2,33 @@ import { localizeHref } from '#lib/paraglide/runtime.js';
 import { displayName, displayText, displayType, type CardView } from './card-page.ts';
 import { cardPath } from './results.ts';
 
-export interface CardMeta {
+export interface PageMeta {
 	title: string;
 	description: string;
 	ogImage: string | null;
 	/** URL assoluto di questa pagina nella lingua corrente. */
 	url: string;
-	/** La stessa stampa in ciascuna lingua del sito, con URL assoluti. */
+	/** La stessa pagina in ciascuna lingua del sito, con URL assoluti. */
 	alternates: { it: string; en: string };
+}
+
+export type CardMeta = PageMeta;
+
+/**
+ * Metadati SEO di una pagina senza immagine (home, espansioni, guida). `path` è il percorso non
+ * localizzato (`/`, `/sets`, `/sets/tle?page=2`); `origin` come in `cardMeta`.
+ */
+export function pageMeta(
+	path: string,
+	locale: 'it' | 'en',
+	origin: string,
+	text: { title: string; description: string }
+): PageMeta {
+	const alternates = {
+		it: `${origin}${localizeHref(path, { locale: 'it' })}`,
+		en: `${origin}${localizeHref(path, { locale: 'en' })}`
+	};
+	return { ...text, ogImage: null, url: alternates[locale], alternates };
 }
 
 const TEXT_LENGTH = 150;

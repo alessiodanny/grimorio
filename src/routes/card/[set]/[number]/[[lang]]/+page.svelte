@@ -17,6 +17,7 @@
 	import ManaCost from '#lib/ui/ManaCost.svelte';
 	import { powerToughness, cardPath, type LegalStatus } from '#lib/ui/results.ts';
 	import { cardMeta } from '#lib/ui/seo.ts';
+	import SeoHead from '#lib/ui/SeoHead.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -49,26 +50,7 @@
 	const pt = $derived(detail ? powerToughness(detail) : '');
 </script>
 
-<svelte:head>
-	{#if meta && detail}
-		<title>{meta.title}</title>
-		<meta name="description" content={meta.description} />
-		<link rel="canonical" href={meta.url} />
-		<link rel="alternate" hreflang="it" href={meta.alternates.it} />
-		<link rel="alternate" hreflang="en" href={meta.alternates.en} />
-		<link rel="alternate" hreflang="x-default" href={meta.alternates.en} />
-		<meta property="og:type" content="website" />
-		<meta property="og:site_name" content="Grimorio" />
-		<meta property="og:title" content={meta.title} />
-		<meta property="og:description" content={meta.description} />
-		<meta property="og:url" content={meta.url} />
-		{#if meta.ogImage}
-			<meta property="og:image" content={meta.ogImage} />
-		{/if}
-	{:else}
-		<title>{m.app_name()}</title>
-	{/if}
-</svelte:head>
+<SeoHead meta={detail ? meta : null} />
 
 {#if data.state === 'loading' || !detail || !links}
 	<section role="status">

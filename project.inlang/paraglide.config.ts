@@ -5,7 +5,8 @@ import { defineConfig } from '@inlang/paraglide-js';
  *
  * Ogni pagina vive sotto `/it/...` o `/en/...` (anche la lingua base `en` ha il prefisso);
  * i file in `src/routes` non hanno prefisso: `reroute` (src/hooks.ts) lo toglie.
- * La lingua è decisa solo dall'URL. `/api/*` non è localizzata e resta fuori dal middleware;
+ * La lingua è decisa solo dall'URL. `/api/*` e le sitemap (`/sitemap.xml`, `/sitemap/*`) non sono
+ * localizzate e restano fuori dal middleware;
  * `/` lo salta `handleParaglide` (src/hooks.server.ts) e lo reindirizza
  * `src/routes/+page.server.ts` secondo Accept-Language.
  */
@@ -23,5 +24,9 @@ export default defineConfig({
 			]
 		}
 	],
-	routeStrategies: [{ match: '/api/:path(.*)?', exclude: true }]
+	routeStrategies: [
+		{ match: '/api/:path(.*)?', exclude: true },
+		{ match: '/sitemap.xml', exclude: true },
+		{ match: '/sitemap/:path(.*)?', exclude: true }
+	]
 });

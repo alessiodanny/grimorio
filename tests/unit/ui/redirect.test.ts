@@ -29,7 +29,8 @@ function event(path: string, acceptLanguage?: string) {
 	const headers = acceptLanguage ? { 'accept-language': acceptLanguage } : undefined;
 	return {
 		url: new URL(path, 'http://localhost'),
-		request: new Request('http://localhost' + path, { headers })
+		request: new Request('http://localhost' + path, { headers }),
+		setHeaders: () => {}
 	} as Parameters<typeof load>[0];
 }
 
@@ -60,8 +61,15 @@ describe('/ → /it | /en', () => {
 		expect(redirectOf(() => load(event('/', 'de'))).location).toBe('/en');
 	});
 
-	it('non reindirizza la home localizzata', () => {
-		expect(() => load(event('/it', 'en'))).not.toThrow();
-		expect(() => load(event('/en', 'it'))).not.toThrow();
+	it('non reindirizza la home localizzata: senza indice mostra il caricamento, senza carta', () => {
+		expect(load(event('/it', 'en'))).toEqual({ loading: true, card: null });
+		expect(load(event('/en', 'it'))).toEqual({ loading: true, card: null });
+	});
+
+	it('la home non si conserva in cache (la carta cambia a ogni richiesta)', () => {
+		const headers: Record<string, string>[] = [];
+		const e = { ...event('/it'), setHeaders: (h: Record<string, string>) => headers.push(h) };
+		load(e as Parameters<typeof load>[0]);
+		expect(headers).toEqual([{ 'cache-control': 'no-store' }]);
 	});
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CardPageDetail } from '#lib/server/pages/card.ts';
-import { cardMeta } from '#lib/ui/seo.ts';
+import { cardMeta, pageMeta } from '#lib/ui/seo.ts';
 
 const printing = {
 	id: 'p1',
@@ -113,5 +113,36 @@ describe('cardMeta', () => {
 		const meta = cardMeta(odd, 'en', BASE);
 		expect(meta.ogImage).toBeNull();
 		expect(meta.alternates.it).toBe('https://grimorio.example/it/card/tle/1%E2%98%85');
+	});
+});
+
+describe('pageMeta', () => {
+	it('links the page in both locales and marks the current one', () => {
+		const meta = pageMeta('/sets', 'it', BASE, {
+			title: 'Espansioni – Grimorio',
+			description: 'Elenco'
+		});
+		expect(meta).toEqual({
+			title: 'Espansioni – Grimorio',
+			description: 'Elenco',
+			ogImage: null,
+			url: 'https://grimorio.example/it/sets',
+			alternates: {
+				it: 'https://grimorio.example/it/sets',
+				en: 'https://grimorio.example/en/sets'
+			}
+		});
+	});
+
+	it('maps the home to /it and /en and keeps a query string', () => {
+		const home = pageMeta('/', 'en', BASE, { title: 'G', description: 'd' });
+		expect(home.alternates).toEqual({
+			it: 'https://grimorio.example/it',
+			en: 'https://grimorio.example/en'
+		});
+		expect(home.url).toBe('https://grimorio.example/en');
+		expect(pageMeta('/sets/tle?page=2', 'en', BASE, { title: 't', description: 'd' }).url).toBe(
+			'https://grimorio.example/en/sets/tle?page=2'
+		);
 	});
 });

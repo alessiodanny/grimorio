@@ -33,6 +33,11 @@ describe('routePath (reroute)', () => {
 		expect(route('/it')).toBe('/');
 	});
 
+	it('lascia invariate le sitemap (non localizzate)', () => {
+		expect(route('/sitemap.xml')).toBe('/sitemap.xml');
+		expect(route('/sitemap/cards-0.xml')).toBe('/sitemap/cards-0.xml');
+	});
+
 	it('lascia invariato /api/* e non instrada /it|en/api/* sui file API', () => {
 		expect(route('/api/search')).toBe('/api/search');
 		expect(route('/it/api/search')).toBe('/it/api/search');
@@ -86,6 +91,18 @@ describe('createRateLimitHandle', () => {
 		const handle = make();
 		for (let i = 0; i < 200; i++) expect((await run(handle, '/it/search')).status).toBe(200);
 		expect((await run(handle, '/')).status).toBe(200);
+	});
+
+	it('non limita le sitemap, che non sono API', async () => {
+		const handle = make();
+		for (const [path, routeId] of [
+			['/sitemap.xml', '/sitemap.xml'],
+			['/sitemap/cards-0.xml', '/sitemap/[chunk]'],
+			['/sitemap/sets.xml', '/sitemap/sets.xml']
+		] as const) {
+			for (let i = 0; i < 200; i++)
+				expect((await run(handle, path, undefined, routeId)).status).toBe(200);
+		}
 	});
 
 	it('conta per IP (cf-connecting-ip ha la precedenza)', async () => {
