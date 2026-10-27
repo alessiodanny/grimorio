@@ -16,6 +16,7 @@
 		rarityKey
 	} from '#lib/ui/card-page.ts';
 	import ManaCost from '#lib/ui/ManaCost.svelte';
+	import PriceTable from '#lib/ui/PriceTable.svelte';
 	import RulesText from '#lib/ui/RulesText.svelte';
 	import { powerToughness, cardPath, type LegalStatus } from '#lib/ui/results.ts';
 	import { keyToAction } from '#lib/ui/keyboard.ts';
@@ -44,7 +45,7 @@
 	const detail = $derived(data.state === 'ok' ? data.detail : null);
 	const meta = $derived(data.state === 'ok' ? cardMeta(data.detail, locale, data.origin) : null);
 	const faces = $derived(detail ? faceViews(detail) : []);
-	const links = $derived(detail ? externalLinks(detail, locale) : null);
+	const links = $derived(detail ? externalLinks(detail) : null);
 
 	const money = (value: number | null, currency: 'EUR' | 'USD') =>
 		value === null
@@ -183,10 +184,15 @@
 				</dl>
 			</section>
 
+			<section aria-labelledby="prices-heading">
+				<h2 id="prices-heading" class="mb-2 text-lg font-semibold">{m.prices_heading()}</h2>
+				<PriceTable prices={data.prices} lang={printing.lang} {locale} />
+			</section>
+
 			<section aria-labelledby="links-heading">
 				<h2 id="links-heading" class="mb-2 text-lg font-semibold">{m.card_links()}</h2>
 				<ul class="flex flex-wrap gap-2 text-sm">
-					{#each [{ name: 'Scryfall', url: links.scryfall }, { name: 'Cardmarket', url: links.cardmarket }, { name: 'CardTrader', url: links.cardtrader }] as link (link.name)}
+					{#each [{ name: 'Scryfall', url: links.scryfall, sponsored: false }, { name: 'Cardmarket', url: data.shop.cardmarket, sponsored: data.shop.sponsored.cardmarket }, { name: 'CardTrader', url: data.shop.cardtrader, sponsored: data.shop.sponsored.cardtrader }] as link (link.name)}
 						{#if link.url}
 							<li>
 								<!-- eslint-disable svelte/no-navigation-without-resolve -- link esterno a un altro sito -->
@@ -194,7 +200,7 @@
 									class="inline-block rounded-lg border border-border px-3 py-1.5 hover:border-accent"
 									href={link.url}
 									target="_blank"
-									rel="noopener noreferrer"
+									rel={link.sponsored ? 'sponsored noopener' : 'noopener noreferrer'}
 								>
 									{link.name}<span class="sr-only"> ({m.card_new_tab()})</span>
 								</a>
@@ -252,7 +258,7 @@
 				: m.card_printings_caption({ count: data.printings.total })}
 		</p>
 		<div class="overflow-x-auto rounded-lg border border-border">
-			<table class="w-full min-w-[32rem] text-left text-sm">
+			<table class="w-full min-w-[40rem] text-left text-sm">
 				<thead class="bg-surface text-xs text-text-2 uppercase">
 					<tr>
 						<th scope="col" class="px-3 py-2">{m.card_col_set()}</th>
@@ -261,6 +267,8 @@
 						<th scope="col" class="px-3 py-2">{m.card_col_lang()}</th>
 						<th scope="col" class="px-3 py-2 text-right">{m.card_col_eur()}</th>
 						<th scope="col" class="px-3 py-2 text-right">{m.card_col_usd()}</th>
+						<th scope="col" class="px-3 py-2 text-right" title="Cardmarket">{m.card_col_cm()}</th>
+						<th scope="col" class="px-3 py-2 text-right" title="CardTrader">{m.card_col_ct()}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -283,6 +291,8 @@
 							<td class="px-3 py-1.5">{p.lang.toUpperCase()}</td>
 							<td class="px-3 py-1.5 text-right tabular-nums">{money(p.eur, 'EUR')}</td>
 							<td class="px-3 py-1.5 text-right tabular-nums">{money(p.usd, 'USD')}</td>
+							<td class="px-3 py-1.5 text-right tabular-nums">{money(p.cm, 'EUR')}</td>
+							<td class="px-3 py-1.5 text-right tabular-nums">{money(p.ct, 'EUR')}</td>
 						</tr>
 					{/each}
 				</tbody>

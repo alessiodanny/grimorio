@@ -2,7 +2,12 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { B, G, R, U, W } from '../../query/colors.ts';
 import type { IndexedCard, IndexedPrinting, Localized } from '../../query/types.ts';
 import type { Db } from '../db/client.ts';
-import { printings as printingsTable, rulings } from '../db/schema.ts';
+import {
+	cardmarketPricesCurrent,
+	cardtraderPricesCurrent,
+	printings as printingsTable,
+	rulings
+} from '../db/schema.ts';
 import { printingKey, type SearchIndex } from '../index/build.ts';
 
 export interface CardDetail {
@@ -33,6 +38,8 @@ export interface CardDetail {
 		| 'image'
 		| 'eur'
 		| 'usd'
+		| 'cm'
+		| 'ct'
 		| 'promo'
 		| 'digital'
 	>[];
@@ -87,6 +94,8 @@ function toDetail(card: IndexedCard): Omit<CardDetail, 'rulings'> {
 			image: p.image,
 			eur: p.eur,
 			usd: p.usd,
+			cm: p.cm,
+			ct: p.ct,
 			promo: p.promo,
 			digital: p.digital
 		}))
@@ -116,6 +125,8 @@ export type PageDetailPrinting = IndexedPrinting & {
 	rarity: string;
 	/** Link alla stampa su Scryfall (da `data`, letto solo qui). */
 	scryfallUri: string | null;
+	/** Prodotto Cardmarket (uguale per tutte le lingue della stampa). */
+	cardmarketId: number | null;
 	/** Nome, tipo e testo stampati; le facce sono unite da ` // ` (testo: `\n//\n`). */
 	printedName: string | null;
 	printedTypeLine: string | null;
@@ -151,11 +162,104 @@ export async function getCardByPrinting(
 				printedName: printingsTable.printedName,
 				printedTypeLine: printingsTable.printedTypeLine,
 				printedText: printingsTable.printedText,
-				scryfallUri: sql<string | null>`${printingsTable.data}->>'scryfall_uri'`
+				scryfallUri: sql<string | null>`${printingsTable.data}->>'scryfall_uri'`,
+				cardmarketId: printingsTable.cardmarketId
 			})
 			.from(printingsTable)
 			.where(eq(printingsTable.id, printing.id))
 	]);
 	if (!detail || !row) return null;
 	return { ...detail, printing: { ...printing, ...row } };
+}
+
+/** Prezzi di una stampa in euro (spec fase 2 §7.1); `null` se la fonte non ne ha. */
+export interface PrintingPrices {
+	cardmarket: {
+		low: number | null;
+		trend: number | null;
+		avg30: number | null;
+		lowFoil: number | null;
+		trendFoil: number | null;
+		avg30Foil: number | null;
+		date: string;
+	} | null;
+	cardtrader: {
+		/** Nella lingua della stampa: minimo NM e minimo con CardTrader Zero, normale e foil. */
+		lang: {
+			min: number | null;
+			minZero: number | null;
+			minFoil: number | null;
+			minZeroFoil: number | null;
+		};
+		/** Stesso set e numero, qualsiasi lingua. */
+		anyLang: { min: number | null; minFoil: number | null };
+		blueprintId: number;
+		date: string;
+	} | null;
+}
+
+const euro = (cents: number | null) => (cents === null ? null : cents / 100);
+
+/** Prezzi Cardmarket e CardTrader correnti della stampa mostrata dalla pagina carta. */
+export async function getPrintingPrices(
+	db: Db,
+	printing: Pick<PageDetailPrinting, 'id' | 'set' | 'cn' | 'cardmarketId'>
+): Promise<PrintingPrices> {
+	const cm = cardmarketPricesCurrent;
+	const ct = cardtraderPricesCurrent;
+	const [cmRows, ctRows] = await Promise.all([
+		printing.cardmarketId === null
+			? []
+			: db.select().from(cm).where(eq(cm.idProduct, printing.cardmarketId)),
+		// tutte le lingue della stessa stampa (set + numero), per il minimo in qualsiasi lingua
+		db
+			.select({
+				printingId: ct.printingId,
+				foil: ct.foil,
+				min: ct.min,
+				minZero: ct.minZero,
+				blueprintId: ct.blueprintId,
+				date: ct.date
+			})
+			.from(ct)
+			.innerJoin(printingsTable, eq(printingsTable.id, ct.printingId))
+			.where(
+				sql`${printingsTable.setCode} = ${printing.set} AND ${printingsTable.collectorNumber} = ${printing.cn}`
+			)
+	]);
+
+	const [c] = cmRows;
+	const cardmarket = c
+		? {
+				low: euro(c.low),
+				trend: euro(c.trend),
+				avg30: euro(c.avg30),
+				lowFoil: euro(c.lowFoil),
+				trendFoil: euro(c.trendFoil),
+				avg30Foil: euro(c.avg30Foil),
+				date: c.date
+			}
+		: null;
+
+	if (ctRows.length === 0) return { cardmarket, cardtrader: null };
+	const own = (foil: boolean) =>
+		ctRows.find((r) => r.printingId === printing.id && r.foil === foil);
+	const cheapest = (foil: boolean) => {
+		const mins = ctRows.filter((r) => r.foil === foil && r.min !== null).map((r) => r.min!);
+		return mins.length ? euro(Math.min(...mins)) : null;
+	};
+	return {
+		cardmarket,
+		cardtrader: {
+			lang: {
+				min: euro(own(false)?.min ?? null),
+				minZero: euro(own(false)?.minZero ?? null),
+				minFoil: euro(own(true)?.min ?? null),
+				minZeroFoil: euro(own(true)?.minZero ?? null)
+			},
+			anyLang: { min: cheapest(false), minFoil: cheapest(true) },
+			blueprintId: ctRows[0].blueprintId,
+			date: ctRows[0].date
+		}
+	};
 }

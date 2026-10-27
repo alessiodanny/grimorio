@@ -301,5 +301,19 @@
 	"filters_order_cm": "Prezzo minimo Cardmarket",
 	"filters_order_ct": "Prezzo minimo CardTrader",
 	"syntax_op_cm": "Prezzo più basso in vendita su Cardmarket, in euro, in qualsiasi lingua e condizione.",
-	"syntax_op_ct": "Prezzo più basso su CardTrader, in euro, per copie Near Mint o migliori nella lingua della stampa: con lang:it cerchi le copie italiane."
+	"syntax_op_ct": "Prezzo più basso su CardTrader, in euro, per copie Near Mint o migliori nella lingua della stampa: con lang:it cerchi le copie italiane.",
+	"prices_heading": "Prezzi",
+	"prices_source": "Fonte",
+	"prices_plain": "Normale",
+	"prices_foil": "Foil",
+	"prices_low": "minimo",
+	"prices_trend": "trend",
+	"prices_avg30": "media 30 gg",
+	"prices_nm": "NM da",
+	"prices_zero": "con Zero da",
+	"prices_any_lang": "tutte le lingue",
+	"prices_no_offers": "Nessuna offerta",
+	"prices_updated": "{source} aggiornato il {date}",
+	"card_col_cm": "CM",
+	"card_col_ct": "CT"
 }

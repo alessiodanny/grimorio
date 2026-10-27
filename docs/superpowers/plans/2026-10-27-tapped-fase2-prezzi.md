@@ -440,11 +440,16 @@ export interface PrintingPrices {
   parametro di affiliazione si aggiunge comunque. `rel="sponsored noopener"` quando c'è affiliazione.
 - La tabella delle stampe aggiunge le colonne `CM` e `CT`.
 
-- [ ] **Step 1:** test che falliscono: `shopLinks` con e senza affiliazione (parametri già con `?` o `&` gestiti),
+- [x] **Step 1:** test che falliscono: `shopLinks` con e senza affiliazione (parametri già con `?` o `&` gestiti),
   senza `cardmarketId`; pagina carta con prezzi, senza prezzi ("Nessuna offerta"), con solo una fonte.
-- [ ] **Step 2:** `pnpm test links && pnpm test:int card-page`. Atteso: FAIL. Implementa. Atteso: PASS.
-- [ ] **Step 3:** controllo visivo nel browser a 1280 px e a 375 px: la tabella non esce dallo schermo.
-- [ ] **Step 4:** commit `feat(card): sezione prezzi e link diretti ai negozi`.
+- [x] **Step 2:** `pnpm test links && pnpm test:int card-page`. Atteso: FAIL. Implementa. Atteso: PASS.
+- [x] **Step 3:** controllo visivo nel browser a 1280 px e a 375 px: la tabella non esce dallo schermo.
+- [x] **Step 4:** commit `feat(card): sezione prezzi e link diretti ai negozi`.
+
+> **Fatto.** `getPrintingPrices` sta in `pages/card.ts` (con il tipo `PrintingPrices`), il loader della pagina carta la
+> chiama dopo `getCardByPrinting` e costruisce i link con `shopLinks`. `externalLinks` (UI) ora dà solo il link a
+> Scryfall. Il prezzo Scryfall resta nei dettagli della stampa (EUR · USD) invece di diventare una riga della tabella,
+> perché nell'indice non è separato tra normale e foil. Su schermo stretto la tabella scorre dentro il suo riquadro.
 
 ### Task 11: Anteprima, API e attribuzione
 

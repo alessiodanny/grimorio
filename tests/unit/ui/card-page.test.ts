@@ -88,15 +88,9 @@ describe('legalityRows', () => {
 });
 
 describe('externalLinks and rarityKey', () => {
-	it('searches Cardmarket and CardTrader by the encoded English name and keeps the Scryfall link', () => {
-		const links = externalLinks(make({ name: 'Jace, the Mind Sculptor' }, {}), 'it');
-		expect(links.scryfall).toBe('https://scryfall.com/x');
-		expect(links.cardmarket).toBe(
-			'https://www.cardmarket.com/it/Magic/Products/Search?searchString=Jace%2C%20the%20Mind%20Sculptor'
-		);
-		expect(links.cardtrader).toBe(
-			'https://www.cardtrader.com/search?q=Jace%2C%20the%20Mind%20Sculptor'
-		);
+	it('keeps the Scryfall link (shop links come from the server, see shopLinks)', () => {
+		const links = externalLinks(make({ name: 'Jace, the Mind Sculptor' }, {}));
+		expect(links).toEqual({ scryfall: 'https://scryfall.com/x' });
 	});
 
 	it('names rarities by rank, unknown ranks as special', () => {
@@ -121,6 +115,8 @@ const row = (id: number) => ({
 	released: '2020-01-01',
 	eur: 1,
 	usd: 2,
+	cm: 0.5,
+	ct: null,
 	image: { normal: 'x' },
 	promo: false,
 	digital: false
@@ -145,7 +141,9 @@ describe('printingRows', () => {
 	it('keeps only the fields the table uses', () => {
 		const { rows } = printingRows(all, 'p0', 100);
 		expect(Object.keys(rows[0]).sort()).toEqual([
+			'cm',
 			'cn',
+			'ct',
 			'eur',
 			'id',
 			'lang',

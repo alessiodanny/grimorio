@@ -5,7 +5,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadIndex } from '../../src/lib/server/index/build.ts';
 import { runImport } from '../../src/lib/server/import/run-import.ts';
 import { rulings } from '../../src/lib/server/db/schema.ts';
-import { getCardByPrinting } from '../../src/lib/server/pages/card.ts';
+import { getCardByPrinting, getPrintingPrices } from '../../src/lib/server/pages/card.ts';
+import { runPrices } from '../../src/lib/server/prices/run-prices.ts';
+import {
+	createFakeCardmarket,
+	createFakeCardTrader,
+	fakeCardmarketLow,
+	fakeCardTraderMin
+} from '../fixtures/fake-prices.ts';
 import { createFakeSource } from '../fixtures/fake-source.ts';
 import { withTestDb, type TestDbContext } from './setup';
 
@@ -29,6 +36,54 @@ async function seed(ctx: TestDbContext) {
 	expect(result.status).toBe('succeeded');
 	return loadIndex(ctx.db);
 }
+
+describe('getPrintingPrices', () => {
+	const prices = (ctx: TestDbContext) =>
+		runPrices({
+			db: ctx.db,
+			sql: ctx.sql,
+			sources: { cardmarket: createFakeCardmarket(), cardtrader: createFakeCardTrader() },
+			today: '2026-10-26'
+		});
+
+	it('reads Cardmarket by product and CardTrader for the language and for all of them', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			await prices(ctx);
+			// mid 47 is printed in ko, ja and it; pick the Italian printing
+			const detail = (await getCardByPrinting(ctx.db, index, 'mid', '47', 'it'))!;
+			const result = await getPrintingPrices(ctx.db, detail.printing);
+
+			expect(result.cardtrader).not.toBeNull();
+			const blueprintId = result.cardtrader!.blueprintId;
+			expect(result.cardtrader!.lang).toEqual({
+				min: fakeCardTraderMin(blueprintId) / 100,
+				minZero: blueprintId % 2 === 0 ? fakeCardTraderMin(blueprintId) / 100 : null,
+				minFoil: (fakeCardTraderMin(blueprintId) + 200) / 100,
+				minZeroFoil: blueprintId % 2 === 0 ? (fakeCardTraderMin(blueprintId) + 200) / 100 : null
+			});
+			expect(result.cardtrader!.anyLang.min).toBe(fakeCardTraderMin(blueprintId) / 100);
+			expect(result.cardtrader!.date).toBe('2026-10-26');
+
+			if (detail.printing.cardmarketId !== null) {
+				expect(result.cardmarket!.low).toBe(fakeCardmarketLow(detail.printing.cardmarketId) / 100);
+			} else {
+				expect(result.cardmarket).toBeNull();
+			}
+		});
+	});
+
+	it('is empty for a printing without prices or before the first price job', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const detail = (await getCardByPrinting(ctx.db, index, 'tle', '32', 'it'))!;
+			expect(await getPrintingPrices(ctx.db, detail.printing)).toEqual({
+				cardmarket: null,
+				cardtrader: null
+			});
+		});
+	});
+});
 
 describe('getCardByPrinting', () => {
 	it('returns the Italian printing with its printed fields, artist, rarity and Scryfall link', async () => {

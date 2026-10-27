@@ -84,14 +84,9 @@ export function legalityRows(
 		.sort((a, b) => rank(a.format) - rank(b.format) || a.format.localeCompare(b.format));
 }
 
-/** Link ai negozi: ricerca per nome inglese (Cardmarket e CardTrader non hanno un identificativo in `data`). */
-export function externalLinks(d: CardView, locale: 'it' | 'en') {
-	const name = encodeURIComponent(d.name);
-	return {
-		scryfall: d.printing.scryfallUri,
-		cardmarket: `https://www.cardmarket.com/${locale}/Magic/Products/Search?searchString=${name}`,
-		cardtrader: `https://www.cardtrader.com/search?q=${name}`
-	};
+/** Link a Scryfall; quelli ai negozi li costruisce il server (`shopLinks`, con l'affiliazione). */
+export function externalLinks(d: CardView) {
+	return { scryfall: d.printing.scryfallUri };
 }
 
 /** Colori del bollino di legalità; il significato sta sempre anche nel testo. */
@@ -114,6 +109,8 @@ export interface PrintingRow {
 	released: string;
 	eur: number | null;
 	usd: number | null;
+	cm: number | null;
+	ct: number | null;
 }
 
 /**
@@ -130,7 +127,7 @@ export function printingRows(
 	const ordered = current ? [current, ...printings.filter((p) => p !== current)] : printings;
 	const rows = ordered
 		.slice(0, limit)
-		.map(({ id, set, cn, lang, rarityRank, released, eur, usd }) => ({
+		.map(({ id, set, cn, lang, rarityRank, released, eur, usd, cm, ct }) => ({
 			id,
 			set,
 			cn,
@@ -138,7 +135,9 @@ export function printingRows(
 			rarityRank,
 			released,
 			eur,
-			usd
+			usd,
+			cm,
+			ct
 		}));
 	return { rows, total: printings.length };
 }

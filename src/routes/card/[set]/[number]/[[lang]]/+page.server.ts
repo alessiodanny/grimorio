@@ -1,8 +1,11 @@
 import { error } from '@sveltejs/kit';
+import { CARDMARKET_AFFILIATE_PARAMS, CARDTRADER_AFFILIATE_PARAMS } from '$app/env/private';
 import { PUBLIC_SITE_URL } from '$app/env/public';
 import { db } from '#lib/server/db/index.ts';
 import { getIndex } from '#lib/server/index/holder.ts';
-import { getCardByPrinting } from '#lib/server/pages/card.ts';
+import { getCardByPrinting, getPrintingPrices } from '#lib/server/pages/card.ts';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { shopLinks } from '#lib/server/prices/links.ts';
 import { printingRows } from '#lib/ui/card-page.ts';
 import type { PageServerLoad } from './$types';
 
@@ -20,12 +23,23 @@ export const load: PageServerLoad = async ({ params, url, setHeaders }) => {
 	}
 	const detail = await getCardByPrinting(db, index, params.set, params.number, params.lang ?? 'en');
 	if (!detail) error(404, 'Not found');
+	const prices = await getPrintingPrices(db, detail.printing);
 	// Le stampe viaggiano ridotte alle righe della tabella: per le carte molto ristampate sarebbero megabyte.
 	const { printings, ...card } = detail;
 	return {
 		state: 'ok' as const,
 		detail: card,
 		printings: printingRows(printings, detail.printing.id),
+		prices,
+		shop: shopLinks(
+			{
+				cardmarketId: detail.printing.cardmarketId,
+				blueprintId: prices.cardtrader?.blueprintId ?? null,
+				name: detail.name
+			},
+			getLocale(),
+			{ cardmarket: CARDMARKET_AFFILIATE_PARAMS, cardtrader: CARDTRADER_AFFILIATE_PARAMS }
+		),
 		origin: PUBLIC_SITE_URL ?? url.origin
 	};
 };
