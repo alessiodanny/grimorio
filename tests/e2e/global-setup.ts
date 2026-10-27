@@ -1,0 +1,114 @@
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PostgreSqlContainer } from '@testcontainers/postgresql';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import { createDb } from '../../src/lib/server/db/client.ts';
+import { runImport } from '../../src/lib/server/import/run-import.ts';
+import { createFakeSource } from '../fixtures/fake-source.ts';
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const MIGRATIONS_FOLDER = join(ROOT, 'src/lib/server/db/migrations');
+const READY_TIMEOUT_MS = 60_000;
+
+async function freePort(): Promise<number> {
+	return await new Promise((resolve, reject) => {
+		const probe = createServer();
+		probe.once('error', reject);
+		probe.listen(0, '127.0.0.1', () => {
+			const { port } = probe.address() as { port: number };
+			probe.close(() => resolve(port));
+		});
+	});
+}
+
+/** L'indice si carica in modo asincrono dopo l'avvio: si aspetta che la ricerca risponda. */
+async function waitUntilReady(baseURL: string, server: ChildProcess): Promise<void> {
+	const deadline = Date.now() + READY_TIMEOUT_MS;
+	let last = 'nessuna risposta';
+	while (Date.now() < deadline) {
+		if (server.exitCode !== null) throw new Error(`Il server è terminato (${server.exitCode})`);
+		try {
+			const res = await fetch(`${baseURL}/api/search?q=t:creature`);
+			if (res.ok) return;
+			last = `HTTP ${res.status}`;
+		} catch (err) {
+			last = err instanceof Error ? err.message : String(err);
+		}
+		await new Promise((r) => setTimeout(r, 250));
+	}
+	throw new Error(`Il server non è pronto dopo ${READY_TIMEOUT_MS} ms (${last})`);
+}
+
+function stop(server: ChildProcess): Promise<void> {
+	if (server.exitCode !== null) return Promise.resolve();
+	return new Promise((resolve) => {
+		server.once('exit', () => resolve());
+		server.kill('SIGTERM');
+		setTimeout(() => server.kill('SIGKILL'), 5_000).unref();
+	});
+}
+
+/**
+ * Postgres 17 in un container, migrazioni, fixture `mini`, build e `node build` su una porta libera.
+ * Restituisce la funzione di chiusura (teardown) di Playwright. `PW_SKIP_BUILD=1` riusa `build/`.
+ */
+export default async function globalSetup(): Promise<() => Promise<void>> {
+	const container = await new PostgreSqlContainer('postgres:17').start();
+	let server: ChildProcess | undefined;
+	const teardown = async () => {
+		if (server) await stop(server);
+		await container.stop();
+	};
+
+	try {
+		const databaseUrl = container.getConnectionUri();
+		const { db, sql } = createDb(databaseUrl);
+		const tmpDir = await mkdtemp(join(tmpdir(), 'grimorio-e2e-'));
+		try {
+			await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
+			const result = await runImport({
+				db,
+				sql,
+				source: createFakeSource(),
+				tmpDir,
+				today: new Date().toISOString().slice(0, 10),
+				retryBaseMs: 1
+			});
+			if (result.status !== 'succeeded')
+				throw new Error(`Import fallito: ${JSON.stringify(result)}`);
+		} finally {
+			await sql.end();
+			await rm(tmpDir, { recursive: true, force: true });
+		}
+
+		const port = await freePort();
+		const baseURL = `http://127.0.0.1:${port}`;
+		const env = {
+			...process.env,
+			DATABASE_URL: databaseUrl,
+			PUBLIC_SITE_URL: baseURL,
+			ORIGIN: baseURL,
+			HOST: '127.0.0.1',
+			PORT: String(port)
+		};
+
+		if (process.env.PW_SKIP_BUILD !== '1') {
+			const build = spawnSync('pnpm', ['build'], { cwd: ROOT, env, encoding: 'utf8' });
+			if (build.status !== 0)
+				throw new Error(`pnpm build è fallito\n${build.stdout}\n${build.stderr}`);
+		}
+
+		server = spawn('node', ['build'], { cwd: ROOT, env, stdio: ['ignore', 'inherit', 'inherit'] });
+		await waitUntilReady(baseURL, server);
+
+		process.env.E2E_BASE_URL = baseURL;
+		return teardown;
+	} catch (err) {
+		await teardown();
+		throw err;
+	}
+}

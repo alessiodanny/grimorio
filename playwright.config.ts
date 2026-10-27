@@ -1,7 +1,15 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
+// Il server (Postgres di prova + build + `node build`) lo avvia il globalSetup, che imposta
+// `E2E_BASE_URL`: la porta è libera solo a runtime, e i worker ereditano l'ambiente del processo principale.
 export default defineConfig({
 	testDir: 'tests/e2e',
-	testMatch: '**/*.e2e.{ts,js}',
-	webServer: { command: 'pnpm build && pnpm preview', port: 4173 }
+	testMatch: '**/*.spec.ts',
+	globalSetup: './tests/e2e/global-setup.ts',
+	fullyParallel: true,
+	forbidOnly: !!process.env.CI,
+	retries: 0,
+	reporter: 'list',
+	use: { baseURL: process.env.E2E_BASE_URL, trace: 'retain-on-failure' },
+	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
 });

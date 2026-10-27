@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
@@ -16,6 +17,7 @@
 	} from '#lib/ui/card-page.ts';
 	import ManaCost from '#lib/ui/ManaCost.svelte';
 	import { powerToughness, cardPath, type LegalStatus } from '#lib/ui/results.ts';
+	import { keyToAction } from '#lib/ui/keyboard.ts';
 	import { cardMeta } from '#lib/ui/seo.ts';
 	import SeoHead from '#lib/ui/SeoHead.svelte';
 	import type { PageProps } from './$types';
@@ -48,7 +50,28 @@
 			? '–'
 			: new Intl.NumberFormat(locale, { style: 'currency', currency }).format(value);
 	const pt = $derived(detail ? powerToughness(detail) : '');
+
+	// Esc torna ai risultati (specifica §8.5), ma solo se si arriva da lì: altrimenti non c'è dove tornare.
+	let fromResults = false;
+	afterNavigate(({ from }) => {
+		fromResults = from?.route.id === '/search';
+	});
+
+	function onkeydown(event: KeyboardEvent) {
+		if (event.defaultPrevented || !fromResults) return;
+		const target = event.target instanceof HTMLElement ? event.target : null;
+		const targetIsInput =
+			!!target && (target.matches('input, textarea, select') || target.isContentEditable);
+		const action = keyToAction({
+			key: event.key,
+			targetIsInput,
+			modifier: event.ctrlKey || event.metaKey || event.altKey
+		});
+		if (action.type === 'escape' && !targetIsInput) history.back();
+	}
 </script>
+
+<svelte:window {onkeydown} />
 
 <SeoHead meta={detail ? meta : null} />
 

@@ -1,0 +1,177 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { ACCENTS } from '../../src/lib/ui/accent.ts';
+
+/** Apre una pagina e aspetta che sia idratata (prima di allora tastiera e form non rispondono). */
+async function open(page: Page, path: string) {
+	await page.goto(path);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+}
+
+const searchBox = (page: Page) =>
+	page.getByRole('combobox', { name: /^(Cerca carte|Search cards)$/ });
+
+/** Scrive la query nella barra e preme Invio. */
+async function search(page: Page, query: string) {
+	const box = searchBox(page);
+	await box.fill(query);
+	await box.press('Enter');
+}
+
+const resultsList = (page: Page) => page.getByRole('listbox', { name: /^(Risultati|Results)$/ });
+const rows = (page: Page) => resultsList(page).getByRole('option');
+const selectedRow = (page: Page) => resultsList(page).locator('[role=option][aria-selected=true]');
+const rowName = (row: Locator) => row.locator('span').first();
+
+/** Il colore calcolato di `--accent` e quello di `hex`, nella stessa forma (`rgb(...)`). */
+async function accents(page: Page, hex: string) {
+	return await page.evaluate((expected) => {
+		const probe = document.createElement('i');
+		probe.style.color = expected;
+		document.body.append(probe);
+		const normalized = getComputedStyle(probe).color;
+		probe.remove();
+		return {
+			actual: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),
+			expected: normalized
+		};
+	}, hex);
+}
+
+test('/ reindirizza a /it o /en secondo Accept-Language', async ({ browser, baseURL }) => {
+	for (const [locale, path] of [
+		['it-IT', '/it'],
+		['en-US', '/en'],
+		['de-DE', '/en']
+	]) {
+		const context = await browser.newContext({ baseURL, locale });
+		const page = await context.newPage();
+		await page.goto('/');
+		expect(new URL(page.url()).pathname).toBe(path);
+		await expect(page.locator('h1')).toBeVisible();
+		await context.close();
+	}
+});
+
+test('dalla home la ricerca apre la vista divisa con i risultati', async ({ page }) => {
+	await open(page, '/it');
+	await search(page, 't:creature c:r');
+
+	await expect(page).toHaveURL(/\/it\/search\?q=t%3Acreature\+c%3Ar$/);
+	await expect(resultsList(page)).toBeVisible();
+	await expect(page.getByRole('complementary', { name: 'Anteprima della carta' })).toBeVisible();
+	await expect(rows(page).first()).toBeVisible();
+	await expect(selectedRow(page)).toHaveCount(1);
+});
+
+test('j sposta la selezione e l’anteprima, Invio apre la carta, Esc torna ai risultati', async ({
+	page
+}) => {
+	await open(page, '/it/search?q=t%3Acreature+c%3Ar');
+	const preview = page.getByRole('complementary', { name: 'Anteprima della carta' });
+	const previewName = preview.getByRole('heading', { level: 2 }).getByRole('link');
+	const [first, second, third] = [0, 1, 2].map((i) => rowName(rows(page).nth(i)));
+	await expect(rows(page).nth(2)).toBeVisible();
+	await expect(selectedRow(page)).toContainText((await first.textContent()) ?? '');
+
+	// Il primo `j` può arrivare prima che i gestori siano attivi: si ripete finché la selezione si sposta.
+	await expect(async () => {
+		await page.keyboard.press('j');
+		await expect(rows(page).nth(1)).toHaveAttribute('aria-selected', 'true', { timeout: 500 });
+	}).toPass();
+	await expect(previewName).toHaveText((await second.textContent())!.trim());
+
+	await page.keyboard.press('j');
+	await expect(rows(page).nth(2)).toHaveAttribute('aria-selected', 'true');
+	const name = (await third.textContent())!.trim();
+	await expect(previewName).toHaveText(name);
+
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/it\/card\/[^/]+\/[^/]+/);
+	await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+
+	await page.keyboard.press('Escape');
+	await expect(page).toHaveURL(/\/it\/search\?q=t%3Acreature\+c%3Ar$/);
+	await expect(resultsList(page)).toBeVisible();
+});
+
+test('la ricerca per nome italiano mostra il nome stampato', async ({ page }) => {
+	await open(page, '/it');
+	await search(page, 'fulmine');
+
+	await expect(page).toHaveURL(/\/it\/search\?q=fulmine$/);
+	const first = rows(page).first();
+	await expect(first).toContainText('Fulmine');
+	await expect(first.locator('[title="Lightning Bolt"]')).toHaveCount(1);
+});
+
+test('un errore di sintassi mostra il messaggio e sottolinea la barra', async ({ page }) => {
+	await open(page, '/it');
+	const box = searchBox(page);
+	await box.fill('(t:elf');
+
+	await expect(box).toHaveAttribute('aria-invalid', 'true');
+	const message = page.locator(`#${await box.getAttribute('aria-describedby')}`);
+	await expect(message).toContainText('Errore:');
+	const underlined = page.locator('form[role=search] .hl-error').first();
+	await expect(underlined).toBeVisible();
+	await expect(underlined).toHaveCSS('text-decoration-line', 'underline');
+	await expect(underlined).toHaveCSS('text-decoration-style', 'wavy');
+});
+
+test('il selettore lingua porta alla stessa pagina in inglese', async ({ page }) => {
+	await open(page, '/it/search?q=t%3Acreature');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'it');
+	await expect(searchBox(page)).toHaveAttribute('aria-label', 'Cerca carte');
+
+	await page
+		.getByRole('navigation', { name: 'Lingua' })
+		.getByRole('link', { name: 'English' })
+		.click();
+
+	await expect(page).toHaveURL(/\/en\/search\?q=t%3Acreature$/);
+	await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+	await expect(searchBox(page)).toHaveAttribute('aria-label', 'Search cards');
+	await expect(page.getByRole('navigation', { name: 'Language' })).toBeVisible();
+});
+
+test('con c:c l’accento è argento (--accent calcolato)', async ({ page }) => {
+	await open(page, '/it');
+	const neutral = await accents(page, ACCENTS.neutral);
+	expect(neutral.actual).toBe(neutral.expected);
+
+	await search(page, 'c:c');
+	await expect(page).toHaveURL(/\/it\/search\?q=c%3Ac$/);
+	// L'accento si anima in 200 ms: si aspetta il valore finale.
+	await expect
+		.poll(async () => {
+			const { actual, expected } = await accents(page, ACCENTS.colorless);
+			return actual === expected;
+		})
+		.toBe(true);
+	expect(ACCENTS.colorless).not.toBe(ACCENTS.neutral);
+});
+
+test('il pannello filtri scrive t:<tipo> nella barra e aggiorna i risultati', async ({ page }) => {
+	await open(page, '/en/search?q=c%3Ar');
+	await expect(rows(page).filter({ hasText: 'Lightning Bolt' })).toHaveCount(1);
+
+	await page.getByRole('button', { name: 'Filters' }).click();
+	await page.getByRole('group', { name: 'Search filters' }).getByLabel('Creature').check();
+
+	await expect(searchBox(page)).toHaveValue(/t:creature/);
+	await expect(page).toHaveURL(/q=[^&]*t%3Acreature/);
+	await expect(rows(page).filter({ hasText: 'Shivan Dragon' })).toHaveCount(1);
+	await expect(rows(page).filter({ hasText: 'Lightning Bolt' })).toHaveCount(0);
+});
+
+test('il footer cita Scryfall e la Fan Content Policy', async ({ page }) => {
+	await open(page, '/it');
+	const footer = page.getByRole('contentinfo');
+	await expect(footer.getByRole('link', { name: 'Scryfall' })).toHaveAttribute(
+		'href',
+		'https://scryfall.com'
+	);
+	await expect(footer.getByRole('link', { name: 'Fan Content Policy' })).toBeVisible();
+	await expect(footer).toContainText('Scryfall');
+	await expect(footer).toContainText('Fan Content Policy');
+});

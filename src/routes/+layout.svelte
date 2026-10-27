@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import type { Path } from '$app/types';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -14,10 +15,18 @@
 	let { children }: LayoutProps = $props();
 
 	provideAccent();
+	// Segnale per i test E2E: da qui in poi la pagina risponde a tastiera e form (prima è solo HTML).
+	onMount(() => {
+		document.documentElement.dataset.hydrated = '';
+	});
 	const locale = $derived(getLocale());
 	const languageNames = { it: m.language_it, en: m.language_en };
 	const pathAndQuery = $derived(page.url.pathname + page.url.search);
-	/** Link alla stessa pagina nelle altre lingue (la query resta). */
+	/**
+	 * Link alla stessa pagina nelle altre lingue (la query resta). Ricaricano la pagina (`data-sveltekit-reload`):
+	 * la lingua viene dall'URL e i messaggi compilati non sono reattivi, quindi una navigazione lato client
+	 * cambierebbe l'indirizzo lasciando testi e `<html lang>` nella lingua di prima.
+	 */
 	const href = (target: Locale) => resolve(localizeHref(pathAndQuery, { locale: target }) as Path);
 </script>
 
@@ -58,6 +67,7 @@
 								class="rounded px-2 py-1 text-text-2 hover:text-text aria-[current=true]:bg-surface aria-[current=true]:text-text"
 								href={href(target)}
 								hreflang={target}
+								data-sveltekit-reload
 								lang={target}
 								aria-current={target === locale ? 'true' : undefined}
 							>
