@@ -25,6 +25,7 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- `href` arriva già risolto dalla pagina -->
 			<a
 				id={rowDomId(row)}
+				data-result-link
 				href={href(row)}
 				aria-current={current ? 'true' : undefined}
 				class="block rounded-[4.5%] outline-offset-4 aria-[current=true]:outline-2 aria-[current=true]:outline-accent"

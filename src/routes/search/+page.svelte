@@ -11,7 +11,7 @@
 	import { localizeHref } from '#lib/paraglide/runtime.js';
 	import { accentFor } from '#lib/ui/accent.ts';
 	import { useAccent } from '#lib/ui/accent-store.svelte.ts';
-	import { keyToAction, nextView, VIEWS, type View } from '#lib/ui/keyboard.ts';
+	import { enterOpensSelected, keyToAction, nextView, VIEWS, type View } from '#lib/ui/keyboard.ts';
 	import ManaPips from '#lib/ui/ManaPips.svelte';
 	import { cardPath, rowDomId, type ResultRow } from '#lib/ui/results.ts';
 	import ResultsGrid from '#lib/ui/ResultsGrid.svelte';
@@ -107,9 +107,17 @@
 		if (results.length === 0) return;
 		const index = results.indexOf(selected ?? results[0]);
 		const next = results[Math.min(results.length - 1, Math.max(0, index + delta))];
+		// In griglia e testo ogni scheda è un link: se il focus è nei risultati lo si porta sulla nuova
+		// selezione, così selezione visibile, focus e Invio nativo puntano alla stessa carta.
+		const moveFocus = view !== 'split' && !!document.activeElement?.closest('[data-results]');
 		selectedId = next.printingId;
 		await tick();
-		document.getElementById(rowDomId(next))?.scrollIntoView({ block: 'nearest' });
+		const element = document.getElementById(rowDomId(next));
+		if (moveFocus) {
+			const link = element?.matches('a') ? element : element?.querySelector('a');
+			link?.focus({ preventScroll: true });
+		}
+		element?.scrollIntoView({ block: 'nearest' });
 	}
 
 	function changePage(delta: 1 | -1) {
@@ -144,8 +152,15 @@
 				void move(action.delta);
 				break;
 			case 'open':
-				// Invio su un link o un pulsante fa già il suo mestiere.
-				if (!selected || target?.closest('a, button')) break;
+				// Invio su un link o un pulsante fa già il suo mestiere (tranne sui link dei risultati).
+				if (
+					!selected ||
+					!enterOpensSelected({
+						interactive: !!target?.closest('a, button'),
+						resultLink: !!target?.closest('[data-result-link]')
+					})
+				)
+					break;
 				event.preventDefault();
 				open(selected);
 				break;
@@ -229,7 +244,7 @@
 			</p>
 		{/if}
 	{:else}
-		<div class="mt-4">
+		<div class="mt-4" data-results>
 			{#if view === 'grid'}
 				<ResultsGrid
 					results={data.results}

@@ -42,6 +42,7 @@
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- `href` arriva già risolto dalla pagina -->
 				<a
 					class="font-semibold hover:text-accent"
+					data-result-link
 					href={href(row)}
 					onfocus={() => onselect(row)}
 					title={row.name}>{row.displayName}</a

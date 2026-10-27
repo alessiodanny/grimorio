@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyToAction, nextView } from '#lib/ui/keyboard.ts';
+import { enterOpensSelected, keyToAction, nextView } from '#lib/ui/keyboard.ts';
 
 const key = (k: string, targetIsInput = false, modifier = false) =>
 	keyToAction({ key: k, targetIsInput, modifier });
@@ -51,5 +51,19 @@ describe('nextView', () => {
 		expect(nextView('split')).toBe('grid');
 		expect(nextView('grid')).toBe('text');
 		expect(nextView('text')).toBe('split');
+	});
+});
+
+describe('enterOpensSelected', () => {
+	it('fuori da link e pulsanti apre la carta selezionata', () => {
+		expect(enterOpensSelected({ interactive: false, resultLink: false })).toBe(true);
+	});
+
+	it('su un link di risultato apre comunque la carta selezionata', () => {
+		expect(enterOpensSelected({ interactive: true, resultLink: true })).toBe(true);
+	});
+
+	it('su altri link o pulsanti lascia il comportamento nativo', () => {
+		expect(enterOpensSelected({ interactive: true, resultLink: false })).toBe(false);
 	});
 });
