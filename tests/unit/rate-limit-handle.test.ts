@@ -105,15 +105,23 @@ describe('createRateLimitHandle', () => {
 		}
 	});
 
-	it('conta per IP (cf-connecting-ip ha la precedenza)', async () => {
+	it('conta per IP, quello di getClientAddress (adapter-node, da Caddy)', async () => {
 		const handle = make();
 		for (let i = 0; i < 120; i++) await run(handle, '/api/x', '2.2.2.2');
 		expect((await run(handle, '/api/x', '2.2.2.2')).status).toBe(429);
 		expect((await run(handle, '/api/x', '3.3.3.3')).status).toBe(200);
-		const viaCf = {
-			...event('/api/x', '2.2.2.2'),
-			request: new Request('http://localhost/api/x', { headers: { 'cf-connecting-ip': '4.4.4.4' } })
-		} as unknown as RequestEvent;
-		expect((await handle({ event: viaCf, resolve: pass })).status).toBe(200);
+	});
+
+	it('ignora un cf-connecting-ip scritto dal client', async () => {
+		const handle = make();
+		const spoofed = (n: number) =>
+			({
+				...event('/api/x', '2.2.2.2'),
+				request: new Request('http://localhost/api/x', {
+					headers: { 'cf-connecting-ip': `4.4.4.${n}` }
+				})
+			}) as unknown as RequestEvent;
+		for (let i = 0; i < 120; i++) await handle({ event: spoofed(i), resolve: pass });
+		expect((await handle({ event: spoofed(200), resolve: pass })).status).toBe(429);
 	});
 });

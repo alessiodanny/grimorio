@@ -54,7 +54,8 @@ Verifica con `su - deploy -c "docker compose version"`. Consigliati: aggiornamen
    rete IPv4 di Compose mostra a Caddy l'IP del gateway (172.x) invece di quello di Cloudflare: Caddy risponderebbe 403 a
    ogni richiesta. (Alternativa avanzata, non testata: abilitare IPv6 sul demone Docker e sulla rete di Compose.)
 3. **SSL/TLS → Overview**: modalità **Full (strict)**. Attiva anche **Always Use HTTPS**.
-4. Il VPS accetta solo connessioni dagli IP di Cloudflare, quindi `CF-Connecting-IP` (usato dal rate limit) è affidabile.
+4. Il VPS accetta solo connessioni dagli IP di Cloudflare, quindi `CF-Connecting-IP` è affidabile: Caddy lo passa all'app
+   in `X-Forwarded-For` e adapter-node ne ricava l'IP del client (`getClientAddress()`, usato dal rate limit).
    Il certificato dell'origine lo ottiene Caddy da Let's Encrypt al primo avvio. Se l'emissione fallisce dietro al proxy
    (`docker compose logs caddy` mostra errori ACME), metti per qualche minuto il record su **DNS only** (nuvola grigia),
    riavvia `caddy`, aspetta `certificate obtained successfully` nei log e riattiva il proxy. In alternativa usa un
