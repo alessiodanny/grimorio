@@ -4,7 +4,7 @@ import { IS_VALUES } from '#lib/query/operators/is.ts';
 import { RARITIES } from '#lib/query/operators/printing.ts';
 import { parse } from '#lib/query/parser.ts';
 import type { Node, Token } from '#lib/query/ast.ts';
-import { removeRange } from './pips.ts';
+import { appendTerms, enclosingParens, removeRanges } from './query-edit.ts';
 import { FORMATS } from './suggest.ts';
 
 /** Ciò che il pannello dei filtri sa leggere e scrivere nella query. */
@@ -68,6 +68,8 @@ type Group = 'types' | 'mv' | 'rarity' | 'format' | 'is' | 'sort';
 /** Un termine (o gruppo di rarità) di primo livello che il pannello gestisce. */
 type Managed = {
 	group: Group;
+	/** Solo per `sort`: è il termine `order:` (e non `dir:`). */
+	isOrder?: boolean;
 	/** Intervallo da togliere, parentesi del gruppo comprese. */
 	start: number;
 	end: number;
@@ -148,6 +150,7 @@ function manageTerm(term: Term): Managed | null {
 		return {
 			...base,
 			group: 'sort',
+			isOrder: true,
 			read: (state, seen) => {
 				if (seen.has('order')) return;
 				seen.add('order');
@@ -165,22 +168,6 @@ function manageTerm(term: Term): Managed | null {
 				state.dir = raw;
 			}
 		};
-	}
-	return null;
-}
-
-/** Le parentesi che avvolgono esattamente `node` (da `(` a `)`), se ci sono. */
-function enclosingParens(tokens: Token[], node: Node): { start: number; end: number } | null {
-	const first = tokens.findIndex((token) => token.start >= node.span.start);
-	if (first < 1 || tokens[first - 1].type !== 'lparen') return null;
-	let depth = 0;
-	for (let i = first - 1; i < tokens.length; i++) {
-		if (tokens[i].type === 'lparen') depth++;
-		else if (tokens[i].type === 'rparen' && --depth === 0) {
-			const last = tokens[i - 1];
-			if (last.end !== node.span.end) return null;
-			return { start: tokens[first - 1].start, end: tokens[i].end };
-		}
 	}
 	return null;
 }
@@ -228,6 +215,10 @@ function manageTopLevel(q: string, ast: Node | null) {
 			item = manageRarityGroup(tokens, node);
 		}
 		if (item) managed.push(item);
+	}
+	// Un `dir:` senza `order:` ordina per nome (`bolt dir:desc`): il pannello non lo gestisce e lo lascia dov'è.
+	if (!managed.some((item) => item.group === 'sort' && item.isOrder)) {
+		return { managed: managed.filter((item) => item.group !== 'sort'), tokens };
 	}
 	return { managed, tokens };
 }
@@ -298,7 +289,7 @@ const SLICES: Record<Group, (state: FilterState) => unknown> = {
 export function applyFilters(q: string, state: FilterState): string {
 	const parsed = parse(q);
 	if (!parsed.ok) return q;
-	const { managed, tokens } = manageTopLevel(q, parsed.ast);
+	const { managed } = manageTopLevel(q, parsed.ast);
 	const wanted = canonical(state);
 	const current = stateOf(managed);
 
@@ -307,20 +298,10 @@ export function applyFilters(q: string, state: FilterState): string {
 	);
 	if (changed.length === 0) return q;
 
-	let result = q;
-	const removals = managed
-		.filter((item) => changed.includes(item.group))
-		.sort((a, b) => b.start - a.start);
-	for (const item of removals) result = removeRange(result, item.start, item.end);
-
+	const ranges = managed.filter((item) => changed.includes(item.group));
 	const terms = termsOf(wanted);
-	const added = changed.flatMap((g) => terms[g]);
-	if (added.length === 0) return result;
-
-	// `a or b` alla radice, con un termine in coda, cambierebbe senso (l'AND lega più dell'OR).
-	const root = parsed.ast;
-	if (root?.kind === 'or' && !enclosingParens(tokens, root)) {
-		result = `(${result.trim()})`;
-	}
-	return [result.trim(), ...added].filter(Boolean).join(' ');
+	return appendTerms(
+		removeRanges(q, ranges),
+		changed.flatMap((g) => terms[g])
+	);
 }

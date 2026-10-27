@@ -1,5 +1,6 @@
 import { B, G, R, U, W, parseColorValue } from '#lib/query/colors.ts';
 import { tokenize } from '#lib/query/lexer.ts';
+import { appendTerms, removeRanges } from './query-edit.ts';
 
 export type Pip = 'w' | 'u' | 'b' | 'r' | 'g' | 'c' | 'm';
 
@@ -64,22 +65,13 @@ function replaceValue(q: string, term: ColorTerm, value: string): string {
 	return q.slice(0, term.valueStart) + value + q.slice(term.valueEnd);
 }
 
-/** Toglie `[start, end)` dalla query e ripulisce gli spazi (e le parentesi) rimasti attorno. */
-export function removeRange(q: string, start: number, end: number): string {
-	let before = q.slice(0, start);
-	let after = q.slice(end);
-	if (/^\s/.test(after) && (before === '' || /(\s|\()$/.test(before))) after = after.trimStart();
-	if (/\s$/.test(before) && (after === '' || after.startsWith(')'))) before = before.trimEnd();
-	return before + after;
-}
-
 /**
  * Accende o spegne un pallino: modifica il primo termine `c:` non negato della query,
  * o ne aggiunge uno in fondo. `c` e `m` sostituiscono i colori; cliccati di nuovo tolgono il termine.
  */
 export function togglePip(q: string, pip: Pip): string {
 	const term = findColorTerm(q);
-	if (!term) return `${q.trimEnd()} c:${pip}`.trimStart();
+	if (!term) return appendTerms(q, [`c:${pip}`]);
 
 	const current = readValue(term.value);
 	let next: Pip[];
@@ -92,7 +84,5 @@ export function togglePip(q: string, pip: Pip): string {
 		if (!letters.delete(pip)) letters.add(pip);
 		next = ORDER.filter((letter) => letters.has(letter));
 	}
-	return next.length === 0
-		? removeRange(q, term.start, term.end)
-		: replaceValue(q, term, next.join(''));
+	return next.length === 0 ? removeRanges(q, [term]) : replaceValue(q, term, next.join(''));
 }

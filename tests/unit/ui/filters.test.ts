@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from '#lib/query/parser.ts';
+import type { Node } from '#lib/query/ast.ts';
 import { applyFilters, readFilters, type FilterState } from '#lib/ui/filters.ts';
 
 const EMPTY: FilterState = {
@@ -124,7 +126,8 @@ describe('applyFilters', () => {
 		);
 	});
 	it("scrive dir solo se c'è order", () => {
-		expect(applyFilters('dir:desc', state({ dir: 'desc' }))).toBe('');
+		expect(applyFilters('order:mv dir:desc', state({ order: 'mv', dir: null }))).toBe('order:mv');
+		expect(applyFilters('order:mv dir:desc', state({}))).toBe('');
 		expect(applyFilters('bolt', state({ order: 'mv' }))).toBe('bolt order:mv');
 	});
 	it('mette tra parentesi una query che è un or alla radice, per non cambiarne il senso', () => {
@@ -185,5 +188,70 @@ describe('round-trip', () => {
 			expect(applyFilters(once, s)).toBe(once);
 			expect(readFilters(once)).toEqual(s);
 		}
+	});
+});
+
+/** L'albero senza posizioni: due query con la stessa forma hanno lo stesso senso. */
+function shape(node: Node | null): unknown {
+	if (!node) return null;
+	switch (node.kind) {
+		case 'and':
+		case 'or':
+			return [node.kind, ...node.children.map(shape)];
+		case 'not':
+			return ['not', shape(node.child)];
+		case 'term':
+			return ['term', node.key?.toLowerCase() ?? null, node.op, node.value.type, node.value.raw];
+		case 'exact':
+			return ['exact', node.value];
+	}
+}
+const shapeOf = (q: string) => {
+	const parsed = parse(q);
+	if (!parsed.ok) throw new Error(`query non valida: ${q}`);
+	return shape(parsed.ast);
+};
+
+describe('senso della query', () => {
+	const cleared = state({});
+	// [query, stato, risultato atteso, query con lo stesso senso di ciò che non è del pannello]
+	const cases: [string, FilterState, string, string][] = [
+		['t:creature and x', cleared, 'x', 'x'],
+		['x and t:creature', cleared, 'x', 'x'],
+		['(a or b) and t:creature', cleared, '(a or b)', '(a or b)'],
+		['x and t:creature and y', cleared, 'x and y', 'x y'],
+		['t:creature and mv=3 and x', cleared, 'x', 'x'],
+		['x and t:creature and mv=3', cleared, 'x', 'x'],
+		['x and t:creature mv=3', cleared, 'x', 'x'],
+		['(x and t:creature) y', cleared, '(x and t:creature) y', '(x and t:creature) y'],
+		['bolt or', state({ types: ['instant'] }), 'bolt t:instant or', 'bolt or'],
+		['bolt and', state({ types: ['instant'] }), 'bolt t:instant and', 'bolt and'],
+		['bolt and or', state({ types: ['instant'] }), 'bolt t:instant and or', 'bolt and or'],
+		['or', state({ types: ['instant'] }), 't:instant or', 'or'],
+		['bolt dir:desc', state({ types: ['land'] }), 'bolt dir:desc t:land', 'bolt dir:desc'],
+		['bolt dir:desc t:land', state({}), 'bolt dir:desc', 'bolt dir:desc']
+	];
+	for (const [query, to, expected, rest] of cases) {
+		it(`${query} → ${expected}`, () => {
+			const from = readFilters(query);
+			const result = applyFilters(query, { ...from, ...to });
+			expect(result).toBe(expected);
+			// Ciò che non è del pannello ha lo stesso senso di prima, e si rilegge lo stato scritto.
+			const withoutPanel = applyFilters(result, state({ dir: null }));
+			expect(shapeOf(withoutPanel)).toEqual(shapeOf(rest));
+			expect(readFilters(result)).toEqual({ ...to, dir: null });
+		});
+	}
+	it('un dir: da solo non si legge e non si tocca, anche con altri filtri', () => {
+		expect(readFilters('bolt dir:desc')).toEqual(EMPTY);
+		const q = 'bolt dir:desc t:creature';
+		expect(applyFilters(q, state({ types: ['creature'], mvOp: '<=', mv: 2 }))).toBe(`${q} mv<=2`);
+		// Con un order: aggiunto dal pannello, il dir: già presente lo completa.
+		expect(readFilters(applyFilters('bolt dir:desc', state({ order: 'usd' })))).toEqual(
+			state({ order: 'usd', dir: 'desc' })
+		);
+	});
+	it('un or alla radice con un and in coda resta intatto', () => {
+		expect(applyFilters('x or y and', state({ types: ['land'] }))).toBe('(x or y and) t:land');
 	});
 });

@@ -78,3 +78,18 @@ describe('activePips', () => {
 		expect(activePips('-c:r c:g')).toEqual(new Set(['g']));
 	});
 });
+
+describe('togglePip: il senso del resto della query', () => {
+	it('toglie un and che resterebbe appeso', () => {
+		expect(togglePip('c:r and x', 'r')).toBe('x');
+		expect(togglePip('x and c:r', 'r')).toBe('x');
+		expect(togglePip('(a or b) and c:r', 'r')).toBe('(a or b)');
+		expect(togglePip('x and c:r and y', 'r')).toBe('x and y');
+		expect(togglePip('(x and c:r) y', 'r')).toBe('(x) y');
+	});
+	it('aggiunge prima di un or/and finale che è una parola, e protegge un or alla radice', () => {
+		expect(togglePip('bolt or', 'r')).toBe('bolt c:r or');
+		expect(togglePip('bolt and', 'r')).toBe('bolt c:r and');
+		expect(togglePip('bolt or shock', 'r')).toBe('(bolt or shock) c:r');
+	});
+});
