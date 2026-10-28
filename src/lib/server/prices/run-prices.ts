@@ -19,6 +19,7 @@ import {
 } from './cardtrader.ts';
 import { purgeSessions } from '../auth/session.ts';
 import { purgeNl } from '../nl/retention.ts';
+import { abandonOffers, finishOffers, refreshShipping, startOffers } from './offers-store.ts';
 import { compactHistory } from './retention.ts';
 import { storeCardmarket, storeCardTrader } from './store.ts';
 
@@ -122,6 +123,8 @@ async function cardtrader(
 	}
 
 	const expansions = await client.expansions(await client.magicGameId());
+	// fase 5: the offers of the purchase optimizer, written as the expansions are read
+	const offers = await startOffers(sql, printingsById, printingBySetCnLang);
 	const blueprints: CtBlueprint[] = [];
 	const minima: CtMinimum[] = [];
 	const errors: string[] = [];
@@ -143,15 +146,16 @@ async function cardtrader(
 			if (!language) continue;
 			for (const foil of finishes) {
 				const products = await client.products(expansion.id, { language, foil });
-				for (const [blueprintId, offers] of products) {
-					const other = offers.find((o) => o.currency !== 'EUR');
+				for (const [blueprintId, list] of products) {
+					const other = list.find((o) => o.currency !== 'EUR');
 					if (other) {
 						throw new Error(
 							`La valuta dell'account CardTrader è ${other.currency}: va impostata in EUR`
 						);
 					}
-					minima.push({ blueprintId, lang, foil, ...minimaOf(offers, { language, foil }) });
+					minima.push({ blueprintId, lang, foil, ...minimaOf(list, { language, foil }) });
 				}
+				await offers.add(own, products, { lang, language, foil });
 			}
 		}
 	}
@@ -175,8 +179,9 @@ async function cardtrader(
 		}
 	}
 	await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
-	if (fatal !== null) throw fatal;
-	if (errors.length > expansions.length * MAX_EXPANSION_ERRORS) {
+	if (fatal !== null || errors.length > expansions.length * MAX_EXPANSION_ERRORS) {
+		await abandonOffers(sql);
+		if (fatal !== null) throw fatal;
 		throw new Error(
 			`${errors.length} espansioni su ${expansions.length} illeggibili (${errors[0]})`
 		);
@@ -188,8 +193,19 @@ async function cardtrader(
 		printingsById,
 		printingBySetCnLang
 	);
-	const stored = await storeCardTrader(sql, mapped.rows, blueprints, today);
+	let offerCounts = { offers: 0, sellers: 0 };
+	const stored = await storeCardTrader(sql, mapped.rows, blueprints, today, async (tx) => {
+		offerCounts = await finishOffers(tx, offers, today);
+	}).catch(async (err: unknown) => {
+		await abandonOffers(sql);
+		throw err;
+	});
+	const shipping = await refreshShipping(sql, client, today, { concurrency });
 	return {
+		offers: offerCounts.offers,
+		sellers: offerCounts.sellers,
+		shipping_read: shipping.read,
+		shipping_failed: shipping.failed,
 		expansions: expansions.length,
 		expansion_errors: errors.length,
 		blueprints: blueprints.length,

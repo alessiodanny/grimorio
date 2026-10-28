@@ -11,6 +11,7 @@ import { runPrices, type PriceSources } from '../../src/lib/server/prices/run-pr
 import {
 	createFakeCardmarket,
 	createFakeCardTrader,
+	FAKE_SHIPPING,
 	fakeCardTraderMin,
 	ONLY_PLAYED
 } from '../fixtures/fake-prices.ts';
@@ -232,6 +233,85 @@ describe('runPrices', () => {
 			} finally {
 				await other.end();
 			}
+		});
+	});
+
+	describe('offerte e venditori per l’ottimizzatore (fase 5)', () => {
+		it('salva le offerte dei venditori UE sulle stampe e i venditori con le spedizioni', async () => {
+			await withImported(async (ctx) => {
+				const result = await run(ctx, both());
+				expect(result.cardtrader.status).toBe('succeeded');
+				const counts = result.cardtrader.status === 'succeeded' ? result.cardtrader.counts : {};
+				const offers = await count(ctx, 'cardtrader_offers');
+				expect(offers).toBeGreaterThan(0);
+				expect(counts).toMatchObject({ offers, sellers: 3, shipping_read: 3, shipping_failed: 0 });
+
+				const sellers = await ctx.sql<{ id: number; country: string; shipping: unknown }[]>`
+					SELECT id, country, shipping FROM cardtrader_sellers ORDER BY id`;
+				// the US seller (103) is outside the EU: neither its offers nor the seller are kept
+				expect(sellers.map((s) => [s.id, s.country])).toEqual([
+					[100, 'IT'],
+					[101, 'IT'],
+					[102, 'DE']
+				]);
+				expect(sellers[0].shipping).toEqual([FAKE_SHIPPING]);
+				const [{ n: us }] = await ctx.sql<{ n: number }[]>`
+					SELECT count(*)::int AS n FROM cardtrader_offers WHERE seller_id = 103`;
+				expect(us).toBe(0);
+
+				// every offer sits on a printing in its own language, Played as condition 4
+				const [{ n: orphans }] = await ctx.sql<{ n: number }[]>`
+					SELECT count(*)::int AS n FROM cardtrader_offers o
+					LEFT JOIN printings p ON p.id = o.printing_id WHERE p.id IS NULL`;
+				expect(orphans).toBe(0);
+				const conditions = await ctx.sql<{ condition: number; seller_id: number }[]>`
+					SELECT DISTINCT condition, seller_id FROM cardtrader_offers ORDER BY 1, 2`;
+				expect(conditions).toEqual([
+					{ condition: 1, seller_id: 101 },
+					{ condition: 1, seller_id: 102 },
+					{ condition: 4, seller_id: 100 }
+				]);
+			});
+		});
+
+		it('rilegge le spedizioni solo dopo 7 giorni e conta gli errori senza fallire', async () => {
+			await withImported(async (ctx) => {
+				await run(ctx, both());
+				// a seller seen today that CardTrader no longer knows: its shipping fails, the job does not
+				await ctx.sql`
+					INSERT INTO cardtrader_sellers (id, username, country, pro, zero, seen_on)
+					VALUES (999, 'ghost', 'IT', false, false, ${TODAY})`;
+				await ctx.sql`
+					UPDATE cardtrader_sellers SET shipping_checked_at = now() - interval '8 days' WHERE id = 100`;
+				const again = await run(ctx, both());
+				expect(again.cardtrader.status).toBe('succeeded');
+				expect(again.cardtrader.status === 'succeeded' && again.cardtrader.counts).toMatchObject({
+					shipping_read: 1,
+					shipping_failed: 1
+				});
+			});
+		});
+
+		it('cancella i venditori senza offerte da più di 30 giorni', async () => {
+			await withImported(async (ctx) => {
+				await ctx.sql`
+					INSERT INTO cardtrader_sellers (id, username, country, pro, zero, seen_on)
+					VALUES (998, 'old', 'IT', false, false, '2026-09-01'), (997, 'recent', 'IT', false, false, '2026-10-01')`;
+				await run(ctx, both());
+				const ids = (
+					await ctx.sql<{ id: number }[]>`SELECT id FROM cardtrader_sellers WHERE id > 900`
+				).map((r) => r.id);
+				expect(ids).toEqual([997]);
+			});
+		});
+
+		it('un secondo giro sostituisce le offerte invece di aggiungerle', async () => {
+			await withImported(async (ctx) => {
+				await run(ctx, both());
+				const first = await count(ctx, 'cardtrader_offers');
+				await run(ctx, both());
+				expect(await count(ctx, 'cardtrader_offers')).toBe(first);
+			});
 		});
 	});
 });

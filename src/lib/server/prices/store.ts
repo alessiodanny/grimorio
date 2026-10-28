@@ -137,7 +137,9 @@ export function storeCardTrader(
 	sql: postgres.Sql,
 	minima: (CtMinimum & { printingId: string })[],
 	blueprints: CtBlueprint[],
-	today: string
+	today: string,
+	/** More work in the same transaction (the optimizer's offers, spec fase 5 §10). */
+	also?: (tx: postgres.TransactionSql) => Promise<void>
 ): Promise<StoreResult> {
 	const rows = minima
 		.filter((m) => m.min !== null)
@@ -162,5 +164,6 @@ export function storeCardTrader(
 		for (let i = 0; i < all.length; i += BATCH_SIZE) {
 			await tx`INSERT INTO cardtrader_blueprints ${tx(all.slice(i, i + BATCH_SIZE))}`;
 		}
+		await also?.(tx);
 	});
 }
