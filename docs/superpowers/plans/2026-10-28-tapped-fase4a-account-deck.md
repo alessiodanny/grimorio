@@ -475,12 +475,21 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
   `invalid` 400, `rate_limited` 429); corpo JSON validato a mano come `nlApi`; `Cache-Control: no-store`. Le risposte
   che cambiano le carte restituiscono i `DeckCardFacts` della riga (l'editor non ha l'indice).
 
-- [ ] **Step 1:** test che falliscono: id e slug; CRUD; un altro utente non legge un deck privato né modifica nulla
+- [x] **Step 1:** test che falliscono: id e slug; CRUD; un altro utente non legge un deck privato né modifica nulla
   (anche conoscendo l'id); quantità 0 toglie; spostamento con somma; limiti (201° deck, 501ª riga, 251 copie); copia di
   un deck pubblico altrui sì, privato no; API senza sessione 401; `Content-Type` diverso da JSON 415; import oltre 30
   all'ora 429.
-- [ ] **Step 2:** implementa. `pnpm test -- deck && pnpm test:int deck-repo api-me`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(deck): repository e API interna`.
+- [x] **Step 2:** implementa. `pnpm test -- deck && pnpm test:int deck-repo api-me`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(deck): repository e API interna`.
+
+> **Fatto.** `setCard` ha `{ add: true }` per aggiungere copie ("Aggiungi a un deck") e restituisce le copie
+> risultanti; aggiungendo senza stampa resta quella scelta. `createDeck` accetta già le carte (import e copia) e
+> blocca la riga dell'utente, così due creazioni parallele non superano il limite. Le carte dell'import passano da
+> `previewImport` (`src/lib/server/deck/import.ts`), che anche le pagine useranno; il limite di 30 import l'ora è lì.
+> Le route sono sottili: tutto in `src/lib/server/api/me.ts` (`meRoute` per sessione, JSON e `no-store`). Con le
+> nuove route i tipi di `resolve()` di SvelteKit superano le 25 combinazioni che TypeScript confronta: `resolve(
+> localizeHref(x) as Path)` è diventato `resolve(localized(x))` (`src/lib/ui/localized.ts`) in 13 file.
+
 
 ### Task 11: Pagine dei deck
 

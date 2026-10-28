@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { localizeHref } from '#lib/paraglide/runtime.js';
+
+	import { localized } from '#lib/ui/localized.ts';
 
 	/** Menu di chi è entrato (spec fase 4 §6.1): l'iniziale del nome al posto della foto, che non teniamo. */
 	let { name }: { name: string } = $props();
@@ -37,9 +37,9 @@
 		class="absolute right-0 z-20 mt-2 w-48 rounded border border-border bg-surface p-1 shadow-lg"
 	>
 		<p class="truncate px-3 py-1.5 text-sm text-text-2">{name}</p>
-		<a class={item} href={resolve(localizeHref('/decks') as Path)}>{m.nav_my_decks()}</a>
-		<a class={item} href={resolve(localizeHref('/account') as Path)}>{m.nav_account()}</a>
-		<form method="POST" action={resolve(localizeHref('/logout') as Path)}>
+		<a class={item} href={resolve(localized('/decks'))}>{m.nav_my_decks()}</a>
+		<a class={item} href={resolve(localized('/account'))}>{m.nav_account()}</a>
+		<form method="POST" action={resolve(localized('/logout'))}>
 			<button class={item}>{m.nav_logout()}</button>
 		</form>
 	</div>

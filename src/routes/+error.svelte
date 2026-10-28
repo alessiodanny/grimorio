@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { localizeHref } from '#lib/paraglide/runtime.js';
+
+	import { localized } from '#lib/ui/localized.ts';
 
 	/** 404 della pagina di una stampa, 404 di un'altra pagina, o qualunque altro errore. */
 	const notFound = $derived(page.status === 404);
@@ -30,6 +30,6 @@
 	{/if}
 	<a
 		class="mt-6 inline-block text-accent underline underline-offset-2"
-		href={resolve(localizeHref('/') as Path)}>{m.error_back_home()}</a
+		href={resolve(localized('/'))}>{m.error_back_home()}</a
 	>
 </section>

@@ -1,0 +1,200 @@
+/**
+ * Internal API of the deck editor (spec fase 4 §6.7), under `/api/me/`: only with a session, never
+ * cached, JSON in and out. Errors are `{ error: { code, message } }`. Not a public API.
+ */
+import { json, type RequestEvent } from '@sveltejs/kit';
+import type { DeckCardFacts } from '#lib/deck/types.ts';
+import type { SessionUser } from '../auth/session.ts';
+import type { Db } from '../db/client.ts';
+import type { SearchIndex } from '../index/build.ts';
+import { cardFacts } from '../deck/facts.ts';
+import { allowImport, previewImport, textTooLong } from '../deck/import.ts';
+import { DECK_ID_RE, deckSlug } from '../deck/ids.ts';
+import {
+	cleanDeckInput,
+	createDeck,
+	deleteDeck,
+	isBoard,
+	isUuid,
+	moveCard,
+	recentDecks,
+	replaceCards,
+	setCard,
+	updateDeck,
+	type Deck
+} from '../deck/repo.ts';
+import type { ApiResult } from './handlers.ts';
+
+export interface MeContext {
+	db: Db;
+	index: SearchIndex | null;
+	user: SessionUser;
+}
+
+type Body = Record<string, unknown>;
+
+const error = (
+	status: number,
+	code: string,
+	message: string,
+	headers?: Record<string, string>
+): ApiResult => ({
+	status,
+	body: { error: { code, message } },
+	headers
+});
+const NOT_FOUND = error(404, 'not_found', 'Deck non trovato');
+const LOADING = error(503, 'loading', 'Dati in caricamento');
+const LIMIT = error(422, 'limit', 'Limite raggiunto');
+
+export const deckJson = (deck: Deck) => ({
+	id: deck.id,
+	name: deck.name,
+	slug: deckSlug(deck.name),
+	format: deck.format,
+	description: deck.description,
+	visibility: deck.visibility,
+	coverOracleId: deck.coverOracleId,
+	updatedAt: deck.updatedAt.toISOString()
+});
+
+/** Wraps a handler: session (401), JSON body for writes (415, 400), `no-store`. */
+export async function meRoute(
+	event: Pick<RequestEvent, 'locals' | 'request'>,
+	run: (user: SessionUser, body: Body) => Promise<ApiResult> | ApiResult
+): Promise<Response> {
+	const respond = ({ status, body, headers }: ApiResult) =>
+		json(body ?? null, { status, headers: { ...headers, 'cache-control': 'no-store' } });
+	const user = event.locals.user;
+	if (!user) return respond(error(401, 'unauthorized', 'Accesso richiesto'));
+	let body: Body = {};
+	if (event.request.method !== 'GET' && event.request.method !== 'DELETE') {
+		if (!event.request.headers.get('content-type')?.startsWith('application/json'))
+			return respond(error(415, 'unsupported_media_type', 'Serve application/json'));
+		const parsed = await event.request.json().catch(() => undefined);
+		if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed))
+			return respond(error(400, 'invalid', 'Corpo JSON non valido'));
+		body = parsed as Body;
+	}
+	return respond(await run(user, body));
+}
+
+export async function createDeckApi(ctx: MeContext, body: Body): Promise<ApiResult> {
+	const clean = cleanDeckInput({ format: null, ...body, name: body.name ?? '' });
+	if (!clean.ok) return error(400, 'invalid', `Campo non valido: ${clean.field}`);
+	const deck = await createDeck(ctx.db, ctx.user.id, { ...clean.value, name: clean.value.name! });
+	if (deck === 'limit') return LIMIT;
+	return { status: 201, body: { deck: deckJson(deck) } };
+}
+
+export async function updateDeckApi(ctx: MeContext, id: string, body: Body): Promise<ApiResult> {
+	if (!DECK_ID_RE.test(id)) return NOT_FOUND;
+	const clean = cleanDeckInput(body);
+	if (!clean.ok) return error(400, 'invalid', `Campo non valido: ${clean.field}`);
+	const deck = await updateDeck(ctx.db, ctx.user.id, id, clean.value);
+	return deck ? { status: 200, body: { deck: deckJson(deck) } } : NOT_FOUND;
+}
+
+export async function deleteDeckApi(ctx: MeContext, id: string): Promise<ApiResult> {
+	if (!DECK_ID_RE.test(id) || !(await deleteDeck(ctx.db, ctx.user.id, id))) return NOT_FOUND;
+	return { status: 200, body: { ok: true } };
+}
+
+export interface RowJson {
+	board: string;
+	oracleId: string;
+	printingId: string | null;
+	cardName: string;
+	quantity: number;
+	card: DeckCardFacts | null;
+}
+
+/** `{ board, oracleId, printingId?, quantity, add? }`: sets (or with `add`, adds) the copies. */
+export async function setCardApi(ctx: MeContext, id: string, body: Body): Promise<ApiResult> {
+	if (!DECK_ID_RE.test(id)) return NOT_FOUND;
+	if (!ctx.index) return LOADING;
+	const { board, oracleId, printingId = null, quantity, add = false } = body;
+	if (!isBoard(board) || !isUuid(oracleId))
+		return error(400, 'invalid', 'board o oracleId non validi');
+	if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < (add ? 1 : 0))
+		return error(400, 'invalid', 'quantity non valida');
+	const card = ctx.index.byOracleId.get(oracleId);
+	if (!card) return error(400, 'invalid', 'Carta sconosciuta');
+	if (
+		printingId !== null &&
+		!(isUuid(printingId) && card.printings.some((p) => p.id === printingId))
+	)
+		return error(400, 'invalid', 'Stampa non di questa carta');
+	const outcome = await setCard(
+		ctx.db,
+		ctx.user.id,
+		id,
+		{ board, oracleId, printingId, cardName: card.name, quantity },
+		{ add: add === true }
+	);
+	if (outcome.result !== 'ok') return outcome.result === 'limit' ? LIMIT : NOT_FOUND;
+	const row: RowJson = {
+		board,
+		oracleId,
+		printingId,
+		cardName: card.name,
+		quantity: outcome.quantity,
+		card: cardFacts(ctx.index, oracleId, printingId)
+	};
+	return { status: 200, body: { row } };
+}
+
+export async function moveCardApi(ctx: MeContext, id: string, body: Body): Promise<ApiResult> {
+	if (!DECK_ID_RE.test(id)) return NOT_FOUND;
+	const { oracleId, from, to } = body;
+	if (!isUuid(oracleId) || !isBoard(from) || !isBoard(to))
+		return error(400, 'invalid', 'oracleId, from o to non validi');
+	const result = await moveCard(ctx.db, ctx.user.id, id, { oracleId, from, to });
+	if (result === 'not-found') return NOT_FOUND;
+	if (result === 'limit') return LIMIT;
+	return { status: 200, body: { ok: true } };
+}
+
+function importText(body: Body): string | ApiResult {
+	if (typeof body.text !== 'string') return error(400, 'invalid', 'text mancante');
+	if (textTooLong(body.text)) return error(413, 'too_large', 'Testo troppo lungo');
+	return body.text;
+}
+
+const limited = (retryAfterS: number) =>
+	error(429, 'rate_limited', 'Troppi import, riprova più tardi', {
+		'Retry-After': String(retryAfterS)
+	});
+
+export function previewImportApi(ctx: MeContext, body: Body): ApiResult {
+	if (!ctx.index) return LOADING;
+	const text = importText(body);
+	if (typeof text !== 'string') return text;
+	const { cards: _cards, ...preview } = previewImport(ctx.index, text);
+	void _cards;
+	return { status: 200, body: { preview } };
+}
+
+/** Replaces the cards of a deck with a text list. */
+export async function importApi(
+	ctx: MeContext,
+	id: string,
+	body: Body,
+	now: number = Date.now()
+): Promise<ApiResult> {
+	if (!DECK_ID_RE.test(id)) return NOT_FOUND;
+	if (!ctx.index) return LOADING;
+	const text = importText(body);
+	if (typeof text !== 'string') return text;
+	const allowed = allowImport(ctx.user.id, now);
+	if (!allowed.ok) return limited(allowed.retryAfterS);
+	const { cards, ...preview } = previewImport(ctx.index, text);
+	const result = await replaceCards(ctx.db, ctx.user.id, id, cards);
+	if (result === 'not-found') return NOT_FOUND;
+	if (result === 'limit') return LIMIT;
+	return { status: 200, body: { preview } };
+}
+
+export async function recentDecksApi(ctx: MeContext): Promise<ApiResult> {
+	return { status: 200, body: { decks: await recentDecks(ctx.db, ctx.user.id) } };
+}

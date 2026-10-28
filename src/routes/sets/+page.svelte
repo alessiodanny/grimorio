@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { localized } from '#lib/ui/localized.ts';
 	import { pageMeta } from '#lib/ui/seo.ts';
 	import SeoHead from '#lib/ui/SeoHead.svelte';
 	import SetIcon from '#lib/ui/SetIcon.svelte';
@@ -17,8 +17,7 @@
 			description: m.sets_description()
 		})
 	);
-	const setHref = (code: string) =>
-		resolve(localizeHref(`/sets/${encodeURIComponent(code)}`) as Path);
+	const setHref = (code: string) => resolve(localized(`/sets/${encodeURIComponent(code)}`));
 </script>
 
 <SeoHead {meta} />

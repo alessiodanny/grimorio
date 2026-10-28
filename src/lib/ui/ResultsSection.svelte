@@ -4,9 +4,9 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { localizeHref } from '#lib/paraglide/runtime.js';
+
+	import { localized } from '#lib/ui/localized.ts';
 	import { diagnosticMessage } from '#lib/ui/diagnostic-message.ts';
 	import { enterOpensSelected, keyToAction, nextView, VIEWS, type View } from '#lib/ui/keyboard.ts';
 	import { cardPath, rowDomId, type ResultRow, type ResultsData } from '#lib/ui/results.ts';
@@ -63,11 +63,11 @@
 	};
 	/** Indirizzo localizzato della pagina con i parametri correnti più le modifiche (`null` toglie il parametro). */
 	const pageHref = (changes: Record<string, string | null>) =>
-		resolve(localizeHref(`${path}${queryWith(changes)}`) as Path);
+		resolve(localized(`${path}${queryWith(changes)}`));
 	/** La pagina che ospita la sezione lo usa per le nuove ricerche, così la vista scelta non si perde. */
 	export const hrefWith = pageHref;
 
-	const cardHref = (row: ResultRow) => resolve(localizeHref(cardPath(row)) as Path);
+	const cardHref = (row: ResultRow) => resolve(localized(cardPath(row)));
 	const open = (row: ResultRow) => void goto(cardHref(row));
 	const select = (row: ResultRow) => (selectedId = row.printingId);
 

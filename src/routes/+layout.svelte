@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { replaceState } from '$app/navigation';
-	import type { Path } from '$app/types';
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref, locales, type Locale } from '#lib/paraglide/runtime.js';
+	import { localized } from '#lib/ui/localized.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import { provideAccent } from '#lib/ui/accent-store.svelte.ts';
 	import AccentStyle from '#lib/ui/AccentStyle.svelte';
@@ -42,10 +42,10 @@
 	 * la lingua viene dall'URL e i messaggi compilati non sono reattivi, quindi una navigazione lato client
 	 * cambierebbe l'indirizzo lasciando testi e `<html lang>` nella lingua di prima.
 	 */
-	const href = (target: Locale) => resolve(localizeHref(pathAndQuery, { locale: target }) as Path);
+	const href = (target: Locale) => resolve(localized(pathAndQuery, { locale: target }));
 	/** "Accedi" torna alla pagina in cui si è (fase 4 §4.2). */
 	const loginHref = $derived(
-		`${resolve(localizeHref('/login') as Path)}?next=${encodeURIComponent(localizeHref(pathAndQuery))}`
+		`${resolve(localized('/login'))}?next=${encodeURIComponent(localizeHref(pathAndQuery))}`
 	);
 </script>
 
@@ -54,7 +54,7 @@
 		<div class="mx-auto flex max-w-6xl items-center gap-2 sm:gap-4">
 			<a
 				class="flex items-center gap-2 text-lg font-semibold tracking-tight text-text"
-				href={resolve(localizeHref('/') as Path)}
+				href={resolve(localized('/'))}
 				aria-label={m.nav_home()}
 			>
 				<!-- Il simbolo di tap ({T}) nel colore d'accento. -->
@@ -74,13 +74,13 @@
 					<li>
 						<a
 							class="rounded px-1.5 py-1 text-text-2 hover:text-text sm:px-2"
-							href={resolve(localizeHref('/sets') as Path)}>{m.nav_sets()}</a
+							href={resolve(localized('/sets'))}>{m.nav_sets()}</a
 						>
 					</li>
 					<li>
 						<a
 							class="rounded px-1.5 py-1 text-text-2 hover:text-text sm:px-2"
-							href={resolve(localizeHref('/syntax') as Path)}>{m.nav_syntax()}</a
+							href={resolve(localized('/syntax'))}>{m.nav_syntax()}</a
 						>
 					</li>
 				</ul>

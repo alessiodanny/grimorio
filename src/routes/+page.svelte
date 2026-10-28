@@ -2,9 +2,9 @@
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { localized } from '#lib/ui/localized.ts';
 	import FilterPanel from '#lib/ui/FilterPanel.svelte';
 	import ManaPips from '#lib/ui/ManaPips.svelte';
 	import { cardPath } from '#lib/ui/results.ts';
@@ -39,7 +39,7 @@
 		{ query: m.home_example_6_query, label: m.home_example_6_label }
 	];
 
-	const href = (path: string) => resolve(localizeHref(path) as Path);
+	const href = (path: string) => resolve(localized(path));
 
 	function submit(next: string) {
 		void goto(href(next ? searchPath(next) : '/search'));

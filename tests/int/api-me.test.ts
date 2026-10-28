@@ -1,0 +1,206 @@
+import { describe, expect, it } from 'vitest';
+import {
+	createDeckApi,
+	importApi,
+	meRoute,
+	moveCardApi,
+	previewImportApi,
+	recentDecksApi,
+	setCardApi,
+	updateDeckApi,
+	type MeContext
+} from '../../src/lib/server/api/me.ts';
+import { signIn } from '../../src/lib/server/auth/users.ts';
+import type { Db } from '../../src/lib/server/db/client.ts';
+import { buildMiniIndex } from '../unit/search/mini-index.ts';
+import { withTestDb, type TestDbContext } from './setup';
+
+const index = buildMiniIndex();
+const oracle = (name: string) => index.cards.find((c) => c.name === name)!;
+
+async function ctxFor(ctx: TestDbContext, id: string): Promise<MeContext> {
+	const r = await signIn(ctx.db as Db, 'fake', { id, name: id }, null, 'Player');
+	if (!('userId' in r)) throw new Error('no user');
+	return { db: ctx.db as Db, index, user: { id: r.userId, displayName: id } };
+}
+
+const request = (method: string, body?: string, type = 'application/json') =>
+	new Request('http://localhost/api/me/decks', {
+		method,
+		body,
+		headers: body !== undefined ? { 'content-type': type } : {}
+	});
+
+describe('meRoute', () => {
+	const echo = () => ({ status: 200, body: { ok: true } });
+
+	it('needs a session', async () => {
+		const res = await meRoute(
+			{ locals: { user: null, sessionId: null }, request: request('GET') },
+			echo
+		);
+		expect(res.status).toBe(401);
+		expect(await res.json()).toEqual({
+			error: { code: 'unauthorized', message: 'Accesso richiesto' }
+		});
+	});
+
+	it('needs a JSON object for writes, and is never cached', async () => {
+		const locals = { user: { id: 'u', displayName: 'U' }, sessionId: 's' };
+		expect(
+			(
+				await meRoute(
+					{ locals, request: request('POST', 'name=x', 'application/x-www-form-urlencoded') },
+					echo
+				)
+			).status
+		).toBe(415);
+		expect((await meRoute({ locals, request: request('POST', '{nope') }, echo)).status).toBe(400);
+		expect((await meRoute({ locals, request: request('POST', '[1]') }, echo)).status).toBe(400);
+		const ok = await meRoute({ locals, request: request('POST', '{"a":1}') }, echo);
+		expect(ok.status).toBe(200);
+		expect(ok.headers.get('cache-control')).toBe('no-store');
+		expect((await meRoute({ locals, request: request('DELETE') }, echo)).status).toBe(200);
+	});
+});
+
+describe('deck API', () => {
+	it('creates a deck and changes its fields', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const created = await createDeckApi(alice, { name: 'Burn', format: 'modern' });
+			expect(created).toMatchObject({
+				status: 201,
+				body: { deck: { name: 'Burn', slug: 'burn', visibility: 'private' } }
+			});
+			const id = (created.body as { deck: { id: string } }).deck.id;
+			expect(await createDeckApi(alice, { name: '' })).toMatchObject({
+				status: 400,
+				body: { error: { code: 'invalid' } }
+			});
+			expect(
+				await updateDeckApi(alice, id, { visibility: 'public', description: 'Fast.' })
+			).toMatchObject({
+				status: 200,
+				body: { deck: { visibility: 'public', description: 'Fast.' } }
+			});
+			const bob = await ctxFor(ctx, 'bob');
+			expect(await updateDeckApi(bob, id, { name: 'Stolen' })).toMatchObject({ status: 404 });
+			expect(await updateDeckApi(alice, '../etc', { name: 'x' })).toMatchObject({ status: 404 });
+			expect(await recentDecksApi(alice)).toEqual({
+				status: 200,
+				body: { decks: [{ id, name: 'Burn' }] }
+			});
+		});
+	});
+
+	it('sets cards with the facts of the row, checking card and printing', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const id = ((await createDeckApi(alice, { name: 'Burn' })).body as { deck: { id: string } })
+				.deck.id;
+			const bolt = oracle('Lightning Bolt');
+			const printing = bolt.printings[0].id;
+			const set = await setCardApi(alice, id, {
+				board: 'main',
+				oracleId: bolt.oracleId,
+				printingId: printing,
+				quantity: 4
+			});
+			expect(set).toMatchObject({
+				status: 200,
+				body: {
+					row: {
+						board: 'main',
+						quantity: 4,
+						cardName: 'Lightning Bolt',
+						printingId: printing,
+						card: { name: 'Lightning Bolt', types: ['instant'], printing: { id: printing } }
+					}
+				}
+			});
+			expect(
+				await setCardApi(alice, id, {
+					board: 'main',
+					oracleId: bolt.oracleId,
+					quantity: 1,
+					add: true
+				})
+			).toMatchObject({
+				body: { row: { quantity: 5 } }
+			});
+			const goyf = oracle('Tarmogoyf');
+			for (const body of [
+				{ board: 'deck', oracleId: bolt.oracleId, quantity: 1 },
+				{ board: 'main', oracleId: 'not-a-uuid', quantity: 1 },
+				{ board: 'main', oracleId: '00000000-0000-4000-8000-000000000000', quantity: 1 },
+				{ board: 'main', oracleId: bolt.oracleId, quantity: 1.5 },
+				{ board: 'main', oracleId: bolt.oracleId, quantity: -1 },
+				{ board: 'main', oracleId: bolt.oracleId, quantity: 0, add: true },
+				{ board: 'main', oracleId: bolt.oracleId, printingId: goyf.printings[0].id, quantity: 1 }
+			])
+				expect((await setCardApi(alice, id, body)).status, JSON.stringify(body)).toBe(400);
+			expect(
+				await setCardApi(alice, id, { board: 'main', oracleId: bolt.oracleId, quantity: 251 })
+			).toMatchObject({ status: 422 });
+			const bob = await ctxFor(ctx, 'bob');
+			expect(
+				await setCardApi(bob, id, { board: 'main', oracleId: bolt.oracleId, quantity: 1 })
+			).toMatchObject({ status: 404 });
+			expect(
+				await setCardApi({ ...alice, index: null }, id, {
+					board: 'main',
+					oracleId: bolt.oracleId,
+					quantity: 1
+				})
+			).toMatchObject({
+				status: 503
+			});
+			expect(
+				await moveCardApi(alice, id, { oracleId: bolt.oracleId, from: 'main', to: 'side' })
+			).toMatchObject({ status: 200 });
+			expect(
+				await moveCardApi(alice, id, { oracleId: bolt.oracleId, from: 'main', to: 'side' })
+			).toMatchObject({ status: 404 });
+		});
+	});
+
+	it('previews and imports text lists, within size and rate limits', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const id = ((await createDeckApi(alice, { name: 'Burn' })).body as { deck: { id: string } })
+				.deck.id;
+			const text = '4 Lightning Bolt\n2 Fulmine\n1 Nonexistent Card\n0 Shock\n\n2 Counterspell';
+			const preview = await previewImportApi(alice, { text });
+			expect(preview).toMatchObject({
+				status: 200,
+				body: {
+					preview: {
+						counts: { main: 6, side: 2 },
+						unresolved: [{ line: 3, name: 'Nonexistent Card' }],
+						errors: [{ line: 4, code: 'quantity' }]
+					}
+				}
+			});
+			expect((preview.body as { preview: object }).preview).not.toHaveProperty('cards');
+			expect(await importApi(alice, id, { text })).toMatchObject({ status: 200 });
+			const rows = await ctx.sql`SELECT board, quantity FROM deck_cards ORDER BY board`;
+			expect(rows.map((r) => `${r.board} ${r.quantity}`)).toEqual(['main 6', 'side 2']);
+
+			expect(await previewImportApi(alice, { text: 'x'.repeat(50 * 1024 + 1) })).toMatchObject({
+				status: 413
+			});
+			expect(await previewImportApi(alice, {})).toMatchObject({ status: 400 });
+			const bob = await ctxFor(ctx, 'bob');
+			expect(await importApi(bob, id, { text })).toMatchObject({ status: 404 });
+
+			// 30 imports per hour: alice already did one
+			const now = Date.now();
+			for (let i = 0; i < 29; i++)
+				expect((await importApi(alice, id, { text: '1 Lightning Bolt' }, now)).status).toBe(200);
+			const limited = await importApi(alice, id, { text: '1 Lightning Bolt' }, now);
+			expect(limited).toMatchObject({ status: 429, body: { error: { code: 'rate_limited' } } });
+			expect(Number(limited.headers?.['Retry-After'])).toBeGreaterThan(0);
+		});
+	});
+});

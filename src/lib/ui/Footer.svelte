@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { localizeHref } from '#lib/paraglide/runtime.js';
+
+	import { localized } from '#lib/ui/localized.ts';
 
 	/** Apre l'elenco delle scorciatoie da tastiera. */
 	let { onshortcuts }: { onshortcuts: () => void } = $props();
@@ -35,9 +35,8 @@
 			>{m.footer_fan_after()}
 		</p>
 		<p class="flex flex-wrap gap-x-4 gap-y-1">
-			<a
-				class="text-text underline hover:text-accent"
-				href={resolve(localizeHref('/privacy') as Path)}>{m.footer_privacy()}</a
+			<a class="text-text underline hover:text-accent" href={resolve(localized('/privacy'))}
+				>{m.footer_privacy()}</a
 			>
 			<!-- La tastiera non serve sui telefoni: il pulsante c'è solo da tablet in su. -->
 			<button

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+	import { localized } from '#lib/ui/localized.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -127,7 +127,7 @@
 		<p class="mt-1 text-sm text-text-2">{m.account_data_help()}</p>
 		<a
 			class="{button} mt-3 inline-block"
-			href={resolve(localizeHref('/account/export') as Path)}
+			href={resolve(localized('/account/export'))}
 			download
 			data-sveltekit-reload>{m.account_export()}</a
 		>

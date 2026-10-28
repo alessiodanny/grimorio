@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { localizeHref } from '#lib/paraglide/runtime.js';
+
+	import { localized } from '#lib/ui/localized.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -50,9 +50,8 @@
 	</ul>
 	<p class="mt-6 text-sm text-text-2">
 		{m.login_privacy()}
-		<a
-			class="text-text underline hover:text-accent"
-			href={resolve(localizeHref('/privacy') as Path)}>{m.login_privacy_link()}</a
+		<a class="text-text underline hover:text-accent" href={resolve(localized('/privacy'))}
+			>{m.login_privacy_link()}</a
 		>.
 	</p>
 </section>

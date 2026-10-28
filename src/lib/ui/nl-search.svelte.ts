@@ -1,8 +1,8 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
-import type { Path } from '$app/types';
 import * as m from '#lib/paraglide/messages.js';
-import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+import { getLocale } from '#lib/paraglide/runtime.js';
+import { localized } from '#lib/ui/localized.ts';
 import type { ToastStore } from './toast.svelte.ts';
 
 export type SearchMode = 'syntax' | 'natural';
@@ -87,7 +87,7 @@ export class NlSearch {
 			this.#toasts.show(message, { kind });
 		switch (body.status) {
 			case 'ok':
-				await goto(resolve(localizeHref(nlSearchPath(body.query ?? '', phrase)) as Path));
+				await goto(resolve(localized(nlSearchPath(body.query ?? '', phrase))));
 				break;
 			case 'unsupported':
 				show(body.explanation || m.nl_unsupported());

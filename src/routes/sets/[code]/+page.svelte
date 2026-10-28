@@ -1,8 +1,8 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { localized } from '#lib/ui/localized.ts';
 	import ResultsSection from '#lib/ui/ResultsSection.svelte';
 	import { pageMeta } from '#lib/ui/seo.ts';
 	import SeoHead from '#lib/ui/SeoHead.svelte';
@@ -50,9 +50,8 @@
 				: m.sets_card_count({ count: set.cardCount })}
 		</p>
 		<p class="mt-1 text-sm">
-			<a
-				class="text-accent underline underline-offset-2"
-				href={resolve(localizeHref('/sets') as Path)}>{m.set_back()}</a
+			<a class="text-accent underline underline-offset-2" href={resolve(localized('/sets'))}
+				>{m.set_back()}</a
 			>
 		</p>
 	</div>

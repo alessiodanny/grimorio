@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { Path } from '$app/types';
 	import * as m from '#lib/paraglide/messages.js';
-	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { localized } from '#lib/ui/localized.ts';
 	import CardImage from '#lib/ui/CardImage.svelte';
 	import {
 		allPrintingsPath,
@@ -274,7 +274,7 @@
 				<tbody>
 					{#each data.printings.rows as p (p.id)}
 						{@const current = p.id === printing.id}
-						{@const printingHref = resolve(localizeHref(cardPath(p)) as Path)}
+						{@const printingHref = resolve(localized(cardPath(p)))}
 						<tr class="border-t border-border {current ? 'bg-accent-ink' : 'hover:bg-surface'}">
 							<td class="px-3 py-1.5">
 								<a
@@ -302,7 +302,7 @@
 			<p class="mt-3 text-sm">
 				<a
 					class="text-accent underline underline-offset-2"
-					href={resolve(localizeHref(allPrintingsPath(detail.name)) as Path)}
+					href={resolve(localized(allPrintingsPath(detail.name)))}
 					>{m.card_printings_all({ count: data.printings.total })}</a
 				>
 			</p>
