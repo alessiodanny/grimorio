@@ -42,6 +42,23 @@ function table(index: SearchIndex): Map<string, Array<{ card: IndexedCard; rank:
 	return names;
 }
 
+/**
+ * The card with this name: the best kind of match (§Rank), and a playable card over tokens and other
+ * extras with the same name. `ambiguous` when several cards were left to choose from.
+ */
+export function findCard(
+	index: SearchIndex,
+	name: string
+): { card: IndexedCard; ambiguous: boolean } | null {
+	const matches = table(index).get(nameKey(name));
+	if (!matches) return null;
+	const best = Math.min(...matches.map((m) => m.rank));
+	const candidates = matches.filter((m) => m.rank === best).map((m) => m.card);
+	const playable = candidates.filter((c) => !c.isExtra);
+	const pool = playable.length ? playable : candidates;
+	return { card: pool[0], ambiguous: pool.length > 1 };
+}
+
 export interface ResolvedLine extends ParsedLine {
 	oracleId: string;
 	printingId: string | null;
@@ -54,23 +71,17 @@ export function resolveNames(
 	index: SearchIndex,
 	lines: ParsedLine[]
 ): { resolved: ResolvedLine[]; unresolved: ParsedLine[]; warnings: NameWarning[] } {
-	const names = table(index);
 	const resolved: ResolvedLine[] = [];
 	const unresolved: ParsedLine[] = [];
 	const warnings: NameWarning[] = [];
 	for (const line of lines) {
-		const matches = names.get(nameKey(line.name));
-		if (!matches) {
+		const found = findCard(index, line.name);
+		if (!found) {
 			unresolved.push(line);
 			continue;
 		}
-		const best = Math.min(...matches.map((m) => m.rank));
-		const candidates = matches.filter((m) => m.rank === best).map((m) => m.card);
-		// a playable card wins over tokens and other extras with the same name
-		const playable = candidates.filter((c) => !c.isExtra);
-		const pool = playable.length ? playable : candidates;
-		const card = pool[0];
-		if (pool.length > 1) warnings.push({ line: line.line, code: 'ambiguous', name: line.name });
+		const { card } = found;
+		if (found.ambiguous) warnings.push({ line: line.line, code: 'ambiguous', name: line.name });
 		let printingId: string | null = null;
 		if (line.set) {
 			const matches = card.printings.filter(

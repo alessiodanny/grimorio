@@ -244,9 +244,16 @@ export function resolveRows(index: SearchIndex, rows: CollectionRowInput[]): {
   `finish-unavailable`.
 - Righe uguali (stessa stampa, finitura, lingua, condizione) si sommano.
 
-- [ ] **Step 1:** test che falliscono per ogni via di risoluzione, lingua, finitura, somme, carte sconosciute.
-- [ ] **Step 2:** implementa. `pnpm test -- collection`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(collection): risoluzione delle righe importate`.
+- [x] **Step 1:** test che falliscono per ogni via di risoluzione, lingua, finitura, somme, carte sconosciute.
+- [x] **Step 2:** implementa. `pnpm test -- collection`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(collection): risoluzione delle righe importate`.
+
+> **Fatto.** `resolveRows(index, rows, context)`: il server passa le stampe degli Scryfall ID del file e i codici dei set
+> per nome (letti dal database: una mappa di 547.000 id nell'indice costerebbe memoria). `findCard` estratta da
+> `names.ts`. Indovinando la stampa dal solo nome si preferisce quella con la finitura della riga (una carta normale
+> non finisce su un Secret Lair solo foil). Sui dati veri: Moxfield 100/100 senza avvisi; Archidekt 96/96 e Deckbox
+> 38/38 con il solo avviso "stampa scelta" (non hanno set).
+
 
 ### Task 6: Repository della collezione e valore
 
