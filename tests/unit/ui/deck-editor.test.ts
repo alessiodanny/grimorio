@@ -105,7 +105,7 @@ describe('DeckEditor', () => {
 	});
 
 	it('adds new cards as pending, then with the facts from the server', async () => {
-		const fake = api([serverRow(goyf, 1)]);
+		const fake = api([{ status: 200, body: { ...serverRow(goyf, 1).body, owned: 2 } }]);
 		const { e } = editor([row(bolt, 4)], fake);
 		const done = e.add({ oracleId: goyf.oracleId, name: goyf.name }, 'main');
 		expect(e.stats.counts.main).toBe(4); // pending rows wait for their facts
@@ -118,6 +118,9 @@ describe('DeckEditor', () => {
 		expect(e.row('main', goyf.oracleId)?.pending).toBeUndefined();
 		expect(e.stats.counts.main).toBe(5);
 		expect(fake.calls[0].body).toMatchObject({ add: true, quantity: 1 });
+		// the copies owned of the card just added come with the answer
+		expect(e.owned[goyf.oracleId]).toBe(2);
+		expect(e.missing.rows.map((r) => r.name)).toEqual(['Lightning Bolt']);
 	});
 
 	it('sends the changes of one card in click order', async () => {

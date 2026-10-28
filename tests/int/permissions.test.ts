@@ -20,7 +20,9 @@ vi.mock('$app/env/private', () => ({
 	GOOGLE_CLIENT_SECRET: undefined,
 	DISCORD_CLIENT_ID: undefined,
 	DISCORD_CLIENT_SECRET: undefined,
-	TAPPED_FAKE_OAUTH: '1'
+	TAPPED_FAKE_OAUTH: '1',
+	CARDMARKET_AFFILIATE_PARAMS: undefined,
+	CARDTRADER_AFFILIATE_PARAMS: undefined
 }));
 vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({

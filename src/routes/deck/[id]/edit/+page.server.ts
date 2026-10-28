@@ -3,7 +3,9 @@ import { FORMATS } from '#lib/deck/formats.ts';
 import { requireUser } from '#lib/server/auth/guard.ts';
 import { db } from '#lib/server/db/index.ts';
 import { deckEntries } from '#lib/server/deck/entries.ts';
+import { ownedCounts } from '#lib/server/collection/repo.ts';
 import { DECK_ID_RE, deckSlug } from '#lib/server/deck/ids.ts';
+import { affiliateParams } from '#lib/server/prices/affiliate.ts';
 import { getDeckForViewer } from '#lib/server/deck/repo.ts';
 import { getIndex } from '#lib/server/index/holder.ts';
 import type { PageServerLoad } from './$types';
@@ -31,6 +33,10 @@ export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) 
 			visibility: deck.visibility
 		},
 		rows: deckEntries(index, view.cards),
-		formats: FORMATS
+		formats: FORMATS,
+		owned: Object.fromEntries(
+			await ownedCounts(db, user.id, [...new Set(view.cards.map((c) => c.oracleId))])
+		),
+		affiliate: affiliateParams()
 	};
 };

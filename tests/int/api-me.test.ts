@@ -127,7 +127,7 @@ describe('deck API', () => {
 					add: true
 				})
 			).toMatchObject({
-				body: { row: { quantity: 5 } }
+				body: { row: { quantity: 5 }, owned: 0 }
 			});
 			const goyf = oracle('Tarmogoyf');
 			for (const body of [

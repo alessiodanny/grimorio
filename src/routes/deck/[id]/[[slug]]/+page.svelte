@@ -6,7 +6,9 @@
 	import { checkLegality } from '#lib/deck/legality.ts';
 	import { deckStats } from '#lib/deck/stats.ts';
 	import { EXPORT_FORMATS } from '#lib/deck/text-export.ts';
+	import { missingCards } from '#lib/deck/missing.ts';
 	import DeckList from '#lib/ui/DeckList.svelte';
+	import MissingCards from '#lib/ui/MissingCards.svelte';
 	import DeckStats from '#lib/ui/DeckStats.svelte';
 	import { localized } from '#lib/ui/localized.ts';
 	import { pageMeta } from '#lib/ui/seo.ts';
@@ -23,6 +25,7 @@
 	const ready = $derived(data.loading ? null : data);
 	const stats = $derived(ready ? deckStats(ready.entries) : null);
 	const legality = $derived(ready ? checkLegality(ready.deck.format, ready.entries) : null);
+	const missing = $derived(ready?.owned ? missingCards(ready.entries, ready.owned) : null);
 	const date = $derived(new Intl.DateTimeFormat(getLocale(), { dateStyle: 'long' }));
 	const commanders = $derived(
 		ready?.entries.filter((e) => e.board === 'commander' && e.card).map((e) => e.card!.name) ?? []
@@ -157,7 +160,16 @@
 						onclick={() => (view = 'images')}>{m.deck_view_images()}</button
 					>
 				</div>
-				<DeckList entries={ready.entries} {view} />
+				{#if missing && ready.affiliate}
+					<div class="mb-4">
+						<MissingCards
+							{missing}
+							affiliate={ready.affiliate}
+							filename={`${ready.deck.slug}-missing.txt`}
+						/>
+					</div>
+				{/if}
+				<DeckList entries={ready.entries} {view} owned={ready.owned} />
 			{:else}
 				<p class="text-text-2">{m.deck_empty()}</p>
 			{/if}

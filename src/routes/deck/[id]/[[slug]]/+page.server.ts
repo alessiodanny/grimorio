@@ -4,7 +4,9 @@ import { requireUser } from '#lib/server/auth/guard.ts';
 import { localeOfPath } from '#lib/server/auth/next.ts';
 import { db } from '#lib/server/db/index.ts';
 import { DECK_ID_RE, deckSlug } from '#lib/server/deck/ids.ts';
+import { ownedCounts } from '#lib/server/collection/repo.ts';
 import { DECK_LIMITS } from '#lib/server/deck/limits.ts';
+import { affiliateParams } from '#lib/server/prices/affiliate.ts';
 import { copyDeck, getDeckForViewer } from '#lib/server/deck/repo.ts';
 import { getIndex } from '#lib/server/index/holder.ts';
 import { deckPage } from '#lib/server/pages/decks.ts';
@@ -28,7 +30,20 @@ export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) 
 		setHeaders({ 'cache-control': 'no-store' });
 		return { loading: true as const, name: view.deck.name };
 	}
-	return { loading: false as const, ...deckPage(index, view), signedIn: !!locals.user };
+	// fase 4 §7.4: le copie possedute, solo per il proprietario (mai la collezione dell'autore a un visitatore)
+	const owned =
+		view.isOwner && locals.user
+			? Object.fromEntries(
+					await ownedCounts(db, locals.user.id, [...new Set(view.cards.map((c) => c.oracleId))])
+				)
+			: null;
+	return {
+		loading: false as const,
+		...deckPage(index, view),
+		signedIn: !!locals.user,
+		owned,
+		affiliate: owned ? affiliateParams() : null
+	};
 };
 
 export const actions: Actions = {

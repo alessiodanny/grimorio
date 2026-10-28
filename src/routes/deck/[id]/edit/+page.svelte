@@ -10,6 +10,7 @@
 	import DeckList from '#lib/ui/DeckList.svelte';
 	import DeckStats from '#lib/ui/DeckStats.svelte';
 	import EditorSearch from '#lib/ui/EditorSearch.svelte';
+	import MissingCards from '#lib/ui/MissingCards.svelte';
 	import { localized } from '#lib/ui/localized.ts';
 	import PrintingPicker from '#lib/ui/PrintingPicker.svelte';
 	import { useToasts } from '#lib/ui/toast.svelte.ts';
@@ -29,7 +30,7 @@
 		data.loading
 			? null
 			: new DeckEditor(
-					{ fields: { ...data.fields }, rows: data.rows },
+					{ fields: { ...data.fields }, rows: data.rows, owned: data.owned },
 					{
 						base: resolve('/api/me/decks/[id]', { id: data.id }),
 						onerror: (error) => toasts.show(ERRORS[error](), { kind: 'error' })
@@ -161,7 +162,14 @@
 	<div class="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
 		<div class="min-w-0">
 			{#if editor.rows.length}
-				<DeckList entries={editor.rows} columns={false}>
+				<div class="mb-4">
+					<MissingCards
+						missing={editor.missing}
+						affiliate={data.affiliate}
+						filename={`${data.slug}-missing.txt`}
+					/>
+				</div>
+				<DeckList entries={editor.rows} columns={false} owned={editor.owned}>
 					{#snippet actions(row: EditorRow)}
 						{@const name = row.card?.name ?? row.cardName}
 						<span class="flex shrink-0 items-center gap-1 max-sm:ml-auto">

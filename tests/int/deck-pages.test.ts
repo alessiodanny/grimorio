@@ -4,6 +4,7 @@ import type { SessionUser } from '../../src/lib/server/auth/session.ts';
 import { deleteUser, signIn } from '../../src/lib/server/auth/users.ts';
 import type { Db } from '../../src/lib/server/db/client.ts';
 import type { SearchIndex } from '../../src/lib/server/index/build.ts';
+import { setItem } from '../../src/lib/server/collection/repo.ts';
 import { createDeck, updateDeck } from '../../src/lib/server/deck/repo.ts';
 import { useSeededDb } from './seed';
 
@@ -11,6 +12,10 @@ const state = vi.hoisted(() => ({
 	index: null as SearchIndex | null,
 	db: null as unknown,
 	site: 'https://tapped.example' as string | undefined
+}));
+vi.mock('$app/env/private', () => ({
+	CARDMARKET_AFFILIATE_PARAMS: undefined,
+	CARDTRADER_AFFILIATE_PARAMS: undefined
 }));
 vi.mock('$app/env/public', () => ({
 	get PUBLIC_SITE_URL() {
@@ -286,6 +291,43 @@ describe('/deck/[id]/[[slug]]', () => {
 		);
 		expect(await get(null, 'arena')).toEqual({ error: 404 });
 		expect(await get(alice, 'pdf')).toEqual({ error: 404 });
+	});
+});
+
+describe('collection and decks', () => {
+	it('tells the owner, and only the owner, the copies owned of the deck’s cards', async () => {
+		const alice = await user('alice');
+		const bob = await user('bob');
+		const deck = await burn(alice);
+		const bolt = state.index!.cards.find((c) => c.name === 'Lightning Bolt')!;
+		await setItem(db, alice.id, {
+			oracleId: bolt.oracleId,
+			printingId: bolt.printings[0].id,
+			cardName: bolt.name,
+			finish: bolt.printings[0].finishes[0],
+			lang: 'en',
+			condition: 'NM',
+			quantity: 3
+		});
+		const view = (viewer: SessionUser | null) =>
+			outcome(() =>
+				deckView.load(
+					event(`/it/deck/${deck.id}/mono-red-burn`, viewer, {
+						id: deck.id,
+						slug: 'mono-red-burn'
+					}) as never
+				)
+			);
+		expect((await view(alice)).value).toMatchObject({
+			owned: { [bolt.oracleId]: 3 },
+			affiliate: {}
+		});
+		expect((await view(bob)).value).toMatchObject({ owned: null, affiliate: null });
+		expect((await view(null)).value).toMatchObject({ owned: null });
+		const editor = await outcome(() =>
+			editorPage.load(event(`/it/deck/${deck.id}/edit`, alice, { id: deck.id }) as never)
+		);
+		expect(editor.value).toMatchObject({ owned: { [bolt.oracleId]: 3 } });
 	});
 });
 

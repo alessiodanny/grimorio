@@ -4,6 +4,7 @@
  * Changes to the same card run one after the other, in the order of the clicks.
  */
 import { checkLegality, type LegalityResult } from '#lib/deck/legality.ts';
+import { missingCards, type Missing } from '#lib/deck/missing.ts';
 import { deckStats, type DeckStats } from '#lib/deck/stats.ts';
 import type { Board, DeckCardFacts, DeckEntry } from '#lib/deck/types.ts';
 
@@ -39,8 +40,16 @@ export class DeckEditor {
 	fields = $state<DeckFields>({ name: '', format: null, description: '', visibility: 'private' });
 	/** Requests still running (the page can say "Saving…"). */
 	saving = $state(0);
+	/** Copies owned per card (spec fase 4 §7.4); the server sends them for the cards added, too. */
+	owned = $state<Record<string, number>>({});
 
 	readonly stats: DeckStats = $derived(deckStats(this.rows.filter((r) => !r.pending)));
+	readonly missing: Missing = $derived(
+		missingCards(
+			this.rows.filter((r) => !r.pending),
+			this.owned
+		)
+	);
 	readonly legality: LegalityResult = $derived(
 		checkLegality(
 			this.fields.format,
@@ -57,11 +66,12 @@ export class DeckEditor {
 
 	/** `base`: the URL of the deck in the API (`/api/me/decks/<id>`). */
 	constructor(
-		init: { fields: DeckFields; rows: EditorRow[] },
+		init: { fields: DeckFields; rows: EditorRow[]; owned?: Record<string, number> },
 		deps: { base: string; fetch?: typeof fetch; onerror: (error: EditorError) => void }
 	) {
 		this.fields = init.fields;
 		this.rows = init.rows;
+		this.owned = init.owned ?? {};
 		this.#base = deps.base;
 		this.#fetch = deps.fetch ?? ((...args) => fetch(...args));
 		this.#onerror = deps.onerror;
@@ -144,6 +154,13 @@ export class DeckEditor {
 				: others;
 	}
 
+	/** The server's row, and the copies owned of that card when it says. */
+	#apply(body: unknown) {
+		const { row, owned } = body as { row: RowJson; owned?: number };
+		this.#put(row);
+		if (typeof owned === 'number') this.owned = { ...this.owned, [row.oracleId]: owned };
+	}
+
 	#send(path: string, method: string, body: unknown): Promise<Response> {
 		return this.#fetch(`${this.#base}${path}`, {
 			method,
@@ -170,7 +187,7 @@ export class DeckEditor {
 					printingId: row.printingId,
 					quantity: target
 				}),
-			(body) => this.#put((body as { row: RowJson }).row)
+			(body) => this.#apply(body)
 		);
 	}
 
@@ -204,7 +221,7 @@ export class DeckEditor {
 					quantity: copies,
 					add: true
 				}),
-			(body) => this.#put((body as { row: RowJson }).row)
+			(body) => this.#apply(body)
 		);
 	}
 
@@ -236,7 +253,7 @@ export class DeckEditor {
 				row.printingId = printingId;
 			},
 			() => this.#send('/cards', 'PUT', { board, oracleId, printingId, quantity: row.quantity }),
-			(body) => this.#put((body as { row: RowJson }).row)
+			(body) => this.#apply(body)
 		);
 	}
 

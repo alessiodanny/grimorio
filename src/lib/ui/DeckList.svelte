@@ -4,6 +4,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { groupDeck, type GroupKey } from '#lib/deck/groups.ts';
+	import { isBasicLand } from '#lib/deck/missing.ts';
 	import type { Board, DeckEntry } from '#lib/deck/types.ts';
 	import { localized } from './localized.ts';
 	import ManaCost from './ManaCost.svelte';
@@ -17,12 +18,15 @@
 		entries,
 		view = 'list',
 		columns = true,
+		owned = null,
 		actions
 	}: {
 		entries: E[];
 		view?: 'list' | 'images';
 		/** Due colonne da `sm` in su; l'editor ne usa una, perché ogni riga ha i suoi controlli. */
 		columns?: boolean;
+		/** Copie possedute per carta (fase 4 §7.4): segna le righe di cui non bastano. */
+		owned?: Record<string, number> | null;
 		actions?: Snippet<[E]>;
 	} = $props();
 
@@ -44,6 +48,19 @@
 		other: m.type_other
 	};
 	const boards = $derived(groupDeck(entries));
+	/** Copie richieste per carta da mazzo, comandante e sideboard (come le carte mancanti). */
+	const needed = $derived.by(() => {
+		const map: Record<string, number> = {};
+		for (const e of entries)
+			if (e.board !== 'maybe' && e.card)
+				map[e.card.oracleId] = (map[e.card.oracleId] ?? 0) + e.quantity;
+		return map;
+	});
+	const short = (e: E) =>
+		!!owned &&
+		!!e.card &&
+		!isBasicLand(e.card) &&
+		(owned[e.card.oracleId] ?? 0) < (needed[e.card.oracleId] ?? 0);
 	const euro = $derived(new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }));
 	const href = (e: E) => (e.card?.printing ? resolve(localized(cardPath(e.card.printing))) : null);
 </script>
@@ -68,6 +85,14 @@
 									<span class="w-7 shrink-0 text-right text-text-2 tabular-nums"
 										>{row.quantity}</span
 									>
+									{#if short(row)}
+										{@const have = owned?.[row.card!.oracleId] ?? 0}
+										{@const need = needed[row.card!.oracleId]}
+										<span
+											class="shrink-0 rounded border border-danger/50 px-1 text-xs text-danger tabular-nums"
+											title={m.missing_owned({ owned: have, needed: need })}>{have}/{need}</span
+										>
+									{/if}
 									{#if link}
 										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() in href() -->
 										<a class="min-w-0 truncate hover:text-accent" href={link}>{row.card?.name}</a>

@@ -9,7 +9,7 @@ import type { SessionUser } from '../auth/session.ts';
 import type { Db } from '../db/client.ts';
 import type { SearchIndex } from '../index/build.ts';
 import { fileTooLarge, importCollection, type ImportOutcome } from '../collection/import.ts';
-import { clearCollection, setItem } from '../collection/repo.ts';
+import { clearCollection, ownedCounts, setItem } from '../collection/repo.ts';
 import { cardFacts } from '../deck/facts.ts';
 import { allowImport, previewImport, textTooLong } from '../deck/import.ts';
 import { DECK_ID_RE, deckSlug } from '../deck/ids.ts';
@@ -136,6 +136,7 @@ export async function setCardApi(ctx: MeContext, id: string, body: Body): Promis
 		{ add: add === true }
 	);
 	if (outcome.result !== 'ok') return outcome.result === 'limit' ? LIMIT : NOT_FOUND;
+	const owned = (await ownedCounts(ctx.db, ctx.user.id, [oracleId])).get(oracleId) ?? 0;
 	const row: RowJson = {
 		board,
 		oracleId,
@@ -144,7 +145,8 @@ export async function setCardApi(ctx: MeContext, id: string, body: Body): Promis
 		quantity: outcome.quantity,
 		card: cardFacts(ctx.index, oracleId, printingId)
 	};
-	return { status: 200, body: { row } };
+	// the copies owned come along: the editor shows what is missing also for cards just added
+	return { status: 200, body: { row, owned } };
 }
 
 export async function moveCardApi(ctx: MeContext, id: string, body: Body): Promise<ApiResult> {
