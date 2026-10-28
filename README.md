@@ -21,6 +21,10 @@ pnpm dev
 - `pnpm run import` - the real daily import (`node worker/import.ts`): downloads the Scryfall bulk data (~500 MB) into
   `DATABASE_URL`. Needs `SCRYFALL_CONTACT` (an email or URL, sent in the User-Agent). Use `pnpm run import`, not
   `pnpm import`, which is a pnpm built-in.
+- `pnpm run prices` - the nightly price job (`node worker/prices.ts`): the Cardmarket price guide (public, ~26 MB) and,
+  with `CARDTRADER_TOKEN` (account currency EUR), the CardTrader marketplace (~10 GB, 20-95 minutes). Without the token
+  CardTrader is skipped. `pnpm seed:fixtures` also loads made-up prices for the mini fixtures.
+- `pnpm symbols:refresh` - re-downloads the official mana symbols from Scryfall into `static/symbols/`.
 - `pnpm db:generate` / `pnpm db:migrate` - create / apply Drizzle migrations (`src/lib/server/db/migrations`).
 
 ## Tests

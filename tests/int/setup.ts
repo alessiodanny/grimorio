@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
-import { afterAll } from 'vitest';
+import { afterAll, beforeAll } from 'vitest';
 import { createDb } from '../../src/lib/server/db/client';
 
 const MIGRATIONS_FOLDER = fileURLToPath(
@@ -57,6 +57,13 @@ export async function withTestDb(fn: (ctx: TestDbContext) => Promise<void>): Pro
 		await admin.unsafe(`DROP DATABASE ${name} WITH (FORCE)`);
 	}
 }
+
+// Start the container before the tests, under the hook timeout (120 s): started lazily inside the
+// first test, it ate that test's 30 s and timed out when many files start their Postgres at once.
+beforeAll(async () => {
+	harness ??= start();
+	await harness;
+});
 
 afterAll(async () => {
 	if (!harness) return;

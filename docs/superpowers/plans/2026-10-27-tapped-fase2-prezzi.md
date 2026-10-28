@@ -547,9 +547,16 @@ sito.
   token).
 - README: `pnpm run prices`, `CARDTRADER_TOKEN`.
 
-- [ ] **Step 1:** aggiorna i file; `docker compose -f deploy/docker-compose.prod.yml config` non dà errori.
-- [ ] **Step 2:** `pnpm check && pnpm lint && pnpm test && pnpm test:int && pnpm test:e2e`. Atteso: tutto PASS.
-- [ ] **Step 3:** commit `chore(deploy): job dei prezzi alle 05:00 UTC`.
+- [x] **Step 1:** aggiorna i file; `docker compose -f deploy/docker-compose.prod.yml config` non dà errori.
+- [x] **Step 2:** `pnpm check && pnpm lint && pnpm test && pnpm test:int && pnpm test:e2e`. Atteso: tutto PASS.
+- [x] **Step 3:** commit `chore(deploy): job dei prezzi alle 05:00 UTC`.
+
+> **Fatto, 2026-10-28, con il giro CardTrader completo ogni notte** (non la rotazione). `docs/deploy.md` ha una sezione
+> "Prezzi" (token, EUR, permesso di CardTrader con il volume di 10 GB a notte, come spegnere la fonte, healthcheck,
+> affiliazione, finestra 03:30–06:45 UTC senza deploy) e il primo giro dei prezzi tra i passi del primo deploy.
+> I test d'integrazione avviano ora il container Postgres in un `beforeAll` (limite 120 s): avviato dentro il primo
+> test, con 14 file in parallelo superava a volte i 30 s del test. Verifica finale: 581 unit, 125 integrazione (due
+> giri), 16 e2e, `check` e `lint` puliti. Fase 2 completa.
 
 ---
 

@@ -6,7 +6,7 @@ Guida passo passo per mettere Tapped in produzione su un VPS (spec §9). Lo stac
 | Servizio   | Immagine                          | Cosa fa                                                                                                     |
 | ---------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `app`      | `ghcr.io/<owner>/tapped`        | applica le migrazioni Drizzle, poi avvia SvelteKit (`node deploy/start.ts`)                                 |
-| `worker`   | la stessa immagine di `app`       | `supercronic` esegue `deploy/crontab`: backup alle 03:30 UTC, import Scryfall alle 04:00 UTC                |
+| `worker`   | la stessa immagine di `app`       | `supercronic` esegue `deploy/crontab`: backup 03:30, import Scryfall 04:00, prezzi 05:00 (UTC)              |
 | `postgres` | `postgres:17`                     | database, volume `pgdata`                                                                                   |
 | `caddy`    | `caddy:2`                         | HTTPS, compressione, reverse proxy verso `app:3000`; accetta solo gli IP di Cloudflare (altrimenti 403)     |
 
@@ -110,6 +110,9 @@ Variabili da impostare (l'elenco completo, commentato, è in `deploy/.env.exampl
 - `POSTGRES_PASSWORD`: `openssl rand -hex 24` (solo lettere e cifre, finisce in un URL).
 - `SCRYFALL_CONTACT`: la tua email o un URL (Scryfall lo richiede nello User-Agent).
 - `HEALTHCHECK_URL`: vedi il punto 7.
+- `CARDTRADER_TOKEN`: il token dell'API CardTrader (vedi "Prezzi" sotto). Facoltativo: senza, il job dei prezzi salta
+  CardTrader e il sito usa solo i prezzi Cardmarket e Scryfall.
+- `PRICES_HEALTHCHECK_URL`, `CARDMARKET_AFFILIATE_PARAMS`, `CARDTRADER_AFFILIATE_PARAMS`: facoltative, vedi "Prezzi".
 - `S3_*`: bucket e chiavi dell'object storage per i backup (R2, Backblaze B2, Hetzner Object Storage, Wasabi...).
   Crea il bucket a mano e usa una chiave limitata a quel bucket.
 
@@ -145,7 +148,45 @@ crea un Personal Access Token (classic) con il solo permesso `read:packages` e, 
    dall'import (la 0003 ha aggiunto `printings.booster`, falso di default finché non si rifà l'import).
 
 4. Prova: `curl -s "https://<sito>/api/search?q=t:goblin"` restituisce risultati; `curl -s https://<sito>/api/health` → `{"status":"ok"}`.
-5. **Verifica prestazioni** (vedi sotto): misura il p95 della ricerca sull'indice reale, su questo hardware.
+5. **Primo giro dei prezzi** (non aspettare le 05:00). Cardmarket richiede pochi secondi; CardTrader, se c'è il token,
+   da 20 minuti a un'ora e mezza e circa 10 GB scaricati. Lancialo in background e segui l'avanzamento nel log
+   ("CardTrader: espansione N di 797"):
+
+   ```bash
+   docker compose -f deploy/docker-compose.prod.yml exec -d worker sh -c 'node worker/prices.ts > /tmp/prices.log 2>&1'
+   docker compose -f deploy/docker-compose.prod.yml exec worker tail -f /tmp/prices.log
+   ```
+
+   L'ultima riga è il risultato: `"cardmarket":{"status":"succeeded",...}` e lo stesso per `cardtrader`.
+6. **Verifica prestazioni** (vedi sotto): misura il p95 della ricerca sull'indice reale, su questo hardware.
+
+### Prezzi
+
+Il job `worker/prices.ts` gira alle 05:00 UTC, dopo l'import, e legge due fonti indipendenti: se una fallisce, l'altra
+viene salvata e i prezzi del giorno prima restano.
+
+- **Cardmarket:** la price guide pubblica (`price_guide_1.json`, circa 26 MB al giorno). Nessuna configurazione.
+- **CardTrader:** l'API ufficiale con `CARDTRADER_TOKEN`.
+  1. Il token si crea dalle impostazioni del profilo CardTrader (sezione API). Trattalo come una password: va solo nel
+     `.env` del VPS.
+  2. Imposta la valuta dell'account CardTrader in **EUR**: i prezzi arrivano nella valuta dell'account, e con un'altra
+     valuta la fonte fallisce con "La valuta dell'account CardTrader è …".
+  3. Prima del lancio chiedi a CardTrader, per scritto, se mostrare e conservare i loro prezzi su un sito pubblico è
+     consentito. Cita il volume: circa 7.800 richieste e **10 GB scaricati ogni notte** (797 espansioni, 6 in
+     parallelo, al massimo 8 richieste al secondo).
+  4. Se CardTrader non lo consente, togli `CARDTRADER_TOKEN` dal `.env` e rilancia `up -d`: dal giorno dopo la fonte
+     risulta `skipped` e la pagina carta mostra "Nessuna offerta" per CardTrader. Per cancellare anche i prezzi già
+     salvati: `TRUNCATE cardtrader_prices_current, cardtrader_blueprints, cardtrader_price_history;`.
+- **Healthcheck:** un check **Tapped prices** (periodo 1 giorno, grace 26 ore) con l'URL in `PRICES_HEALTHCHECK_URL`. Il
+  job lo chiama se entrambe le fonti riescono e su `<URL>/fail` se una fallisce.
+- **Affiliazione:** `CARDMARKET_AFFILIATE_PARAMS` e `CARDTRADER_AFFILIATE_PARAMS` (per esempio `referrer=tapped`, i
+  parametri che ti danno i programmi di affiliazione) vengono aggiunti così come sono ai link "Compra" della pagina carta,
+  che diventano `rel="sponsored"`. Vuote, i link sono normali.
+- **Storico:** ogni cambiamento resta 12 mesi, poi un valore a settimana; la compattazione gira con il job. Il primo
+  giorno occupa circa 40 MB, i successivi solo i prezzi cambiati.
+- **Finestra notturna:** fra le 03:30 e le 06:45 UTC girano backup, import e prezzi. Evita di fare deploy in quella
+  finestra: il riavvio del `worker` interrompe il job (la riga in `import_runs` resta `running`; il giro della notte dopo
+  riparte da capo).
 
 ### Verifica prestazioni
 
