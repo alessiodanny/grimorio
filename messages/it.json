@@ -406,7 +406,7 @@
 	"deck_rules_unknown": "Di {format} controlliamo solo le carte: le regole di costruzione del formato non sono incluse.",
 	"deck_legality_note": "Controllo automatico: i casi rari possono sfuggire.",
 	"import_title": "Importa un deck",
-	"import_help": "Incolla una lista da MTG Arena, MTGO, Moxfield o un'altra app: una carta per riga, come «4 Lightning Bolt». Puoi scrivere i nomi anche in italiano.",
+	"import_help": "Incolla una lista da MTG Arena, MTGO, Moxfield o un'altra app (una carta per riga, come «4 Lightning Bolt»), oppure il CSV di un deck di Archidekt o Deckbox. Puoi scrivere i nomi anche in italiano.",
 	"import_name": "Nome",
 	"import_format": "Formato",
 	"import_text": "Lista",

@@ -162,10 +162,18 @@ export function readRows(app: CsvApp, header: string[], rows: string[][]):
 
 - Il formato `text` passa da `parseDeckText` (Task 1) e diventa `CollectionRowInput` con nome, set, numero e finitura.
 
-- [ ] **Step 1:** test che falliscono, uno per fixture (app riconosciuta, righe lette come atteso) più colonne in ordine
+- [x] **Step 1:** test che falliscono, uno per fixture (app riconosciuta, righe lette come atteso) più colonne in ordine
   diverso, intestazione sconosciuta, valori sconosciuti con avviso, `generic`, una lista di testo (`moxfield.txt`).
-- [ ] **Step 2:** implementa. `pnpm test -- collection`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(collection): riconoscimento dei CSV delle app`.
+- [x] **Step 2:** implementa. `pnpm test -- collection`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(collection): riconoscimento dei CSV delle app`.
+
+> **Fatto.** `readCollectionFile(text)` (`src/lib/collection/formats.ts`) al posto di `detectApp` + `readRows`:
+> legge CSV con intestazione (colonne per alias, in qualsiasi ordine), CSV senza intestazione (`quantità,nome`) e
+> liste di testo; un CSV con colonne sconosciute restituisce l'elenco delle colonne. `Edition` si decide dal valore
+> (codice o nome del set). `FileFormat` ha anche `headerless` e `text`; `Section` diventa `board`. L'import dei
+> deck usa lo stesso lettore (`src/lib/deck/file-import.ts`): il CSV di Archidekt va nel mazzo, quello di Deckbox in
+> mazzo e sideboard. File d'esempio scritti a mano per ManaBox e Dragon Shield (carte delle fixture `mini`).
+
 
 ### Task 3: Prezzi foil e finiture nell'indice
 

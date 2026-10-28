@@ -406,7 +406,7 @@
 	"deck_rules_unknown": "For {format} we check only the cards: the deck-building rules of the format are not included.",
 	"deck_legality_note": "Automatic check: rare cases may slip through.",
 	"import_title": "Import a deck",
-	"import_help": "Paste a list from MTG Arena, MTGO, Moxfield or another app: one card per line, like “4 Lightning Bolt”. Names in other languages work too.",
+	"import_help": "Paste a list from MTG Arena, MTGO, Moxfield or another app (one card per line, like “4 Lightning Bolt”), or the CSV of an Archidekt or Deckbox deck. Names in other languages work too.",
 	"import_name": "Name",
 	"import_format": "Format",
 	"import_text": "List",

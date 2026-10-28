@@ -2,7 +2,8 @@
  * Importing a deck list (spec fase 4 §6.3): parse, match the names, and report what was not
  * understood. Nothing is saved here. At most 30 imports per user per hour (§4.5).
  */
-import { parseDeckText, type LineError, type ParsedLine } from '#lib/deck/text-import.ts';
+import { parseDeckFile } from '#lib/deck/file-import.ts';
+import type { LineError, ParsedLine } from '#lib/deck/text-import.ts';
 import type { SearchIndex } from '../index/build.ts';
 import { createRateLimiter } from '../rate-limit.ts';
 import { DECK_LIMITS } from './limits.ts';
@@ -22,7 +23,7 @@ export const textTooLong = (text: string) =>
 	new TextEncoder().encode(text).length > DECK_LIMITS.importTextBytes;
 
 export function previewImport(index: SearchIndex, text: string): ImportPreview {
-	const { lines, errors } = parseDeckText(text);
+	const { lines, errors } = parseDeckFile(text);
 	const { resolved, unresolved, warnings } = resolveNames(index, lines);
 	const counts = { commander: 0, main: 0, side: 0, maybe: 0 };
 	for (const r of resolved) counts[r.board] += r.quantity;
