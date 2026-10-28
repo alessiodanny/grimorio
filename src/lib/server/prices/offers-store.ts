@@ -15,6 +15,13 @@ import { setCnLangKey, type PrintingKey } from './cardtrader.ts';
 import { MIN_SHARE, SanityError } from './store.ts';
 
 const STAGING = 'cardtrader_offers_next';
+
+/** Drops the staging table if there is one (`IF EXISTS` would print a notice every night). */
+async function dropStaging(sql: postgres.Sql): Promise<void> {
+	const [{ found }] = await sql<{ found: boolean }[]>`
+		SELECT to_regclass(${STAGING}) IS NOT NULL AS found`;
+	if (found) await sql.unsafe(`DROP TABLE ${STAGING}`);
+}
 /** Sellers not seen for this many days are deleted. */
 const SELLER_RETENTION_DAYS = 30;
 /** Shipping methods older than this are read again. */
@@ -39,7 +46,7 @@ export async function startOffers(
 	printingsById: Map<string, PrintingKey>,
 	printingBySetCnLang: Map<string, string>
 ): Promise<OfferCollector> {
-	await sql.unsafe(`DROP TABLE IF EXISTS ${STAGING}`);
+	await dropStaging(sql);
 	await sql.unsafe(
 		`CREATE UNLOGGED TABLE ${STAGING} (LIKE cardtrader_offers INCLUDING DEFAULTS INCLUDING CONSTRAINTS)`
 	);
@@ -137,7 +144,7 @@ export async function finishOffers(
 
 /** Throws away the staging table of a run that did not get to `finishOffers`. */
 export async function abandonOffers(sql: postgres.Sql): Promise<void> {
-	await sql.unsafe(`DROP TABLE IF EXISTS ${STAGING}`);
+	await dropStaging(sql);
 }
 
 /**

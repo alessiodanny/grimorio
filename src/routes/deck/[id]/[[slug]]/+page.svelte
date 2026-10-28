@@ -63,6 +63,8 @@
 		toasts.show(m.deck_link_copied());
 	}
 
+	/** fase 5: l'ottimizzatore d'acquisto parte dalla lista del deck (le mancanti per il proprietario). */
+	const buyHref = (id: string) => `${resolve(localized('/buy'))}?deck=${id}`;
 	const exportHref = (id: string, format: string) =>
 		`${resolve(localized(`/deck/${id}/export`))}?format=${format}`;
 	const EXPORT_LABELS = {
@@ -108,6 +110,12 @@
 				<form method="POST" action="?/copy">
 					<button class={button}>{m.deck_copy()}</button>
 				</form>
+			{/if}
+			{#if !missing || missing.copies > 0}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() in buyHref, più la query -->
+				<a class={button} href={buyHref(deck.id)}
+					>{missing && missing.copies > 0 ? m.buy_deck_link_missing() : m.buy_deck_link()}</a
+				>
 			{/if}
 			<details class="relative">
 				<summary class="{button} cursor-pointer list-none [&::-webkit-details-marker]:hidden"

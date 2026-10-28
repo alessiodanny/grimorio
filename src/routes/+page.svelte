@@ -43,8 +43,10 @@
 	const loginHref = $derived(`${href('/login')}?next=${encodeURIComponent(localized('/'))}`);
 	const euro = $derived(new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }));
 	/** Cosa fa Tapped oltre alla ricerca: deck e collezione solo se l'accesso è attivo, le frasi solo con la chiave. */
-	const features = $derived([
+	const features = $derived<Array<{ title: () => string; text: () => string; path?: string }>>([
 		{ title: m.home_feature_prices_title, text: m.home_feature_prices_text },
+		// fase 5: l'ottimizzatore d'acquisto funziona anche senza account
+		{ title: m.home_feature_buy_title, text: m.home_feature_buy_text, path: '/buy' },
 		...(data.nlEnabled ? [{ title: m.home_feature_nl_title, text: m.home_feature_nl_text }] : []),
 		...(data.authEnabled
 			? [
@@ -213,7 +215,13 @@
 			<ul class="grid gap-3 sm:grid-cols-2">
 				{#each features as feature (feature.title)}
 					<li class="rounded-lg border border-border px-4 py-3">
-						<h3 class="font-semibold">{feature.title()}</h3>
+						<h3 class="font-semibold">
+							{#if feature.path}
+								<a class="hover:text-accent" href={href(feature.path)}>{feature.title()}</a>
+							{:else}
+								{feature.title()}
+							{/if}
+						</h3>
 						<p class="mt-1 text-sm text-text-2">{feature.text()}</p>
 					</li>
 				{/each}
