@@ -346,11 +346,17 @@ export function collectionTotals(index: SearchIndex, items: CollectionItemRow[])
   Task 7 dietro. Anteprima: app riconosciuta, copie per esito, primi 50 avvisi ed errori con numero di riga.
 - Con l'indice in caricamento: stato `loading` come le altre pagine.
 
-- [ ] **Step 1:** test che falliscono: senza sessione → login; filtro con una query (`t:creature`, `c:r`, `s:fdc`);
+- [x] **Step 1:** test che falliscono: senza sessione → login; filtro con una query (`t:creature`, `c:r`, `s:fdc`);
   query non valida → errore e nessuna riga; paginazione; svuota; anteprima e import da una fixture.
-- [ ] **Step 2:** implementa; prova nel browser con il provider finto e le fixture, a 1280 e 390 px. `pnpm test:int
+- [x] **Step 2:** implementa; prova nel browser con il provider finto e le fixture, a 1280 e 390 px. `pnpm test:int
   collection-pages && pnpm check`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(collection): pagine della collezione e dell'import`.
+- [x] **Step 3:** commit `feat(collection): pagine della collezione e dell'import`.
+
+> **Fatto** (`8680fa0`). Il filtro usa `parse` + `compileQuery` della fase 1 su carta e stampa di ogni riga
+> (`src/lib/server/pages/collection.ts`); i totali sono sempre quelli dell'intera collezione. Import: dopo
+> l'anteprima il file resta scelto (`use:enhance` con `reset: false`). Provato nel browser sull'utente di prova con
+> la lista Moxfield vera: 100 copie, filtro `t:land` (34 righe), telefono senza sforamenti.
+
 
 ### Task 9: "Nella collezione" nella scheda carta
 
@@ -364,9 +370,13 @@ export function collectionTotals(index: SearchIndex, items: CollectionItemRow[])
   stampa), lingua (quella della pagina) e condizione (NM) precompilate. Salvataggio ottimistico come l'editor dei deck.
 - Senza sessione nulla cambia (e la risposta resta pubblica e senza cookie).
 
-- [ ] **Step 1:** test che falliscono: load con e senza sessione; righe di un altro utente mai incluse.
-- [ ] **Step 2:** implementa; prova nel browser. `pnpm test:int card-page`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(collection): la collezione nella scheda carta`.
+- [x] **Step 1:** test che falliscono: load con e senza sessione; righe di un altro utente mai incluse.
+- [x] **Step 2:** implementa; prova nel browser. `pnpm test:int card-page`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(collection): la collezione nella scheda carta`.
+
+> **Fatto** (`d1f2bec`). Il load della scheda carta aggiunge `collection` (righe di questa stampa e copie delle
+> altre) solo con una sessione; il riquadro aggiorna le righe dalla risposta dell'API.
+
 
 ### Task 10: Segno sulle carte possedute nei risultati
 
@@ -379,10 +389,14 @@ export function collectionTotals(index: SearchIndex, items: CollectionItemRow[])
   id della pagina). Un segno discreto (es. "×3" nell'angolo dell'immagine, nella riga del testo e della vista divisa)
   con un `title` accessibile ("Ne hai 3").
 
-- [ ] **Step 1:** test che falliscono: con sessione i conteggi delle sole carte della pagina; senza sessione nessun
+- [x] **Step 1:** test che falliscono: con sessione i conteggi delle sole carte della pagina; senza sessione nessun
   campo; mai conteggi di un altro utente.
-- [ ] **Step 2:** implementa; prova nel browser. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(collection): carte possedute nei risultati`.
+- [x] **Step 2:** implementa; prova nel browser. Atteso: PASS.
+- [x] **Step 3:** commit `feat(collection): carte possedute nei risultati`.
+
+> **Fatto** (`fb2b199`). I componenti dei risultati leggono `page.data.owned` (ricerca ed espansioni lo passano);
+> nella griglia "Ne hai N" sull'immagine, "×N" nella vista divisa.
+
 
 ### Task 11: Carte mancanti nei deck
 
@@ -407,12 +421,18 @@ export function missingCards(entries: DeckEntry[], owned: Record<string, number>
   del deck, accanto alla quantità, le copie possedute con un segno quando non bastano.
 - Nell'editor le copie possedute arrivano col load e non cambiano durante la modifica (si ricalcola solo il mancante).
 
-- [ ] **Step 1:** test che falliscono: somma tra riquadri, maybeboard escluso, terre base, prezzi, carte sconosciute;
+- [x] **Step 1:** test che falliscono: somma tra riquadri, maybeboard escluso, terre base, prezzi, carte sconosciute;
   load solo per il proprietario (un visitatore di un deck pubblico non vede la collezione dell'autore).
-- [ ] **Step 2:** implementa; prova nel browser. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(collection): carte mancanti nei deck`.
+- [x] **Step 2:** implementa; prova nel browser. Atteso: PASS.
+- [x] **Step 3:** commit `feat(collection): carte mancanti nei deck`.
 
 ---
+
+> **Fatto** (`567496f`). `shopLinks` spostata in `src/lib/shop-links.ts` (l'editor la usa nel browser); i link sono
+> ricerche per nome (le mancanti valgono in qualsiasi stampa). `PUT .../cards` restituisce anche `owned`. Provando
+> nel browser è emerso un dato: la price guide di Cardmarket può avere un `low` assurdo (Ajani Goldmane SLD 745:
+> 5.000 € con trend 0), che finisce in deck e collezione quando la riga ha quella stampa.
+
 
 ## Milestone D — Chiusura
 
