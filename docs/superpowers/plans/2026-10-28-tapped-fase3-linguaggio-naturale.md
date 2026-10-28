@@ -143,11 +143,16 @@ export function buildSystemPrompt(): SystemPrompt;      // deterministico
   `is:`, `order:`, `unique:`), gli esempi di `examples.ts` (una trentina, metà in italiano).
 - Gli esempi del prompt non devono comparire nel set dell'eval (Task 12): un test lo controlla quando il set esiste.
 
-- [ ] **Step 1:** test che falliscono: `normalizePhrase` (casi tipografici, spazi, maiuscole); il prompt contiene ogni
+- [x] **Step 1:** test che falliscono: `normalizePhrase` (casi tipografici, spazi, maiuscole); il prompt contiene ogni
   chiave di `knownKeys()` e ogni `example` della guida; due chiamate danno lo stesso testo e la stessa versione; ogni
   query degli esempi passa `parse` + `compileQuery` senza errori né avvisi.
-- [ ] **Step 2:** implementa. `pnpm test nl/prompt`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(nl): prompt di sistema generato dalla guida alla sintassi`.
+- [x] **Step 2:** implementa. `pnpm test nl/prompt`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(nl): prompt di sistema generato dalla guida alla sintassi`.
+
+> **Fatto.** Prompt di circa 8.500 caratteri (2–3 mila token), 30 esempi (3 impossibili). I valori ammessi vengono da
+> `KEY_VALUES`, ora esportato da `src/lib/ui/suggest.ts` (gli stessi dell'autocompletamento), raggruppati per chiavi
+> sinonime. Corretto il testo di `order` nella guida, che non citava `cm` e `ct`. Il prompt potrebbe essere sotto la
+> soglia minima di caching di qualche modello: lo dirà `cache_read_input_tokens` nell'eval.
 
 ### Task 4: Traduttore Claude
 

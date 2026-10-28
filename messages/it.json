@@ -177,7 +177,7 @@
 	"syntax_op_lang": "Stampata in quella lingua; lang:any per tutte.",
 	"syntax_op_price": "Prezzo in euro o dollari: conta la stampa più economica, all'ultimo aggiornamento.",
 	"syntax_op_is": "Proprietà della carta: commander, reserved, dfc, mdfc, split, adventure, permanent, spell, vanilla.",
-	"syntax_op_order": "Ordina i risultati per name, mv, released, edhrec, rarity, color, power, toughness, set, eur o usd.",
+	"syntax_op_order": "Ordina i risultati per name, mv, released, edhrec, rarity, color, power, toughness, set, eur, usd, cm o ct.",
 	"syntax_op_dir": "Direzione dell'ordine: asc (crescente) o desc (decrescente).",
 	"syntax_op_unique": "cards (predefinito) mostra una riga per carta, prints una per ogni stampa.",
 	"syntax_colors_heading": "Colori e gilde",

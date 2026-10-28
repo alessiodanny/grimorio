@@ -177,7 +177,7 @@
 	"syntax_op_lang": "Printed in that language; lang:any for all.",
 	"syntax_op_price": "Price in euros or dollars: the cheapest printing counts, as of the latest update.",
 	"syntax_op_is": "A card property: commander, reserved, dfc, mdfc, split, adventure, permanent, spell, vanilla.",
-	"syntax_op_order": "Sorts results by name, mv, released, edhrec, rarity, color, power, toughness, set, eur or usd.",
+	"syntax_op_order": "Sorts results by name, mv, released, edhrec, rarity, color, power, toughness, set, eur, usd, cm or ct.",
 	"syntax_op_dir": "Sort direction: asc or desc.",
 	"syntax_op_unique": "cards (default) shows one row per card, prints one per printing.",
 	"syntax_colors_heading": "Colors and guilds",

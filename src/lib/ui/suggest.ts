@@ -49,7 +49,8 @@ const unique = (list: string[]) => [...new Set(list)];
 const COLOR_VALUES = unique(['w', 'u', 'b', 'r', 'g', ...COLOR_NAMES]);
 const RARITY_VALUES = Object.keys(RARITIES).filter((name) => name.length > 1);
 
-const VALUES: Record<string, readonly string[]> = {
+/** Valori ammessi per chiave (anche per il prompt della ricerca in linguaggio naturale). */
+export const KEY_VALUES: Record<string, readonly string[]> = {
 	f: FORMATS,
 	format: FORMATS,
 	legal: FORMATS,
@@ -83,7 +84,7 @@ function keyItems(typed: string): string[] {
 }
 
 function valueItems(key: string, typed: string): string[] {
-	const all = VALUES[key];
+	const all = KEY_VALUES[key];
 	if (!all) return [];
 	if (typed === '') return all.slice(0, MAX_ITEMS);
 	const prefix = all.filter((v) => v.startsWith(typed));
