@@ -387,11 +387,17 @@ export function checkLegality(format: string, entries: DeckEntry[]): { legal: bo
   Dottore). Le carte "can be your commander" contano come eleggibili.
 - I messaggi tradotti si costruiscono nell'interfaccia dai codici (niente testo in questo modulo).
 
-- [ ] **Step 1:** test che falliscono per ogni codice di problema e i casi limite: restricted in vintage con 1 e 2
+- [x] **Step 1:** test che falliscono per ogni codice di problema e i casi limite: restricted in vintage con 1 e 2
   copie, terre base oltre 4, "any number", sideboard 16, Commander 99+1, comandante non leggendario, due comandanti
   senza Partner, Background, carta fuori identità, carta sconosciuta, formato senza regole, nessun formato.
-- [ ] **Step 2:** implementa. `pnpm test -- deck`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(deck): regole dei formati e legalità`.
+- [x] **Step 2:** implementa. `pnpm test -- deck`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(deck): regole dei formati e legalità`.
+
+> **Fatto.** `FormatRules` ha `commander: 'legendary' | 'legendary-or-planeswalker' | 'creature' | null`: in Brawl
+> guida anche un planeswalker leggendario, in Pauper Commander qualsiasi creatura. `FORMATS` elenca i formati per
+> l'editor (prima quelli con regole). `validPair` è esportata. Una carta `restricted` oltre la copia dà
+> `restricted-copies` anche nei formati senza regole note.
+
 
 ### Task 9: Import ed export in testo
 
