@@ -281,10 +281,16 @@ export function collectionTotals(index: SearchIndex, items: CollectionItemRow[])
 - Valore (§7.2): `cm`/`cmFoil` e `ct`/`ctFoil` della stampa secondo la finitura (etched usa i prezzi foil); senza `ct`
   nella stampa della lingua, il minimo della stessa finitura tra le stampe dello stesso set e numero.
 
-- [ ] **Step 1:** test che falliscono: proprietario (nessuna funzione tocca righe altrui), add con somma, set a 0 toglie,
+- [x] **Step 1:** test che falliscono: proprietario (nessuna funzione tocca righe altrui), add con somma, set a 0 toglie,
   import add e replace, rollback oltre il limite, conteggi per carta, svuota; valore per finitura e lingua, totali.
-- [ ] **Step 2:** implementa. `pnpm test:int collection-repo && pnpm test -- collection`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(collection): repository e valore`.
+- [x] **Step 2:** implementa. `pnpm test:int collection-repo && pnpm test -- collection`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(collection): repository e valore`.
+
+> **Fatto.** Ogni modifica blocca la riga dell'utente (somme e limiti giusti con richieste parallele). Un import
+> che porta oltre una quantità di 9999 la tronca invece di rifiutarla; oltre 100.000 righe non salva nulla. Il valore
+> foil vale anche per etched (la price guide non li distingue). `ct` delle righe non foil è quello della fase 2
+> ("normale, altrimenti foil").
+
 
 ### Task 7: API interna ed export
 
