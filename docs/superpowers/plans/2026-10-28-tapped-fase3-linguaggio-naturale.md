@@ -274,9 +274,13 @@ export function createNlService(deps: {
 - Un toast alla volta in vista (i successivi in coda), `role="status"` (errori: `role="alert"`), pulsante di chiusura,
   Esc lo chiude, sparisce dopo 8 s; non ruba il focus. In basso al centro su telefono, in basso a destra da tablet.
 
-- [ ] **Step 1:** test della coda e della scadenza (timer finti).
-- [ ] **Step 2:** implementa; controllo visivo nel browser a 375 e 1280 px.
-- [ ] **Step 3:** commit `feat(ui): toast per gli avvisi`.
+- [x] **Step 1:** test della coda e della scadenza (timer finti).
+- [x] **Step 2:** implementa; controllo visivo nel browser a 375 e 1280 px.
+- [x] **Step 3:** commit `feat(ui): toast per gli avvisi`.
+
+> **Fatto.** `ToastStore` segue lo schema di `AccentStore`: classe con `$state`, fornita dal layout via contesto
+> (`provideToasts` / `useToasts`), un'istanza per richiesta. Un messaggio già in vista o in coda non si ripete. Il
+> controllo visivo si fa nel Task 8, il primo che fa comparire un toast.
 
 ### Task 8: Interruttore e invio della frase
 

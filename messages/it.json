@@ -318,5 +318,6 @@
 	"card_col_ct": "CT",
 	"preview_from": "da",
 	"footer_prices_credit": "Prezzi da",
-	"footer_and": "e"
+	"footer_and": "e",
+	"toast_close": "Chiudi l'avviso"
 }

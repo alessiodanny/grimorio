@@ -10,6 +10,8 @@
 	import AccentStyle from '#lib/ui/AccentStyle.svelte';
 	import Footer from '#lib/ui/Footer.svelte';
 	import KeyboardHelp from '#lib/ui/KeyboardHelp.svelte';
+	import Toast from '#lib/ui/Toast.svelte';
+	import { provideToasts } from '#lib/ui/toast.svelte.ts';
 	import type { LayoutProps } from './$types';
 	import '../app.css';
 
@@ -17,6 +19,7 @@
 	let keyboardHelp: KeyboardHelp | undefined = $state();
 
 	provideAccent();
+	provideToasts();
 	// Segnale per i test E2E: da qui in poi la pagina risponde a tastiera e form (prima è solo HTML).
 	onMount(() => {
 		document.documentElement.dataset.hydrated = '';
@@ -98,6 +101,7 @@
 </div>
 
 <KeyboardHelp bind:this={keyboardHelp} />
+<Toast />
 
 <!-- Dopo `children`: in SSR la pagina ha già scritto l'accento nello store. -->
 <AccentStyle />
