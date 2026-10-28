@@ -218,3 +218,17 @@ Mobile-first, dall'alto:
 - **Permesso di CardTrader** a mostrare offerte e venditori (era già tra le cose da chiedere per i prezzi).
 - **Destinazione Italia:** va bene per un pubblico italiano; per altri paesi i costi sono indicativi.
 - **Stima del peso** (§5): da tarare confrontando qualche carrello vero su CardTrader.
+
+## 14. Deviazioni dall'implementazione
+
+- **Algoritmo (§6.2):** oltre a chiudi/apri si spostano anche copie verso un venditore già nel carrello, una alla
+  volta o tutte quelle di una carta (servono a raggiungere le soglie di spedizione gratuita), e alla fine si chiude
+  per forza ogni venditore del carrello migliore ripartendo con la ricerca locale. Sulle istanze di prova trova sempre
+  l'ottimo esatto.
+- **Moduli (§9):** niente `compare.ts`; i confronti stanno in `optimize.ts` e in `run.ts`.
+- **Tabella delle offerte (§10):** resta `UNLOGGED` anche dopo lo scambio (riscriverla come tabella normale vorrebbe
+  dire copiare milioni di righe ogni notte): dopo un crash del database è vuota fino al giro successivo.
+- **Zero (§4.2):** è una proprietà del venditore; basta un'offerta tramite l'hub per segnarlo.
+- **Paesi (§7.2):** un solo paese oppure tutta l'UE, non un elenco a scelta multipla (più semplice da telefono).
+- **Righe del risultato (§8):** il prezzo a destra è il totale della riga; con più copie sotto c'è il prezzo dell'una.
+- **Pulsante sul deck (§7.1):** non compare al proprietario a cui non manca nessuna carta.
