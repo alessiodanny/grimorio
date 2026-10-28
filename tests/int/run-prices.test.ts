@@ -204,6 +204,20 @@ describe('runPrices', () => {
 		});
 	});
 
+	it('deletes the expired sessions and keeps the valid ones', async () => {
+		await withImported(async (ctx) => {
+			const [{ id }] = await ctx.sql<{ id: string }[]>`
+				INSERT INTO users (display_name) VALUES ('Jace') RETURNING id`;
+			await ctx.sql`
+				INSERT INTO sessions (id, user_id, expires_at) VALUES
+					('expired', ${id}, now() - interval '1 day'),
+					('valid', ${id}, now() + interval '10 days')`;
+			await run(ctx, both());
+			const left = await ctx.sql<{ id: string }[]>`SELECT id FROM sessions`;
+			expect(left.map((s) => s.id)).toEqual(['valid']);
+		});
+	});
+
 	it('skips everything while another price job holds the lock', async () => {
 		await withImported(async (ctx) => {
 			const other = postgres(ctx.url, { max: 1 });

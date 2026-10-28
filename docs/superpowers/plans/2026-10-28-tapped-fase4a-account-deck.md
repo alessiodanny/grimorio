@@ -623,9 +623,12 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
 
 - `purgeSessions` nel job notturno; un errore si registra e non ferma il job, come `purgeNl`.
 
-- [ ] **Step 1:** test che fallisce: dopo il job, sessioni scadute cancellate e valide intatte.
-- [ ] **Step 2:** implementa. `pnpm test:int run-prices`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(auth): pulizia notturna delle sessioni scadute`.
+- [x] **Step 1:** test che fallisce: dopo il job, sessioni scadute cancellate e valide intatte.
+- [x] **Step 2:** implementa. `pnpm test:int run-prices`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(auth): pulizia notturna delle sessioni scadute`.
+
+> **Fatto.** `purgeSessions` subito dopo `purgeNl` nel job dei prezzi; un errore si registra e non ferma il job.
+
 
 ### Task 16: Sicurezza: controllo incrociato dei permessi
 

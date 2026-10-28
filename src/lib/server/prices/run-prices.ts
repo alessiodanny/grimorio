@@ -17,6 +17,7 @@ import {
 	type CtMinimum,
 	type PrintingKey
 } from './cardtrader.ts';
+import { purgeSessions } from '../auth/session.ts';
 import { purgeNl } from '../nl/retention.ts';
 import { compactHistory } from './retention.ts';
 import { storeCardmarket, storeCardTrader } from './store.ts';
@@ -247,6 +248,10 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 			// the natural-language search log (180 days) and cache (7 days) ride the same nightly job
 			await purgeNl(sql).catch((err) =>
 				console.error(`Natural-language log retention failed: ${messageOf(err)}`)
+			);
+			// expired sessions (phase 4): the others go on first use
+			await purgeSessions(sql).catch((err) =>
+				console.error(`Session cleanup failed: ${messageOf(err)}`)
 			);
 			if (deps.healthcheckUrl) {
 				const ok = statuses.every((s) => s === 'succeeded');
