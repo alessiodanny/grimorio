@@ -336,5 +336,7 @@
 	"nl_banner_label": "Search translated from your phrase",
 	"nl_banner_phrase": "You wrote",
 	"nl_banner_query": "Search run:",
-	"nl_banner_edit": "Edit the search"
+	"nl_banner_edit": "Edit the search",
+	"privacy_nl_heading": "Natural-language search",
+	"privacy_nl": "The phrases you write in \"Natural language\" mode are sent to Anthropic, which provides the Claude model, to turn them into a search. We keep them for 180 days, without the IP address, to improve the translation. To limit the use of this mode the server keeps your IP address in memory for up to an hour. Avoid writing personal data in your phrases."
 }

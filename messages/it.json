@@ -336,5 +336,7 @@
 	"nl_banner_label": "Ricerca tradotta dalla tua frase",
 	"nl_banner_phrase": "Hai scritto",
 	"nl_banner_query": "Ricerca eseguita:",
-	"nl_banner_edit": "Modifica la ricerca"
+	"nl_banner_edit": "Modifica la ricerca",
+	"privacy_nl_heading": "Ricerca in linguaggio naturale",
+	"privacy_nl": "Le frasi che scrivi in modalità \"Linguaggio naturale\" vengono inviate ad Anthropic, che fornisce il modello Claude, per tradurle in una ricerca. Le conserviamo per 180 giorni, senza indirizzo IP, per migliorare la traduzione. Per limitare l'uso di questa modalità il server tiene in memoria il tuo indirizzo IP fino a un'ora. Evita di scrivere dati personali nelle frasi."
 }

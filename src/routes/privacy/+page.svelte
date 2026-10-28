@@ -5,6 +5,9 @@
 	import { pageMeta } from '#lib/ui/seo.ts';
 	import SeoHead from '#lib/ui/SeoHead.svelte';
 	import { siteOrigin } from '#lib/ui/site-origin.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 
 	const meta = $derived(
 		pageMeta('/privacy', getLocale(), siteOrigin(), {
@@ -13,7 +16,7 @@
 		})
 	);
 
-	const sections = [
+	const baseSections = [
 		{
 			heading: m.privacy_ip_heading,
 			text: m.privacy_ip
@@ -33,6 +36,14 @@
 			text: m.privacy_storage
 		}
 	];
+
+	// la sezione sulla ricerca in linguaggio naturale c'è solo quando la modalità è accesa
+	const nlSection = {
+		heading: m.privacy_nl_heading,
+		text: m.privacy_nl,
+		policy: { name: 'Anthropic', url: 'https://www.anthropic.com/legal/privacy' }
+	};
+	const sections = $derived([...baseSections, ...(data.nlEnabled ? [nlSection] : [])]);
 </script>
 
 <SeoHead {meta} />

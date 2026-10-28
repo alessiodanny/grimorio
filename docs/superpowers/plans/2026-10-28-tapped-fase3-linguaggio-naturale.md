@@ -333,8 +333,12 @@ export function createNlService(deps: {
 - Sezione "Ricerca in linguaggio naturale" come specifica §9, con link all'informativa di Anthropic
   (`https://www.anthropic.com/legal/privacy`).
 
-- [ ] **Step 1:** implementa; controllo nel browser in italiano e inglese.
-- [ ] **Step 2:** commit `docs(privacy): ricerca in linguaggio naturale`.
+- [x] **Step 1:** implementa; controllo nel browser in italiano e inglese.
+- [x] **Step 2:** commit `docs(privacy): ricerca in linguaggio naturale`.
+
+> **Fatto.** La sezione compare solo con la modalità accesa (`nlEnabled` dal layout) e dice anche che, per il limite
+> della modalità, l'IP resta in memoria fino a un'ora. Durante il task il dev server è finito senza memoria per più
+> ricariche ravvicinate: corretto a parte (`fix(index): un caricamento dell'indice alla volta`).
 
 ### Task 11: End-to-end
 
