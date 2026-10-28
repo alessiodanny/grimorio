@@ -102,6 +102,42 @@ describe('loadIndex', () => {
 		});
 	});
 
+	it('replaces an out-of-scale Cardmarket low with the trend, and keeps the normal ones', async () => {
+		await withTestDb(async (ctx) => {
+			expect((await importMini(ctx)).status).toBe('succeeded');
+			const cardmarket = createFakeCardmarket({
+				// like Ajani Goldmane SLD 745 on 2026-10-28: a foil-only product with a 5,000 € listing
+				714707: {
+					low: 500000,
+					trend: 0,
+					avg30: null,
+					lowFoil: 500000,
+					trendFoil: 21220,
+					avg30Foil: 21711
+				},
+				// a plain listing 66 times the trend; the foil low is fine
+				566657: { low: 20000, trend: 300, avg30: 320, lowFoil: 900, trendFoil: 800 },
+				// a nonfoil-only printing with a phantom 1,000 € foil listing: judged by the plain trend
+				910585: { low: 20, trend: 30, avg30: 25, lowFoil: 100000 },
+				// normal: the lows stay, even above the trend
+				688401: { low: 450, trend: 500, avg30: 520, lowFoil: 1400, trendFoil: 1200 }
+			});
+			const sources = { cardmarket, cardtrader: createFakeCardTrader() };
+			await runPrices({ db: ctx.db, sql: ctx.sql, sources, today: TODAY });
+
+			const all = (await loadIndex(ctx.db)).cards.flatMap((c) => c.printings);
+			const at = (set: string, cn: string) => all.filter((p) => p.set === set && p.cn === cn);
+			expect(at('sld', '722').length).toBeGreaterThan(0);
+			for (const p of at('sld', '722')) expect([p.cm, p.cmFoil]).toEqual([212.2, 212.2]);
+			expect(at('mh2', '290').length).toBeGreaterThan(0);
+			for (const p of at('mh2', '290')) expect([p.cm, p.cmFoil]).toEqual([3, 9]);
+			expect(at('fdc', '163').length).toBeGreaterThan(0);
+			for (const p of at('fdc', '163')) expect([p.cm, p.cmFoil]).toEqual([0.2, 0.3]);
+			expect(at('dmr', '215').length).toBeGreaterThan(0);
+			for (const p of at('dmr', '215')) expect([p.cm, p.cmFoil]).toEqual([4.5, 14]);
+		});
+	});
+
 	it('reads only the columns it needs, and builds the same index as the full rows', async () => {
 		await withTestDb(async (ctx) => {
 			await importMini(ctx);

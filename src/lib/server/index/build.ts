@@ -15,6 +15,7 @@ import {
 	type OracleCardRow,
 	type PrintingRow
 } from '../db/schema.ts';
+import { credibleLow, lowReferences, type CardmarketPrice } from '../prices/cardmarket.ts';
 import { buildTrigrams, type TrigramIndex } from './trigrams.ts';
 
 /** Le colonne di `oracle_cards` che l'indice legge: non il JSON grezzo `data`, né `defense`. */
@@ -466,16 +467,15 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 			.where(sql`${priceSnapshots.date} = (SELECT max(date) FROM price_snapshots)`),
 		// Cardmarket: one product for every language of the printing, but Scryfall puts `cardmarket_id`
 		// (almost) only on the English one: the others take it from the same set and number.
-		// The plain low, else the foil one.
-		db.execute<{ printingId: string; cm: number; cmFoil: number | null }>(sql`
+		// In cents, for the out-of-scale lows below.
+		db.execute<{ printingId: string } & Omit<CardmarketPrice, 'idProduct'>>(sql`
 			WITH ids AS (
 				SELECT set_code, collector_number, min(cardmarket_id) AS id
 				FROM ${printings} WHERE cardmarket_id IS NOT NULL
 				GROUP BY set_code, collector_number
 			)
-			SELECT p.id AS "printingId",
-				(coalesce(c.low, c.low_foil) / 100.0)::float8 AS cm,
-				(c.low_foil / 100.0)::float8 AS "cmFoil"
+			SELECT p.id AS "printingId", c.low, c.trend, c.avg30,
+				c.low_foil AS "lowFoil", c.trend_foil AS "trendFoil", c.avg30_foil AS "avg30Foil"
 			FROM ${printings} p
 			LEFT JOIN ids ON ids.set_code = p.set_code AND ids.collector_number = p.collector_number
 			JOIN ${cardmarketPricesCurrent} c ON c.id_product = coalesce(p.cardmarket_id, ids.id)`),
@@ -503,8 +503,14 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 		if (!price) prices.set(id, (price = { eur: null, usd: null }));
 		return price;
 	};
-	for (const row of cmRows)
-		Object.assign(entry(row.printingId), { cm: row.cm, cmFoil: row.cmFoil });
+	const euro = (cents: number | null) => (cents === null ? null : cents / 100);
+	// The plain low, else the foil one; an out-of-scale low counts as its reference (the trend).
+	for (const row of cmRows) {
+		const ref = lowReferences(row);
+		const low = credibleLow(row.low, ref.plain);
+		const lowFoil = credibleLow(row.lowFoil, ref.foil);
+		Object.assign(entry(row.printingId), { cm: euro(low ?? lowFoil), cmFoil: euro(lowFoil) });
+	}
 	for (const row of ctRows)
 		Object.assign(entry(row.printingId), { ct: row.ct, ctFoil: row.ctFoil });
 	return buildIndex(oracles, printingRows, prices);

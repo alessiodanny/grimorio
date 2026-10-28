@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+	credibleLow,
 	fetchPriceGuide,
+	isOutlierLow,
+	lowReferences,
 	parsePriceGuide,
 	PRICE_GUIDE_URL,
 	toCents
@@ -19,6 +22,72 @@ describe('toCents', () => {
 		expect(toCents(0)).toBe(0);
 		expect(toCents(null)).toBeNull();
 		expect(toCents(undefined)).toBeNull();
+	});
+});
+
+const guide = {
+	low: null,
+	trend: null,
+	avg30: null,
+	lowFoil: null,
+	trendFoil: null,
+	avg30Foil: null
+};
+
+describe('lowReferences', () => {
+	it('is the trend, else the 30-day average; a zero trend means no sales', () => {
+		const both = { ...guide, trend: 120, avg30: 100, trendFoil: 0, avg30Foil: 500 };
+		expect(lowReferences(both)).toEqual({ plain: 120, foil: 500 });
+		expect(lowReferences({ ...both, trend: 0 })).toEqual({ plain: 100, foil: 500 });
+		expect(lowReferences({ ...guide, trendFoil: 0, avg30Foil: 300 })).toEqual({
+			plain: 300,
+			foil: 300
+		});
+	});
+
+	it('judges the foil low of a printing with no foil sales by the plain reference', () => {
+		// fdc 163 Lightning Bolt is not printed in foil, yet it has a 1,000 € foil listing
+		expect(lowReferences({ ...guide, low: 20, trend: 30, lowFoil: 100000 })).toEqual({
+			plain: 30,
+			foil: 30
+		});
+	});
+
+	it('judges the plain low of a foil-only product by the foil reference', () => {
+		// Ajani Goldmane SLD 745 on 2026-10-28
+		const ajani = {
+			low: 500000,
+			trend: 0,
+			avg30: null,
+			lowFoil: 500000,
+			trendFoil: 21220,
+			avg30Foil: 21711
+		};
+		expect(lowReferences(ajani)).toEqual({ plain: 21220, foil: 21220 });
+	});
+
+	it('is null with no sales at all', () => {
+		expect(lowReferences({ ...guide, low: 1500000, trend: 0 })).toEqual({
+			plain: null,
+			foil: null
+		});
+	});
+});
+
+describe('isOutlierLow and credibleLow', () => {
+	it('drop a low more than 5 times the reference for the reference', () => {
+		expect(isOutlierLow(501, 100)).toBe(true);
+		expect(credibleLow(501, 100)).toBe(100);
+		expect(isOutlierLow(500000, 21220)).toBe(true);
+		expect(credibleLow(500000, 21220)).toBe(21220);
+	});
+
+	it('keep a low up to 5 times the reference, or with no reference', () => {
+		expect(isOutlierLow(500, 100)).toBe(false);
+		expect(credibleLow(500, 100)).toBe(500);
+		expect(credibleLow(80, 100)).toBe(80);
+		expect(credibleLow(1500000, null)).toBe(1500000);
+		expect(credibleLow(null, 100)).toBeNull();
 	});
 });
 

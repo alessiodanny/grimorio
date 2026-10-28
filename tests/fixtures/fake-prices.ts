@@ -7,9 +7,10 @@
  *   first printing). For each language the set + number is printed in, a Near Mint offer at
  *   100 + blueprint id cents (through CardTrader Zero when the id is even) and a cheaper Played one.
  *   `ONLY_PLAYED` has only damaged copies: no minimum.
+ * - `overrides` replaces the Cardmarket prices of some products (out-of-scale lows, foil prices).
  */
 import { readFileSync } from 'node:fs';
-import type { PriceGuide } from '../../src/lib/server/prices/cardmarket.ts';
+import type { CardmarketPrice, PriceGuide } from '../../src/lib/server/prices/cardmarket.ts';
 import type {
 	CardTraderClient,
 	CtBlueprint,
@@ -37,7 +38,9 @@ export const ONLY_PLAYED = { set: 'clb', cn: '781' };
 export const fakeCardmarketLow = (idProduct: number) => 10 + (idProduct % 90);
 export const fakeCardTraderMin = (blueprintId: number) => 100 + blueprintId;
 
-export function createFakeCardmarket(): () => Promise<PriceGuide> {
+export function createFakeCardmarket(
+	overrides: Record<number, Partial<Omit<CardmarketPrice, 'idProduct'>>> = {}
+): () => Promise<PriceGuide> {
 	return async () => {
 		const ids = [...new Set(printings.flatMap((p) => p.cardmarket_id ?? []))];
 		return {
@@ -50,7 +53,8 @@ export function createFakeCardmarket(): () => Promise<PriceGuide> {
 				avg30: fakeCardmarketLow(idProduct) + 3,
 				lowFoil: null,
 				trendFoil: null,
-				avg30Foil: null
+				avg30Foil: null,
+				...overrides[idProduct]
 			}))
 		};
 	};

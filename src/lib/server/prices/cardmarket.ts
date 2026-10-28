@@ -33,6 +33,36 @@ export function toCents(euro: number | null | undefined): number | null {
 	return Math.round(Number((euro * 100).toPrecision(12)));
 }
 
+/**
+ * Il minimo è il singolo annuncio più economico: a volte è fuori scala (Ajani Goldmane SLD 745, il
+ * 2026-10-28: 5.000 € con un trend foil di 212 €). Oltre `LOW_MAX_RATIO` volte il riferimento non è
+ * più un prezzo (spec fase 2, «Minimi fuori scala»).
+ */
+export const LOW_MAX_RATIO = 5;
+
+/**
+ * Il riferimento con cui si giudica il minimo: il trend (0 = nessuna vendita), altrimenti la media
+ * a 30 giorni; senza vendite di quella finitura, quelli dell'altra. Nei prodotti solo foil il
+ * minimo normale è quello foil; nelle stampe solo normali ci sono annunci foil da 1.000 € per carte
+ * da pochi centesimi. `null` se il prodotto non ha vendite.
+ */
+export function lowReferences(p: Omit<CardmarketPrice, 'idProduct'>): {
+	plain: number | null;
+	foil: number | null;
+} {
+	const first = (...prices: (number | null)[]) => prices.find((x) => x !== null && x > 0) ?? null;
+	const plain = first(p.trend, p.avg30);
+	const foil = first(p.trendFoil, p.avg30Foil);
+	return { plain: plain ?? foil, foil: foil ?? plain };
+}
+
+export const isOutlierLow = (low: number | null, reference: number | null) =>
+	low !== null && reference !== null && low > LOW_MAX_RATIO * reference;
+
+/** Il minimo, o il riferimento quando il minimo è fuori scala. */
+export const credibleLow = (low: number | null, reference: number | null) =>
+	isOutlierLow(low, reference) ? reference : low;
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null;
 

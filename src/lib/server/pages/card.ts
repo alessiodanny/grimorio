@@ -9,6 +9,7 @@ import {
 	rulings
 } from '../db/schema.ts';
 import { printingKey, type SearchIndex } from '../index/build.ts';
+import { isOutlierLow, lowReferences } from '../prices/cardmarket.ts';
 
 export interface CardDetail {
 	oracleId: string;
@@ -237,12 +238,14 @@ export async function getPrintingPrices(
 	]);
 
 	const [c] = cmRows;
+	// un minimo fuori scala non si mostra: trend e media accanto dicono quanto vale la carta
+	const ref = c ? lowReferences(c) : { plain: null, foil: null };
 	const cardmarket = c
 		? {
-				low: euro(c.low),
+				low: isOutlierLow(c.low, ref.plain) ? null : euro(c.low),
 				trend: euro(c.trend),
 				avg30: euro(c.avg30),
-				lowFoil: euro(c.lowFoil),
+				lowFoil: isOutlierLow(c.lowFoil, ref.foil) ? null : euro(c.lowFoil),
 				trendFoil: euro(c.trendFoil),
 				avg30Foil: euro(c.avg30Foil),
 				date: c.date
