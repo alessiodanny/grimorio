@@ -342,10 +342,18 @@ export function cardFacts(index: SearchIndex, oracleId: string, printingId: stri
   per colore (ibridi a entrambi, phyrexiani al loro colore), terre per colore prodotto, tipi, prezzo totale con
   conteggio delle carte senza prezzo; maybeboard escluso; carte sconosciute (`card: null`) contate a parte.
 
-- [ ] **Step 1:** test che falliscono: `cardFacts` su carte della fixture `mini` (creatura, terra base, carta a due
+- [x] **Step 1:** test che falliscono: `cardFacts` su carte della fixture `mini` (creatura, terra base, carta a due
   facce, leggendaria, Partner), prezzo con e senza stampa; statistiche su un deck d'esempio scritto a mano.
-- [ ] **Step 2:** implementa. `pnpm test -- deck index`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(deck): dati delle carte e statistiche`.
+- [x] **Step 2:** implementa. `pnpm test -- deck index`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(deck): dati delle carte e statistiche`.
+
+> **Fatto.** Differenze dall'interfaccia: `copyLimit: number | null` al posto di `anyNumber` (copre anche "up to
+> seven/nine cards named": Seven Dwarves, Nazgûl) e `partnerWith` col nome del partner, per il controllo reciproco;
+> `factsOf(card, printingId)` esportata accanto a `cardFacts`. Il prezzo Cardmarket è quello che mostra la ricerca
+> (il minimo della price guide, `cm` dell'indice), non il trend citato in §6.5: così deck e risultati danno lo stesso
+> numero. `producedMana` è letto da `data->'produced_mana'` in `loadIndex`; le fixture lo prendono dalla riga
+> intera. `Board` vive in `src/lib/deck/types.ts` e `tables.ts` lo riesporta.
+
 
 ### Task 8: Formati e legalità
 

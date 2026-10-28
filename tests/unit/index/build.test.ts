@@ -491,3 +491,20 @@ describe('buildIndex', () => {
 		expect(build('Lightning Bolt', { colorIdentity: ['W', 'B'] }).identityMask).toBe(1 | 4);
 	});
 });
+
+describe('produced mana', () => {
+	it('comes from produced_mana of Scryfall, in WUBRG order', () => {
+		expect(build('Forest').producedMana).toEqual(['G']);
+		expect(build('Birds of Paradise').producedMana).toEqual(['W', 'U', 'B', 'R', 'G']);
+		expect(build('Sol Ring').producedMana).toEqual(['C']);
+		expect(build('Lightning Bolt').producedMana).toEqual([]);
+	});
+
+	it('prefers the column read by loadIndex and ignores unknown symbols', () => {
+		const oracle = { ...oracleOf('Forest'), producedMana: ['G', 'T', 'U'] };
+		expect(buildIndex([oracle], printingsOf('Forest'), noPrices).cards[0].producedMana).toEqual([
+			'U',
+			'G'
+		]);
+	});
+});

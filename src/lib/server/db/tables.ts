@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { Board } from '../../deck/types.ts';
 import {
 	bigserial,
 	boolean,
@@ -273,7 +274,8 @@ export const sessions = pgTable(
 );
 
 export type DeckVisibility = 'private' | 'public';
-export type Board = 'commander' | 'main' | 'side' | 'maybe';
+/** Riquadri di un deck: il tipo vive nel modulo puro dei deck, condiviso col browser. */
+export type { Board };
 
 /** Deck (§5.1): `id` di 10 caratteri base62 casuali, anche nell'URL pubblico. */
 export const decks = pgTable(

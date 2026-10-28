@@ -82,6 +82,8 @@ export interface IndexedCard {
 	reserved: boolean;
 	isExtra: boolean;
 	edhrecRank: number | null;
+	/** Colori di mana che la carta produce (W U B R G C), per le statistiche dei deck. */
+	producedMana: string[];
 	localized: Localized[];
 	/** Trigrammi di nomi, tipi e testi localizzati (vedi grams.ts); assente senza voci localizzate. */
 	localizedGrams?: Uint32Array;

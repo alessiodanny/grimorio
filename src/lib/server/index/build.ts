@@ -18,7 +18,22 @@ import {
 import { buildTrigrams, type TrigramIndex } from './trigrams.ts';
 
 /** Le colonne di `oracle_cards` che l'indice legge: non il JSON grezzo `data`, né `defense`. */
-export type OracleInput = Omit<OracleCardRow, 'data' | 'defense'>;
+export type OracleInput = Omit<OracleCardRow, 'data' | 'defense'> & {
+	/** `produced_mana` di Scryfall (fase 4: statistiche dei deck), letto da `data` in `loadIndex`. */
+	producedMana?: string[] | null;
+	/** Le fixture passano la riga intera: allora `produced_mana` si legge da qui. */
+	data?: Record<string, unknown>;
+};
+
+const MANA_LETTERS = new Set(['W', 'U', 'B', 'R', 'G', 'C']);
+
+/** Colori che la carta produce (W U B R G C), nell'ordine WUBRG. */
+function producedManaOf(oracle: OracleInput): string[] {
+	const raw = oracle.producedMana ?? oracle.data?.produced_mana;
+	if (!Array.isArray(raw)) return [];
+	const set = new Set(raw.filter((x): x is string => typeof x === 'string' && MANA_LETTERS.has(x)));
+	return ['W', 'U', 'B', 'R', 'G', 'C'].filter((c) => set.has(c));
+}
 
 /** Le colonne di `printings` che l'indice legge (niente `data`, finiture, id di mercato, full art...). */
 const PRINTING_COLUMNS = [
@@ -335,6 +350,7 @@ function buildCard(oracle: OracleInput, prints: PrintingInput[], prices: PriceMa
 		reserved: oracle.reserved,
 		isExtra: isExtraCard(oracle, prints),
 		edhrecRank: oracle.edhrecRank,
+		producedMana: producedManaOf(oracle),
 		localized,
 		localizedGrams: gramsOfLocalized(localized),
 		flavorNamesNorm: [
@@ -397,7 +413,16 @@ function printingColumns() {
  */
 export async function loadIndex(db: Db): Promise<SearchIndex> {
 	const [oracles, printingRows, priceRows, cmRows, ctRows] = await Promise.all([
-		db.select(oracleColumns()).from(oracleCards).orderBy(oracleCards.name),
+		db
+			.select({
+				...oracleColumns(),
+				// solo `produced_mana` del JSON grezzo, non tutto `data`
+				producedMana: sql<string[] | null>`(
+					SELECT array_agg(x) FROM jsonb_array_elements_text(${oracleCards.data}->'produced_mana') AS x
+				)`
+			})
+			.from(oracleCards)
+			.orderBy(oracleCards.name),
 		db
 			.select({
 				...printingColumns(),
