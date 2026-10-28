@@ -100,15 +100,26 @@ src/lib/ui/MissingCards.svelte        "Mancano N carte" nella vista e nell'edito
   BOM, riga `sep=X`, delimitatore `,` o `;` (scelto dalla prima riga), righe vuote saltate, righe con colonne in meno
   completate con stringhe vuote. Niente librerie.
 
+- **Export veri arrivati (2026-10-28):** oltre alla lista Moxfield, due export di **deck** dal proprietario:
+  `archidekt.csv` è un CSV **senza intestazione** (`quantità,nome`), `deckbox.csv` ha `Count,Name,Section`. Sui dati
+  completi tutte le righe trovano la carta. ManaBox (solo mobile) e Dragon Shield non li usa nessuno: niente file veri,
+  colonne dalle intestazioni note; il riconoscimento per alias li legge comunque. Il riconoscimento deve quindi gestire
+  anche il CSV senza intestazione (prima riga con un intero e un nome) e ignorare `Section` nella collezione.
+- **Import dei deck da CSV:** gli stessi due file sono export di deck, e oggi l'import dei deck della tappa A li rifiuta
+  (riga `1,Abrade` → errore di sintassi). Nel Task 2 l'import dei deck accetta anche questi CSV: `Section`
+  `main`/`sideboard`/`maybeboard`/`commander` decide il riquadro.
 - **Liste di testo:** l'import della collezione accetta anche una lista come quella dei deck (Moxfield, Arena, lista
   semplice): `parseDeckText` legge già set, numero e ora `*F*`/`*E*`; lingua inglese e Near Mint, i riquadri si
   ignorano (tutto va in collezione). Il formato si riconosce dal contenuto: se la prima riga non vuota è una riga di
   carta (`<quantità> <nome>`), è una lista; altrimenti CSV.
 
-- [ ] **Step 1:** chiedi i file al proprietario; prepara le fixture e il README.
+- [x] **Step 1:** chiedi i file al proprietario; prepara le fixture e il README.
 - [x] **Step 2:** test del parser che falliscono (casi sopra, un campo con virgola e virgolette, `\r\n`).
 - [x] **Step 3:** implementa. `pnpm test -- collection`. Atteso: PASS.
-- [ ] **Step 4:** commit `feat(collection): file d'esempio e parser CSV`.
+- [x] **Step 4:** commit `feat(collection): file d'esempio e parser CSV`.
+
+> **Fatto.** Parser in `06fca3f`, lista Moxfield e `*F*`/`*E*` in `2ab2aed`, export di Archidekt e Deckbox in questo
+> commit. File in minuscolo (`archidekt.csv`, `deckbox.csv`).
 
 ### Task 2: Riconoscimento dei formati
 
