@@ -639,9 +639,14 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
   utente; risultati attesi in una tabella. Una route nuova senza riga nella tabella fa fallire il test (si confronta con
   i file sotto `src/routes/{account,decks,deck,api/me}`).
 
-- [ ] **Step 1:** scrivi il test; correggi quello che fallisce.
-- [ ] **Step 2:** `pnpm test:int permissions`. Atteso: PASS.
-- [ ] **Step 3:** commit `test(deck): permessi di ogni route`.
+- [x] **Step 1:** scrivi il test; correggi quello che fallisce.
+- [x] **Step 2:** `pnpm test:int permissions`. Atteso: PASS.
+- [x] **Step 3:** commit `test(deck): permessi di ogni route`.
+
+> **Fatto.** 24 righe (14 file, 23 handler e la copertura); ogni chiamata ha utenti e deck privato nuovi, perché
+> alcune cancellano o spostano. Nessun buco trovato. Controllato che il test morda: fingendo che un altro utente possa
+> usare l'API di un deck privato, falliscono le 5 righe interessate.
+
 
 ### Task 17: End-to-end
 
