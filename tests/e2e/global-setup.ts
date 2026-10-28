@@ -103,7 +103,11 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 			PUBLIC_SITE_URL: baseURL,
 			ORIGIN: baseURL,
 			HOST: '127.0.0.1',
-			PORT: String(port)
+			PORT: String(port),
+			// natural-language search on, with the fake translator: no network, no real key ever used
+			ANTHROPIC_API_KEY: 'e2e-fake-key',
+			NL_MODEL: 'claude-haiku-5-5',
+			TAPPED_FAKE_TRANSLATOR: '1'
 		};
 
 		if (process.env.PW_SKIP_BUILD !== '1') {

@@ -253,3 +253,48 @@ test("ct< dalla barra filtra per il prezzo CardTrader e l'anteprima mostra i neg
 	await search(page, 'ct<0.5');
 	await expect(page.getByText('Nessuna carta trovata')).toBeVisible();
 });
+
+const naturalBox = (page: Page) =>
+	page.getByRole('combobox', {
+		name: /^(Descrivi le carte che cerchi|Describe the cards you are looking for)$/
+	});
+
+test('linguaggio naturale: la frase diventa una ricerca, con il riquadro sopra i risultati', async ({
+	page
+}) => {
+	await open(page, '/en');
+	await page.getByRole('button', { name: 'Natural language' }).click();
+	await naturalBox(page).fill('red dragons');
+	await naturalBox(page).press('Enter');
+
+	await expect(page).toHaveURL(/\/en\/search\?q=t%3Adragon%20c%3Ar&ai=red%20dragons/);
+	const banner = page.getByTestId('nl-banner');
+	await expect(banner).toContainText('red dragons');
+	await expect(banner).toContainText('t:dragon c:r');
+	await expect(banner).toContainText('Red dragons.');
+	await expect(rows(page).filter({ hasText: 'Shivan Dragon' })).toHaveCount(1);
+	// the bar keeps the phrase while in natural mode
+	await expect(naturalBox(page)).toHaveValue('red dragons');
+
+	await banner.getByRole('button', { name: 'Edit the search' }).click();
+	await expect(page.getByRole('button', { name: 'Syntax' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(searchBox(page)).toHaveValue('t:dragon c:r');
+});
+
+test('linguaggio naturale: una frase impossibile mostra un avviso e non cambia pagina', async ({
+	page
+}) => {
+	await open(page, '/it');
+	await page.getByRole('button', { name: 'Linguaggio naturale' }).click();
+	await naturalBox(page).fill('le carte più forti');
+	await naturalBox(page).press('Enter');
+
+	const toast = page.getByTestId('toast');
+	await expect(toast).toContainText('giudizio sulla forza delle carte');
+	await expect(page).toHaveURL(/\/it$/);
+	await page.keyboard.press('Escape');
+	await expect(toast).toBeHidden();
+});

@@ -7,14 +7,15 @@ import {
 	NL_DAILY_BUDGET_USD,
 	NL_EFFORT,
 	NL_MODEL,
-	NL_RATE_LIMIT_PER_HOUR
+	NL_RATE_LIMIT_PER_HOUR,
+	TAPPED_FAKE_TRANSLATOR
 } from '$app/env/private';
 import { db } from '../db/index.ts';
 import { getIndex } from '../index/holder.ts';
 import { createRateLimiter } from '../rate-limit.ts';
 import { nlConfig } from './config.ts';
 import { createNlService } from './service.ts';
-import { createClaudeTranslator } from './translator.ts';
+import { chooseTranslator } from './translator-choice.ts';
 
 const HOUR_MS = 3_600_000;
 
@@ -36,7 +37,7 @@ export function nlService(): ReturnType<typeof createNlService> | null {
 	service = createNlService({
 		db,
 		config,
-		translator: createClaudeTranslator(config),
+		translator: chooseTranslator(config, TAPPED_FAKE_TRANSLATOR),
 		limiter,
 		index: getIndex
 	});

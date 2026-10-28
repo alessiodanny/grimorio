@@ -304,7 +304,7 @@ export function createNlService(deps: {
 > naturale pallini e pannello filtri sono nascosti (scrivono sintassi) e, dopo una traduzione, la barra mostra la frase
 > (`ai`) invece della query. Verificato nel browser con Claude Haiku vero: "draghi rossi volanti con forza almeno 5" →
 > `t:dragon c:r k:flying pow>=5` (60 risultati); "quali sono le carte più forti di sempre?" → toast, nessuna navigazione,
-> Esc lo chiude. **Da fare:** il controllo grafico del toast a 375 e 1280 px (il pannello del browser era nascosto).
+> Esc lo chiude. Il controllo grafico del toast a 375 e 1280 px è stato fatto nel Task 11.
 
 ### Task 9: Riquadro nella pagina risultati
 
@@ -349,10 +349,15 @@ export function createNlService(deps: {
 - Il traduttore finto si attiva **solo** con `TAPPED_FAKE_TRANSLATOR=1`; in produzione la variabile non esiste
   (`deploy/` non la passa) e un test unitario verifica che senza variabile non venga mai scelto.
 
-- [ ] **Step 1:** test: l'interruttore c'è; frase → pagina risultati con riquadro e query; frase impossibile → toast,
+- [x] **Step 1:** test: l'interruttore c'è; frase → pagina risultati con riquadro e query; frase impossibile → toast,
   nessuna navigazione; "Modifica la ricerca" porta la query nella barra in modalità sintassi.
-- [ ] **Step 2:** `pnpm test:e2e`. Atteso: PASS.
-- [ ] **Step 3:** commit `test(e2e): ricerca in linguaggio naturale`.
+- [x] **Step 2:** `pnpm test:e2e`. Atteso: PASS.
+- [x] **Step 3:** commit `test(e2e): ricerca in linguaggio naturale`.
+
+> **Fatto.** Il traduttore finto è passato in `src/lib/server/nl/fake-translator.ts` (il server degli e2e lo usa;
+> `tests/fixtures/fake-translator.ts` lo riesporta) e la scelta sta in `translator-choice.ts`, con un test che il finto
+> si attiva solo con `TAPPED_FAKE_TRANSLATOR=1`. Il setup degli e2e passa una chiave finta esplicita, così una chiave
+> vera nell'ambiente della shell non viene mai usata. 18 e2e verdi. Controllo grafico del toast fatto (375 e 1280 px).
 
 ---
 

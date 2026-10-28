@@ -38,6 +38,11 @@ export const variables = defineEnvVars({
 		schema: (value) => value?.trim() || undefined,
 		description: 'Daily spend cap of the natural-language search, in USD.'
 	},
+	TAPPED_FAKE_TRANSLATOR: {
+		// Solo per gli e2e: con "1" la ricerca in linguaggio naturale usa un traduttore finto, senza rete.
+		schema: (value) => value?.trim() || undefined,
+		description: 'Tests only: "1" uses the fake natural-language translator.'
+	},
 	PUBLIC_CONTACT_EMAIL: {
 		public: true,
 		// Facoltativa: senza, la pagina privacy non mostra il contatto.
