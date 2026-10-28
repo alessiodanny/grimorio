@@ -224,13 +224,17 @@ export function createNlService(deps: {
   sull'indice corrente.
 - Testo vuoto o oltre 300 caratteri: errore di validazione gestito dalla route (Task 6), non qui.
 
-- [ ] **Step 1:** test d'integrazione con traduttore finto che falliscono: `ok` con registro e cache; seconda chiamata
+- [x] **Step 1:** test d'integrazione con traduttore finto che falliscono: `ok` con registro e cache; seconda chiamata
   dalla cache senza chiamare il traduttore; `unsupported` senza query; query non valida → secondo tentativo → `ok`;
   due volte non valida → `invalid`; limite per IP (l'11ª in un'ora → `limited` con `retryAfterS`); tetto giornaliero
   dal registro (righe di ieri non contano) → `budget`; config `null` → `disabled` senza toccare il database;
   eccezione del traduttore → `error` registrato; il registro non ha nessuna colonna con l'IP.
-- [ ] **Step 2:** implementa. `pnpm test:int nl-service`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(nl): servizio con cache, limiti, validazione e registro`.
+- [x] **Step 2:** implementa. `pnpm test:int nl-service`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(nl): servizio con cache, limiti, validazione e registro`.
+
+> **Fatto.** Si registrano solo le traduzioni (anche dalla cache, con costo 0): `limited`, `budget` e `disabled` non
+> scrivono nel registro. Al secondo tentativo Claude riceve codice, messaggio e parametri dell'errore del parser (i
+> messaggi sono in italiano). `queryProblem` è esportata: la usa anche l'eval.
 
 ### Task 6: `POST /api/nl` e pulizia
 

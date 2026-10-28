@@ -18,8 +18,8 @@ export const FAKE_TRANSLATIONS: Readonly<Record<string, Translation>> = {
 		query: '',
 		explanation: 'È un giudizio sulla forza delle carte, non una ricerca.'
 	},
-	// a broken query first, a good one on the retry (see `queue`)
-	'elfi rotti': { status: 'ok', query: 't:elf c:gg', explanation: 'Elfi.' }
+	// an unknown key: the parser rejects it, a retry can fix it (see `opts.retry`)
+	'elfi rotti': { status: 'ok', query: 't:elf pwr>3', explanation: 'Elfi.' }
 };
 
 export interface FakeTranslator extends Translator {
