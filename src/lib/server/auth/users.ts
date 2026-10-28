@@ -2,9 +2,9 @@
  * Users and their linked providers (spec fase 4 §4.2, §4.4). Without email there is no automatic
  * merge: a second provider is linked by hand, while signed in.
  */
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { accounts, users } from '../db/schema.ts';
+import { accounts, deckCards, decks, users } from '../db/schema.ts';
 import type { ProviderId, ProviderIdentity } from './providers.ts';
 import type { SessionUser } from './session.ts';
 
@@ -53,4 +53,150 @@ export async function signIn(
 		await tx.insert(accounts).values({ provider, providerUserId: identity.id, userId: user.id });
 		return { kind: 'created', userId: user.id };
 	});
+}
+
+export const DISPLAY_NAME_MIN = 2;
+export const DISPLAY_NAME_MAX = 40;
+
+/** The name as it would be saved, or null when outside 2–40 characters (§4.4). */
+export function cleanDisplayName(raw: unknown): string | null {
+	if (typeof raw !== 'string') return null;
+	const name = raw.normalize('NFC').replace(/\s+/g, ' ').trim();
+	return name.length >= DISPLAY_NAME_MIN && name.length <= DISPLAY_NAME_MAX ? name : null;
+}
+
+export async function renameUser(db: Db, userId: string, raw: unknown): Promise<'ok' | 'invalid'> {
+	const displayName = cleanDisplayName(raw);
+	if (!displayName) return 'invalid';
+	await db.update(users).set({ displayName, updatedAt: new Date() }).where(eq(users.id, userId));
+	return 'ok';
+}
+
+export async function linkedProviders(
+	db: Db,
+	userId: string
+): Promise<Array<{ provider: ProviderId; linkedAt: Date }>> {
+	const rows = await db
+		.select({ provider: accounts.provider, linkedAt: accounts.createdAt })
+		.from(accounts)
+		.where(eq(accounts.userId, userId))
+		.orderBy(accounts.createdAt);
+	return rows.map((r) => ({ provider: r.provider as ProviderId, linkedAt: r.linkedAt }));
+}
+
+/** Unlinks a provider, unless it is the last one: the account would be unreachable. */
+export async function unlinkProvider(
+	db: Db,
+	userId: string,
+	provider: string
+): Promise<'ok' | 'last' | 'not-linked'> {
+	return db.transaction(async (tx) => {
+		const rows = await tx
+			.select({ provider: accounts.provider })
+			.from(accounts)
+			.where(eq(accounts.userId, userId))
+			.for('update');
+		if (!rows.some((r) => r.provider === provider)) return 'not-linked';
+		if (rows.length <= 1) return 'last';
+		await tx
+			.delete(accounts)
+			.where(and(eq(accounts.userId, userId), eq(accounts.provider, provider)));
+		return 'ok';
+	});
+}
+
+/** Everything Tapped keeps about a user (§8), as downloaded from the account page. No session hashes. */
+export interface UserExport {
+	version: 1;
+	exportedAt: string;
+	account: {
+		displayName: string;
+		createdAt: string;
+		providers: Array<{ provider: string; providerUserId: string; linkedAt: string }>;
+	};
+	decks: Array<{
+		id: string;
+		name: string;
+		format: string | null;
+		description: string;
+		visibility: string;
+		createdAt: string;
+		updatedAt: string;
+		cards: Array<{
+			board: string;
+			cardName: string;
+			oracleId: string;
+			printingId: string | null;
+			quantity: number;
+			addedAt: string;
+		}>;
+	}>;
+}
+
+export async function exportUser(
+	db: Db,
+	userId: string,
+	now: Date = new Date()
+): Promise<UserExport> {
+	const [user] = await db.select().from(users).where(eq(users.id, userId));
+	if (!user) throw new Error('exportUser: unknown user');
+	const providerRows = await db
+		.select()
+		.from(accounts)
+		.where(eq(accounts.userId, userId))
+		.orderBy(accounts.createdAt);
+	const deckRows = await db
+		.select()
+		.from(decks)
+		.where(eq(decks.userId, userId))
+		.orderBy(decks.createdAt);
+	const cardRows = deckRows.length
+		? await db
+				.select()
+				.from(deckCards)
+				.where(
+					inArray(
+						deckCards.deckId,
+						deckRows.map((d) => d.id)
+					)
+				)
+				.orderBy(deckCards.deckId, deckCards.board, deckCards.cardName)
+		: [];
+	return {
+		version: 1,
+		exportedAt: now.toISOString(),
+		account: {
+			displayName: user.displayName,
+			createdAt: user.createdAt.toISOString(),
+			providers: providerRows.map((a) => ({
+				provider: a.provider,
+				providerUserId: a.providerUserId,
+				linkedAt: a.createdAt.toISOString()
+			}))
+		},
+		decks: deckRows.map((d) => ({
+			id: d.id,
+			name: d.name,
+			format: d.format,
+			description: d.description,
+			visibility: d.visibility,
+			createdAt: d.createdAt.toISOString(),
+			updatedAt: d.updatedAt.toISOString(),
+			cards: cardRows
+				.filter((c) => c.deckId === d.id)
+				.map((c) => ({
+					board: c.board,
+					cardName: c.cardName,
+					oracleId: c.oracleId,
+					printingId: c.printingId,
+					quantity: c.quantity,
+					addedAt: c.addedAt.toISOString()
+				}))
+		}))
+	};
+}
+
+/** Deletes the user and, in cascade, providers, sessions and decks (§8). Immediate. */
+export async function deleteUser(db: Db, userId: string): Promise<void> {
+	await db.delete(users).where(eq(users.id, userId));
 }

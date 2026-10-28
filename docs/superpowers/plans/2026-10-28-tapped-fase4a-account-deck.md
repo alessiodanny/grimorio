@@ -264,11 +264,16 @@ export function deleteUser(db: Db, userId: string): Promise<void>;           // 
   `version: 1` e campi pensati per accogliere la collezione nella tappa B.
 - Dopo `delete`: cookie cancellato e redirect alla home con un messaggio (`?deleted=1`, toast).
 
-- [ ] **Step 1:** test che falliscono: rinomina (limiti), scollegamento dell'ultimo provider rifiutato, export con
+- [x] **Step 1:** test che falliscono: rinomina (limiti), scollegamento dell'ultimo provider rifiutato, export con
   account, provider e deck con le carte, nessun hash di sessione nell'export, cancellazione che toglie tutto (righe in
   ogni tabella a zero per quell'utente) e lascia gli altri utenti intatti, pagina senza sessione → redirect a login.
-- [ ] **Step 2:** implementa. `pnpm test:int account`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(account): nome, provider, export e cancellazione`.
+- [x] **Step 2:** implementa. `pnpm test:int account`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(account): nome, provider, export e cancellazione`.
+
+> **Fatto.** `requireUser` (`src/lib/server/auth/guard.ts`) rimanda a `/login?next=...` da pagine, azioni ed export.
+> `unlinkProvider` restituisce anche `not-linked`; l'export ha `version: 1` (la collezione si aggiunge nella tappa B).
+> Nuovo token di colore `danger` (il rosso del mana) per la cancellazione.
+
 
 ### Task 6: Intestazione e privacy
 

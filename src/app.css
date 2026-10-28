@@ -51,6 +51,8 @@
 	--color-text-2: var(--text-2);
 	--color-accent: var(--accent);
 	--color-accent-ink: var(--accent-ink);
+	/* azioni distruttive (cancellare l'account): il rosso del mana */
+	--color-danger: var(--mana-r);
 }
 
 body {
