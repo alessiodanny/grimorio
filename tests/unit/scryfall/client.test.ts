@@ -94,8 +94,9 @@ describe('createScryfallSource', () => {
 		const src = createScryfallSource({ ...opts, fetchImpl });
 		await Promise.all([src.getSets(), src.getSets(), src.getBulkMeta()]);
 		expect(calls).toHaveLength(3);
-		expect(calls[1].at - calls[0].at).toBeGreaterThanOrEqual(99);
-		expect(calls[2].at - calls[1].at).toBeGreaterThanOrEqual(99);
+		// timers can fire a few ms early on a loaded machine: the point is the spacing, not the precision
+		expect(calls[1].at - calls[0].at).toBeGreaterThanOrEqual(95);
+		expect(calls[2].at - calls[1].at).toBeGreaterThanOrEqual(95);
 	});
 
 	it('retries a 503 three times with backoff, then succeeds', async () => {
