@@ -7,7 +7,12 @@ declare global {
 			/** Codice dell'errore inatteso, uguale nel log del server e nella pagina d'errore. */
 			id?: string;
 		}
-		// interface Locals {}
+		/** Utente della sessione (fase 4), messo da `createSessionHandle`; `null` senza sessione. */
+		interface Locals {
+			user: import('#lib/server/auth/session.ts').SessionUser | null;
+			/** Id (hash) della sessione corrente, per uscire. */
+			sessionId: string | null;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

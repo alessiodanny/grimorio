@@ -183,12 +183,17 @@ export function createSessionHandle(deps: { db: Db; secure: boolean }): Handle;
   risposta è HTML imposta `Cache-Control: private, no-store` (sovrascrive quello della pagina).
 - In `hooks.server.ts`: `sequence(handleRateLimit, handleSession, handleParaglide)`.
 
-- [ ] **Step 1:** test che falliscono: il database ha l'hash e non il token; validazione, rinnovo a 16 e a 14 giorni,
+- [x] **Step 1:** test che falliscono: il database ha l'hash e non il token; validazione, rinnovo a 16 e a 14 giorni,
   scadenza, invalidazione singola e di tutte, pulizia; l'handle senza cookie non chiama il database, cookie con
   `HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` solo se richiesto, `Cache-Control` privato solo con utente e solo
   su HTML.
-- [ ] **Step 2:** implementa. `pnpm test -- auth && pnpm test:int session`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(auth): sessioni nel database e hook`.
+- [x] **Step 2:** implementa. `pnpm test -- auth && pnpm test:int session`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(auth): sessioni nel database e hook`.
+
+> **Fatto.** `createSessionHandle(db: () => Db, now?)` invece di `{ db, secure }`: `Secure` dipende dal protocollo
+> dell'URL (https in produzione con `ORIGIN`, http in sviluppo e negli e2e). `locals` ha `user` e `sessionId`. I test
+> dell'handle stanno in `tests/int/session.test.ts` (serve il database), non in un file unitario.
+
 
 ### Task 4: Login, callback e logout
 

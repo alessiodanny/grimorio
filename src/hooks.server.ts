@@ -5,6 +5,7 @@ import {
 	type HandleServerError,
 	type ServerInit
 } from '@sveltejs/kit/hooks';
+import { createSessionHandle } from '#lib/server/auth/handle.ts';
 import { db, sql } from '#lib/server/db/index.ts';
 import { startIndexHolder } from '#lib/server/index/holder.ts';
 import { handleParaglide } from '#lib/server/paraglide-handle.ts';
@@ -27,7 +28,10 @@ import.meta.hot?.dispose(() => clearInterval(sweepTimer));
 
 const handleRateLimit = createRateLimitHandle(limiter);
 
-export const handle: Handle = sequence(handleRateLimit, handleParaglide);
+// Dopo il rate limit (un IP oltre il limite non tocca il database), prima di Paraglide.
+const handleSession = createSessionHandle(() => db);
+
+export const handle: Handle = sequence(handleRateLimit, handleSession, handleParaglide);
 
 /**
  * Errori inattesi: una riga `[error]` nel log con un codice che la pagina d'errore mostra, così una
