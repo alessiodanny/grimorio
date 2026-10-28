@@ -332,5 +332,9 @@
 	"nl_limited": "You made many natural-language searches: try again in {minutes} minutes, or use the syntax.",
 	"nl_budget": "Natural-language search is paused until tomorrow; syntax search works.",
 	"nl_disabled": "Natural-language search is not available.",
-	"nl_error": "Natural-language search is not answering: try again later or use the syntax."
+	"nl_error": "Natural-language search is not answering: try again later or use the syntax.",
+	"nl_banner_label": "Search translated from your phrase",
+	"nl_banner_phrase": "You wrote",
+	"nl_banner_query": "Search run:",
+	"nl_banner_edit": "Edit the search"
 }

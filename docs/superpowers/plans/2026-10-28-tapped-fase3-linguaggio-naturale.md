@@ -317,9 +317,13 @@ export function createNlService(deps: {
   ricerca" che passa alla modalità sintassi con la query nella barra) e spiegazione; senza cache, solo frase e query.
   Il parametro `ai` non cambia la ricerca: decide tutto `q`.
 
-- [ ] **Step 1:** test che falliscono sul loader (con e senza cache, `ai` assente).
-- [ ] **Step 2:** implementa. `pnpm test:int routes`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(ui): riquadro della frase tradotta nei risultati`.
+- [x] **Step 1:** test che falliscono sul loader (con e senza cache, `ai` assente).
+- [x] **Step 2:** implementa. `pnpm test:int routes`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(ui): riquadro della frase tradotta nei risultati`.
+
+> **Fatto.** La logica del loader è `nlBanner` (`src/lib/server/pages/nl-banner.ts`, test unitari con un servizio
+> finto): la spiegazione compare solo se la query dell'URL è ancora quella tradotta. Una nuova ricerca con la sintassi
+> toglie `ai` dall'URL (e il riquadro); paginazione e cambio vista lo conservano. Verificato nel browser con Claude vero.
 
 ### Task 10: Privacy
 

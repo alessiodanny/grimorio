@@ -332,5 +332,9 @@
 	"nl_limited": "Hai fatto molte ricerche in linguaggio naturale: riprova tra {minutes} minuti, o usa la sintassi.",
 	"nl_budget": "La ricerca in linguaggio naturale è in pausa fino a domani; la ricerca con la sintassi funziona.",
 	"nl_disabled": "La ricerca in linguaggio naturale non è disponibile.",
-	"nl_error": "La ricerca in linguaggio naturale non risponde: riprova più tardi o usa la sintassi."
+	"nl_error": "La ricerca in linguaggio naturale non risponde: riprova più tardi o usa la sintassi.",
+	"nl_banner_label": "Ricerca tradotta dalla tua frase",
+	"nl_banner_phrase": "Hai scritto",
+	"nl_banner_query": "Ricerca eseguita:",
+	"nl_banner_edit": "Modifica la ricerca"
 }

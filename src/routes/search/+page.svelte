@@ -10,6 +10,7 @@
 	import ManaPips from '#lib/ui/ManaPips.svelte';
 	import ResultsSection from '#lib/ui/ResultsSection.svelte';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
+	import NlBannerBox from '#lib/ui/NlBanner.svelte';
 	import SearchModeToggle from '#lib/ui/SearchModeToggle.svelte';
 	import { loadMode, NlSearch, saveMode, type SearchMode } from '#lib/ui/nl-search.svelte.ts';
 	import { useToasts } from '#lib/ui/toast.svelte.ts';
@@ -56,7 +57,8 @@
 
 	function submit(next: string) {
 		if (!section) return;
-		void goto(section.hrefWith({ q: next || null, page: null }), { reset: false });
+		// una nuova ricerca con la sintassi non viene più dalla frase: via `ai` (e il riquadro)
+		void goto(section.hrefWith({ q: next || null, page: null, ai: null }), { reset: false });
 	}
 </script>
 
@@ -84,6 +86,16 @@
 			onsubmit={natural ? (text) => void nl.submit(text) : submit}
 		/>
 	</div>
+	{#if data.banner}
+		<NlBannerBox
+			banner={data.banner}
+			onedit={() => {
+				setMode('syntax');
+				q = data.q;
+				document.querySelector<HTMLInputElement>('[data-search] input')?.focus();
+			}}
+		/>
+	{/if}
 	{#if !natural}
 		<ManaPips value={q} onchange={(next) => ((q = next), submit(next))} />
 		<FilterPanel value={q} onchange={(next) => ((q = next), submit(next))} />
