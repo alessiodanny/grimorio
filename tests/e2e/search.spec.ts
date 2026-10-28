@@ -217,7 +217,8 @@ test('dal footer si arriva alla pagina privacy', async ({ page }) => {
 	await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
 	await expect(page).toHaveURL(/\/en\/privacy$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
-	await expect(page.getByRole('main')).toContainText('no cookies');
+	// con l'accesso attivo (provider finto negli e2e) la privacy parla dei cookie di profilazione
+	await expect(page.getByRole('main')).toContainText('no tracking cookies');
 });
 
 test('la pagina carta mostra i prezzi Cardmarket e CardTrader', async ({ page }) => {

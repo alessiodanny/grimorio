@@ -10,6 +10,11 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	retries: 0,
 	reporter: 'list',
-	use: { baseURL: process.env.E2E_BASE_URL, trace: 'retain-on-failure' },
+	use: {
+		baseURL: process.env.E2E_BASE_URL,
+		trace: 'retain-on-failure',
+		// il server di prova ricava il protocollo da qui (vedi PROTOCOL_HEADER in global-setup.ts)
+		extraHTTPHeaders: { 'x-e2e-proto': 'http' }
+	},
 	projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
 });

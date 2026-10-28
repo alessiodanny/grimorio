@@ -101,13 +101,17 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 			...process.env,
 			DATABASE_URL: databaseUrl,
 			PUBLIC_SITE_URL: baseURL,
-			ORIGIN: baseURL,
+			// adapter-node 6 non legge ORIGIN: senza un header del protocollo ogni richiesta è https. Il server
+			// di prova è http, e Playwright manda questo header a ogni richiesta (playwright.config.ts).
+			PROTOCOL_HEADER: 'x-e2e-proto',
 			HOST: '127.0.0.1',
 			PORT: String(port),
 			// natural-language search on, with the fake translator: no network, no real key ever used
 			ANTHROPIC_API_KEY: 'e2e-fake-key',
 			NL_MODEL: 'claude-haiku-5-5',
-			TAPPED_FAKE_TRANSLATOR: '1'
+			TAPPED_FAKE_TRANSLATOR: '1',
+			// sign-in with the fake provider (phase 4): no Google or Discord in the tests
+			TAPPED_FAKE_OAUTH: '1'
 		};
 
 		if (process.env.PW_SKIP_BUILD !== '1') {

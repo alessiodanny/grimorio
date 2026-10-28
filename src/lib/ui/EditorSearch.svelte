@@ -79,6 +79,9 @@
 		}
 	}
 
+	/** Solo la carta: senza stampa, il deck usa la più economica (la stampa dei risultati è solo quella mostrata). */
+	const pick = (r: Result) => ({ oracleId: r.oracleId, name: r.name });
+
 	function submit(q: string) {
 		if (!q.trim()) return;
 		if (mode === 'natural') void nl.submit(q);
@@ -140,7 +143,7 @@
 					type="button"
 					class="flex size-7 shrink-0 items-center justify-center rounded border border-border text-base hover:border-accent hover:text-accent"
 					aria-label={m.editor_add({ name: result.name })}
-					onclick={() => onadd(result, 'main')}>+</button
+					onclick={() => onadd(pick(result), 'main')}>+</button
 				>
 				<span class="min-w-0 flex-1">
 					<span class="block truncate">{result.displayName}</span>
@@ -156,7 +159,7 @@
 					value=""
 					onchange={(event) => {
 						const select = event.currentTarget;
-						if (select.value) onadd(result, select.value as Board);
+						if (select.value) onadd(pick(result), select.value as Board);
 						select.value = '';
 					}}
 				>

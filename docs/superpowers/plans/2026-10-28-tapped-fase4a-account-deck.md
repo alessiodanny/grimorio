@@ -659,8 +659,18 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
   contesto senza sessione (nessun pulsante Modifica, nessun cookie impostato); deck privato 404 per un secondo utente;
   export Arena; cancellazione dell'account e deck pubblico 404.
 
-- [ ] **Step 1:** scrivi gli scenari. `pnpm test:e2e`. Atteso: PASS (anche gli scenari della fase 1–3).
-- [ ] **Step 2:** commit `test(e2e): account e deck`.
+- [x] **Step 1:** scrivi gli scenari. `pnpm test:e2e`. Atteso: PASS (anche gli scenari della fase 1–3).
+- [x] **Step 2:** commit `test(e2e): account e deck`.
+
+> **Fatto.** Quattro scenari in `tests/e2e/deck.spec.ts` (accesso e uscita dall'intestazione; deck dall'editor
+> e dal "+" dei risultati; import con una riga sconosciuta; deck privato 404 per un altro utente, pubblico senza
+> cookie per un ospite, export Arena, cancellazione dell'account). Due scoperte: **adapter-node 6 non legge più
+> `ORIGIN`** e, senza un header del protocollo, tratta ogni richiesta come https; negli e2e (http) il ritorno OAuth e
+> il controllo CSRF dei form fallivano. Il server di prova legge il protocollo da `PROTOCOL_HEADER=x-e2e-proto`, che
+> Playwright manda sempre. E l'editor aggiungeva le carte con la stampa mostrata nei risultati invece che senza
+> stampa (la più economica): corretto. Il test della privacy ora cerca "no tracking cookies" (con l'accesso attivo il
+> testo cambia).
+
 
 ### Task 18: Deploy e documentazione
 
