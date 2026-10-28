@@ -446,9 +446,14 @@ export function missingCards(entries: DeckEntry[], owned: Record<string, number>
   cancellazione è già in cascata (test). Privacy: la sezione Account cita la collezione; la pagina account dice che
   l'export la comprende.
 
-- [ ] **Step 1:** test che falliscono (export con la collezione, cancellazione che la svuota).
-- [ ] **Step 2:** implementa. `pnpm test:int account`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(account): la collezione nell'export e nella privacy`.
+- [x] **Step 1:** test che falliscono (export con la collezione, cancellazione che la svuota).
+- [x] **Step 2:** implementa. `pnpm test:int account`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(account): la collezione nell'export e nella privacy`.
+
+> **Fatto.** `collection` nell'export JSON con set e numero letti da `printings` (null se la stampa non c'è più);
+> privacy, introduzione e testi della pagina account citano la collezione e dicono che i file importati non si
+> conservano.
+
 
 ### Task 13: Permessi ed end-to-end
 

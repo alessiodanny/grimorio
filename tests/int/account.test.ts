@@ -139,6 +139,33 @@ describe('account functions', () => {
 		});
 	});
 
+	it('export the collection too, with set and number of the printings', async () => {
+		await withTestDb(async (ctx) => {
+			const user = await newUser(ctx, 'alice', 'Alice');
+			const printing = '33333333-3333-4333-8333-333333333333';
+			await ctx.sql`
+				INSERT INTO collection_items (user_id, printing_id, oracle_id, card_name, finish, lang, condition, quantity)
+				VALUES (${user.id}, ${printing}, gen_random_uuid(), 'Sol Ring', 'foil', 'it', 'SP', 2)`;
+			const data = await exportUser(ctx.db as Db, user.id);
+			expect(data.collection).toEqual([
+				{
+					cardName: 'Sol Ring',
+					printingId: printing,
+					set: null,
+					collectorNumber: null,
+					finish: 'foil',
+					lang: 'it',
+					condition: 'SP',
+					quantity: 2,
+					addedAt: expect.any(String),
+					updatedAt: expect.any(String)
+				}
+			]);
+			await deleteUser(ctx.db as Db, user.id);
+			expect(await count(ctx, 'collection_items')).toBe(0);
+		});
+	});
+
 	it('delete a user with everything, leaving the others alone', async () => {
 		await withTestDb(async (ctx) => {
 			const alice = await newUser(ctx, 'alice', 'Alice');

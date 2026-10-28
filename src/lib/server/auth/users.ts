@@ -4,7 +4,7 @@
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { accounts, deckCards, decks, users } from '../db/schema.ts';
+import { accounts, collectionItems, deckCards, decks, printings, users } from '../db/schema.ts';
 import type { ProviderId, ProviderIdentity } from './providers.ts';
 import type { SessionUser } from './session.ts';
 
@@ -131,6 +131,19 @@ export interface UserExport {
 			addedAt: string;
 		}>;
 	}>;
+	/** Phase 4, tappa B. `printingId` is the Scryfall ID of the printing; set and number while it exists. */
+	collection: Array<{
+		cardName: string;
+		printingId: string;
+		set: string | null;
+		collectorNumber: string | null;
+		finish: string;
+		lang: string;
+		condition: string;
+		quantity: number;
+		addedAt: string;
+		updatedAt: string;
+	}>;
 }
 
 export async function exportUser(
@@ -162,6 +175,23 @@ export async function exportUser(
 				)
 				.orderBy(deckCards.deckId, deckCards.board, deckCards.cardName)
 		: [];
+	const itemRows = await db
+		.select({
+			cardName: collectionItems.cardName,
+			printingId: collectionItems.printingId,
+			set: printings.setCode,
+			cn: printings.collectorNumber,
+			finish: collectionItems.finish,
+			lang: collectionItems.lang,
+			condition: collectionItems.condition,
+			quantity: collectionItems.quantity,
+			addedAt: collectionItems.addedAt,
+			updatedAt: collectionItems.updatedAt
+		})
+		.from(collectionItems)
+		.leftJoin(printings, eq(printings.id, collectionItems.printingId))
+		.where(eq(collectionItems.userId, userId))
+		.orderBy(collectionItems.cardName, collectionItems.id);
 	return {
 		version: 1,
 		exportedAt: now.toISOString(),
@@ -192,11 +222,23 @@ export async function exportUser(
 					quantity: c.quantity,
 					addedAt: c.addedAt.toISOString()
 				}))
+		})),
+		collection: itemRows.map((i) => ({
+			cardName: i.cardName,
+			printingId: i.printingId,
+			set: i.set,
+			collectorNumber: i.cn,
+			finish: i.finish,
+			lang: i.lang,
+			condition: i.condition,
+			quantity: i.quantity,
+			addedAt: i.addedAt.toISOString(),
+			updatedAt: i.updatedAt.toISOString()
 		}))
 	};
 }
 
-/** Deletes the user and, in cascade, providers, sessions and decks (§8). Immediate. */
+/** Deletes the user and, in cascade, providers, sessions, decks and collection (§8). Immediate. */
 export async function deleteUser(db: Db, userId: string): Promise<void> {
 	await db.delete(users).where(eq(users.id, userId));
 }
