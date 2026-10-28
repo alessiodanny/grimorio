@@ -39,7 +39,7 @@ export interface CardTraderClient {
 	magicGameId(): Promise<number>;
 	expansions(gameId: number): Promise<{ id: number; code: string; name: string }[]>;
 	blueprints(expansionId: number): Promise<CtBlueprint[]>;
-	/** The cheapest 25 products of every blueprint of the expansion, by blueprint id. */
+	/** The products of every blueprint of the expansion, cheapest first, by blueprint id. */
 	products(
 		expansionId: number,
 		opts: { language: string; foil: boolean }
@@ -63,6 +63,16 @@ const isRecord = (value: unknown): value is Json => typeof value === 'object' &&
 const str = (value: unknown): string | null => (typeof value === 'string' ? value : null);
 const int = (value: unknown): number => (Number.isInteger(value) ? (value as number) : NaN);
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/;
+/**
+ * The Scryfall id of a blueprint, lowercase, or null. Some variants carry a suffix
+ * (`…-b714-e`, seen on 2026-10-27): the leading UUID is the printing.
+ */
+function scryfallIdOf(value: unknown): string | null {
+	const match = typeof value === 'string' ? UUID.exec(value.toLowerCase()) : null;
+	return match ? match[0] : null;
+}
+
 /** Lists come either bare or wrapped as `{ array: [...] }` (the documented `/games` example). */
 function listOf(json: unknown, what: string): Json[] {
 	const list = Array.isArray(json) ? json : isRecord(json) ? json.array : undefined;
@@ -75,8 +85,8 @@ function toBlueprint(b: Json): CtBlueprint {
 		id: int(b.id),
 		expansionId: int(b.expansion_id),
 		name: str(b.name) ?? '',
-		version: str(b.version),
-		scryfallId: str(b.scryfall_id),
+		version: str(b.version) || null, // "" when the blueprint has no variant
+		scryfallId: scryfallIdOf(b.scryfall_id),
 		cardMarketIds: Array.isArray(b.card_market_ids)
 			? b.card_market_ids.filter((id): id is number => Number.isInteger(id))
 			: []

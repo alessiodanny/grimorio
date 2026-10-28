@@ -73,6 +73,17 @@ describe('getPrintingPrices', () => {
 		});
 	});
 
+	it('takes the Cardmarket product of the English printing for the other languages', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			await prices(ctx);
+			const detail = (await getCardByPrinting(ctx.db, index, 'clb', '781', 'it'))!;
+			expect(detail.printing.cardmarketId).toBe(661922);
+			const result = await getPrintingPrices(ctx.db, detail.printing);
+			expect(result.cardmarket!.low).toBe(fakeCardmarketLow(661922) / 100);
+		});
+	});
+
 	it('is empty for a printing without prices or before the first price job', async () => {
 		await withTestDb(async (ctx) => {
 			const index = await seed(ctx);

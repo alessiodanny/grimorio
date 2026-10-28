@@ -1,0 +1,585 @@
+[
+	{
+		"id": 515,
+		"name": "Llanowar Elves",
+		"version": "",
+		"game_id": 1,
+		"category_id": 1,
+		"expansion_id": 12,
+		"fixed_properties": {
+			"mtg_rarity": "Common",
+			"collector_number": "314"
+		},
+		"editable_properties": [
+			{
+				"name": "condition",
+				"type": "string",
+				"default_value": "Near Mint",
+				"possible_values": [
+					"Mint",
+					"Near Mint",
+					"Slightly Played",
+					"Moderately Played",
+					"Played",
+					"Poor"
+				]
+			},
+			{
+				"name": "mtg_language",
+				"type": "string",
+				"default_value": "en",
+				"possible_values": [
+					"en",
+					"fr",
+					"de",
+					"it",
+					"jp",
+					"kr",
+					"pt",
+					"ru",
+					"es",
+					"zh-CN",
+					"zh-TW"
+				]
+			},
+			{
+				"name": "signed",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			},
+			{
+				"name": "altered",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			}
+		],
+		"card_market_ids": [
+			359654
+		],
+		"tcg_player_id": 168646,
+		"scryfall_id": "73542493-cd0b-4bb7-a5b8-8f889c76e4d6",
+		"image_url": "https://cardtrader.com/uploads/blueprints/image/515/preview_llanowar-elves-core-set-2019.jpg",
+		"image": {
+			"url": "/uploads/blueprints/image/515/llanowar-elves-core-set-2019.jpg",
+			"show": {
+				"url": "/uploads/blueprints/image/515/show_llanowar-elves-core-set-2019.jpg"
+			},
+			"preview": {
+				"url": "/uploads/blueprints/image/515/preview_llanowar-elves-core-set-2019.jpg"
+			},
+			"social": {
+				"url": "/uploads/blueprints/image/515/social_llanowar-elves-core-set-2019.jpg"
+			}
+		},
+		"back_image": null
+	},
+	{
+		"id": 516,
+		"name": "Radiating Lightning",
+		"version": "",
+		"game_id": 1,
+		"category_id": 1,
+		"expansion_id": 12,
+		"fixed_properties": {
+			"mtg_rarity": "Common",
+			"collector_number": "313"
+		},
+		"editable_properties": [
+			{
+				"name": "condition",
+				"type": "string",
+				"default_value": "Near Mint",
+				"possible_values": [
+					"Mint",
+					"Near Mint",
+					"Slightly Played",
+					"Moderately Played",
+					"Played",
+					"Poor"
+				]
+			},
+			{
+				"name": "mtg_language",
+				"type": "string",
+				"default_value": "en",
+				"possible_values": [
+					"en",
+					"fr",
+					"de",
+					"it",
+					"jp",
+					"kr",
+					"pt",
+					"ru",
+					"es",
+					"zh-CN",
+					"zh-TW"
+				]
+			},
+			{
+				"name": "signed",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			},
+			{
+				"name": "altered",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			}
+		],
+		"card_market_ids": [
+			359653
+		],
+		"tcg_player_id": 168645,
+		"scryfall_id": "9395fce4-11bf-4934-8323-5be4862c9779",
+		"image_url": "https://cardtrader.com/uploads/blueprints/image/516/preview_radiating-lightning-core-set-2019.jpg",
+		"image": {
+			"url": "/uploads/blueprints/image/516/radiating-lightning-core-set-2019.jpg",
+			"show": {
+				"url": "/uploads/blueprints/image/516/show_radiating-lightning-core-set-2019.jpg"
+			},
+			"preview": {
+				"url": "/uploads/blueprints/image/516/preview_radiating-lightning-core-set-2019.jpg"
+			},
+			"social": {
+				"url": "/uploads/blueprints/image/516/social_radiating-lightning-core-set-2019.jpg"
+			}
+		},
+		"back_image": null
+	},
+	{
+		"id": 517,
+		"name": "Grasping Scoundrel",
+		"version": "",
+		"game_id": 1,
+		"category_id": 1,
+		"expansion_id": 12,
+		"fixed_properties": {
+			"mtg_rarity": "Common",
+			"collector_number": "312"
+		},
+		"editable_properties": [
+			{
+				"name": "condition",
+				"type": "string",
+				"default_value": "Near Mint",
+				"possible_values": [
+					"Mint",
+					"Near Mint",
+					"Slightly Played",
+					"Moderately Played",
+					"Played",
+					"Poor"
+				]
+			},
+			{
+				"name": "mtg_language",
+				"type": "string",
+				"default_value": "en",
+				"possible_values": [
+					"en",
+					"fr",
+					"de",
+					"it",
+					"jp",
+					"kr",
+					"pt",
+					"ru",
+					"es",
+					"zh-CN",
+					"zh-TW"
+				]
+			},
+			{
+				"name": "signed",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			},
+			{
+				"name": "altered",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			}
+		],
+		"card_market_ids": [
+			359652
+		],
+		"tcg_player_id": 168644,
+		"scryfall_id": "9fd574a9-2034-402c-9fd6-83c4b9db83d1",
+		"image_url": "https://cardtrader.com/uploads/blueprints/image/517/preview_grasping-scoundrel-core-set-2019.jpg",
+		"image": {
+			"url": "/uploads/blueprints/image/517/grasping-scoundrel-core-set-2019.jpg",
+			"show": {
+				"url": "/uploads/blueprints/image/517/show_grasping-scoundrel-core-set-2019.jpg"
+			},
+			"preview": {
+				"url": "/uploads/blueprints/image/517/preview_grasping-scoundrel-core-set-2019.jpg"
+			},
+			"social": {
+				"url": "/uploads/blueprints/image/517/social_grasping-scoundrel-core-set-2019.jpg"
+			}
+		},
+		"back_image": null
+	},
+	{
+		"id": 518,
+		"name": "Waterknot",
+		"version": "",
+		"game_id": 1,
+		"category_id": 1,
+		"expansion_id": 12,
+		"fixed_properties": {
+			"mtg_rarity": "Common",
+			"collector_number": "311"
+		},
+		"editable_properties": [
+			{
+				"name": "condition",
+				"type": "string",
+				"default_value": "Near Mint",
+				"possible_values": [
+					"Mint",
+					"Near Mint",
+					"Slightly Played",
+					"Moderately Played",
+					"Played",
+					"Poor"
+				]
+			},
+			{
+				"name": "mtg_language",
+				"type": "string",
+				"default_value": "en",
+				"possible_values": [
+					"en",
+					"fr",
+					"de",
+					"it",
+					"jp",
+					"kr",
+					"pt",
+					"ru",
+					"es",
+					"zh-CN",
+					"zh-TW"
+				]
+			},
+			{
+				"name": "signed",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			},
+			{
+				"name": "altered",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			}
+		],
+		"card_market_ids": [
+			359651
+		],
+		"tcg_player_id": 168643,
+		"scryfall_id": "56e109e2-b8ff-47d0-a962-dc996c1656e8",
+		"image_url": "https://cardtrader.com/uploads/blueprints/image/518/preview_waterknot-core-set-2019.jpg",
+		"image": {
+			"url": "/uploads/blueprints/image/518/waterknot-core-set-2019.jpg",
+			"show": {
+				"url": "/uploads/blueprints/image/518/show_waterknot-core-set-2019.jpg"
+			},
+			"preview": {
+				"url": "/uploads/blueprints/image/518/preview_waterknot-core-set-2019.jpg"
+			},
+			"social": {
+				"url": "/uploads/blueprints/image/518/social_waterknot-core-set-2019.jpg"
+			}
+		},
+		"back_image": null
+	},
+	{
+		"id": 519,
+		"name": "Mist-Cloaked Herald",
+		"version": null,
+		"game_id": 1,
+		"category_id": 1,
+		"expansion_id": 12,
+		"fixed_properties": {
+			"mtg_rarity": "Common",
+			"collector_number": "310"
+		},
+		"editable_properties": [
+			{
+				"name": "condition",
+				"type": "string",
+				"default_value": "Near Mint",
+				"possible_values": [
+					"Mint",
+					"Near Mint",
+					"Slightly Played",
+					"Moderately Played",
+					"Played",
+					"Poor"
+				]
+			},
+			{
+				"name": "mtg_language",
+				"type": "string",
+				"default_value": "en",
+				"possible_values": [
+					"en",
+					"fr",
+					"de",
+					"it",
+					"jp",
+					"kr",
+					"pt",
+					"ru",
+					"es",
+					"zh-CN",
+					"zh-TW"
+				]
+			},
+			{
+				"name": "signed",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			},
+			{
+				"name": "altered",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			}
+		],
+		"card_market_ids": [
+			359650
+		],
+		"tcg_player_id": 168642,
+		"scryfall_id": "574f73a7-9ff7-4ce3-9f56-002af968d35a",
+		"image_url": "https://cardtrader.com/uploads/blueprints/image/519/preview_mist-cloaked-herald-core-set-2019.jpg",
+		"image": {
+			"url": "/uploads/blueprints/image/519/mist-cloaked-herald-core-set-2019.jpg",
+			"show": {
+				"url": "/uploads/blueprints/image/519/show_mist-cloaked-herald-core-set-2019.jpg"
+			},
+			"preview": {
+				"url": "/uploads/blueprints/image/519/preview_mist-cloaked-herald-core-set-2019.jpg"
+			},
+			"social": {
+				"url": "/uploads/blueprints/image/519/social_mist-cloaked-herald-core-set-2019.jpg"
+			}
+		},
+		"back_image": null
+	},
+	{
+		"id": 520,
+		"name": "Befuddle",
+		"version": null,
+		"game_id": 1,
+		"category_id": 1,
+		"expansion_id": 12,
+		"fixed_properties": {
+			"mtg_rarity": "Common",
+			"collector_number": "309"
+		},
+		"editable_properties": [
+			{
+				"name": "condition",
+				"type": "string",
+				"default_value": "Near Mint",
+				"possible_values": [
+					"Mint",
+					"Near Mint",
+					"Slightly Played",
+					"Moderately Played",
+					"Played",
+					"Poor"
+				]
+			},
+			{
+				"name": "mtg_language",
+				"type": "string",
+				"default_value": "en",
+				"possible_values": [
+					"en",
+					"fr",
+					"de",
+					"it",
+					"jp",
+					"kr",
+					"pt",
+					"ru",
+					"es",
+					"zh-CN",
+					"zh-TW"
+				]
+			},
+			{
+				"name": "signed",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			},
+			{
+				"name": "altered",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			}
+		],
+		"card_market_ids": [
+			359649
+		],
+		"tcg_player_id": 168641,
+		"scryfall_id": "1d2115c3-aa6d-4c81-af55-5b740287b8aa",
+		"image_url": "https://cardtrader.com/uploads/blueprints/image/520/preview_befuddle-core-set-2019.jpg",
+		"image": {
+			"url": "/uploads/blueprints/image/520/befuddle-core-set-2019.jpg",
+			"show": {
+				"url": "/uploads/blueprints/image/520/show_befuddle-core-set-2019.jpg"
+			},
+			"preview": {
+				"url": "/uploads/blueprints/image/520/preview_befuddle-core-set-2019.jpg"
+			},
+			"social": {
+				"url": "/uploads/blueprints/image/520/social_befuddle-core-set-2019.jpg"
+			}
+		},
+		"back_image": null
+	},
+	{
+		"id": 415,
+		"name": "Vivien Reid Emblem",
+		"version": null,
+		"game_id": 1,
+		"category_id": 2,
+		"expansion_id": 12,
+		"fixed_properties": {
+			"mtg_rarity": "Special",
+			"collector_number": null
+		},
+		"editable_properties": [
+			{
+				"name": "condition",
+				"type": "string",
+				"default_value": "Near Mint",
+				"possible_values": [
+					"Mint",
+					"Near Mint",
+					"Slightly Played",
+					"Moderately Played",
+					"Played",
+					"Poor"
+				]
+			},
+			{
+				"name": "mtg_language",
+				"type": "string",
+				"default_value": "en",
+				"possible_values": [
+					"en",
+					"fr",
+					"de",
+					"it",
+					"jp",
+					"kr",
+					"pt",
+					"ru",
+					"es",
+					"zh-CN",
+					"zh-TW"
+				]
+			},
+			{
+				"name": "mtg_foil",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			},
+			{
+				"name": "signed",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			},
+			{
+				"name": "altered",
+				"type": "boolean",
+				"default_value": "false",
+				"possible_values": [
+					true,
+					false
+				]
+			}
+		],
+		"card_market_ids": [
+			360512
+		],
+		"tcg_player_id": 170077,
+		"scryfall_id": "1cf97003-eef0-4c01-aee1-8a8264d8ef95",
+		"image_url": "https://cardtrader.com/uploads/blueprints/image/415/preview_vivien-reid-emblem-core-set-2019.jpg",
+		"image": {
+			"url": "/uploads/blueprints/image/415/vivien-reid-emblem-core-set-2019.jpg",
+			"show": {
+				"url": "/uploads/blueprints/image/415/show_vivien-reid-emblem-core-set-2019.jpg"
+			},
+			"preview": {
+				"url": "/uploads/blueprints/image/415/preview_vivien-reid-emblem-core-set-2019.jpg"
+			},
+			"social": {
+				"url": "/uploads/blueprints/image/415/social_vivien-reid-emblem-core-set-2019.jpg"
+			}
+		},
+		"back_image": null
+	}
+]

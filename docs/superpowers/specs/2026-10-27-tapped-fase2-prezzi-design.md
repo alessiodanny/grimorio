@@ -266,3 +266,41 @@ Nuova sezione **Prezzi** per la stampa mostrata:
   ne sono. Si misura al primo giro quante coppie restano vuote.
 - La copertura di `cardmarket_id` in Scryfall non è completa: le stampe senza id non hanno prezzi Cardmarket.
 - Lo spazio dello storico (§5.3) è una stima.
+
+## 13. Deviazioni accettate in implementazione
+
+Differenze tra questa specifica e il codice, emerse in implementazione e sui dati reali (piano, Task 1–13). Dove
+contrastano con le sezioni sopra, vale questa.
+
+- **Offerte CardTrader (§3.2):** `/marketplace/products` non restituisce 25 offerte per blueprint, come dice la
+  documentazione, ma tutte, già ordinate dalla più economica (fino a 124 nelle risposte del 2026-10-27). Il minimo NM è
+  quindi affidabile; il rischio "nessuna copia NM tra le prime 25" di §12 non si presenta. In compenso le risposte sono
+  grandi: vedi la voce sul volume.
+- **Codici e condizioni CardTrader (§3.3):** verificati sulle risposte reali. Lingue `en`, `fr`, `de`, `it`, `jp`,
+  `kr`, `pt`, `ru`, `es`, `zh-CN`, `zh-TW` (altri codici: risposta 400); condizioni `Mint`, `Near Mint`,
+  `Slightly Played`, `Moderately Played`, `Played`, `Poor`. Un estratto reale anonimizzato è in
+  `tests/fixtures/prices/cardtrader/`, con un test di contratto.
+- **Valuta CardTrader (§3.2):** `/info` non riporta la valuta dell'account (e contiene uno `shared_secret`, che non va
+  mai salvato né registrato). La valuta si controlla su ogni offerta (`price.currency`).
+- **`cardmarket_id` solo sulle stampe inglesi (§3.1, §3.3):** Scryfall lo mette quasi solo sulla stampa inglese
+  (98.505 su 116.694 inglesi, 852 su 53.385 italiane). Le altre lingue prendono il prodotto dalla stampa con lo stesso
+  set e numero, nell'indice e nella pagina carta; senza questo le pagine non inglesi non avrebbero prezzi Cardmarket.
+- **`scryfall_id` dei blueprint con suffisso (§3.3):** alcune varianti hanno un id come `…-b714-e`; si tiene l'UUID
+  iniziale, gli altri valori non validi diventano assenti.
+- **Stesse stampe da più blueprint (§3.3):** CardTrader elenca alcune carte in più espansioni, quindi più blueprint
+  possono cadere sulla stessa stampa e finitura. I loro minimi si uniscono (prezzo più basso, blueprint più economico) e
+  si contano in `merged`.
+- **Richieste in parallelo (§3.2):** CardTrader impiega in media 5,4 s per risposta; una espansione alla volta il giro
+  durerebbe circa 8 ore. Il job legge 6 espansioni insieme, sempre con al massimo 8 partenze al secondo.
+- **Volume CardTrader (§3.2, misurato il 2026-10-28):** 797 espansioni, 7.791 richieste (non 7.000), circa **10 GB**
+  scaricati a giro. Durata: 95 minuti a cache fredda, 17 minuti quando CardTrader ha le risposte in cache (giri
+  ravvicinati). Picco di memoria del job circa 700 MB.
+- **Link CardTrader (§7.3):** diretto al blueprint, `https://www.cardtrader.com/cards/<id>` (porta alla pagina
+  localizzata); la ricerca per nome resta solo quando non c'è un blueprint.
+- **`order:cm`/`order:ct` (§6.2):** ordinano per il prezzo della stampa mostrata, come `order:eur`, non per il minimo
+  tra tutte le stampe.
+- **API (§7.4):** in `/api/cards/[id]` ogni stampa ha i minimi `cm` e `ct`, non l'oggetto `prices` completo (sarebbe una
+  query per stampa).
+- **Connessioni al database:** `max_lifetime` di postgres.js è disattivato. Di default chiude le connessioni dopo 30–60
+  minuti, anche quella riservata al lock del job: al primo giro reale (95 minuti) lo sblocco del lock ha mandato in crash
+  il processo.

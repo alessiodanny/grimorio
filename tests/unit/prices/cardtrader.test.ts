@@ -141,7 +141,31 @@ describe('mapToPrintings', () => {
 			{ ...minimum({ lang: 'en', min: 150 }), printingId: EN },
 			{ ...minimum({ lang: 'it', min: 90, foil: true }), printingId: IT }
 		]);
-		expect(skipped).toEqual({ noScryfallId: 0, unknownScryfallId: 0, noPrintingInLang: 0 });
+		expect(skipped).toEqual({
+			noScryfallId: 0,
+			unknownScryfallId: 0,
+			noPrintingInLang: 0,
+			merged: 0
+		});
+	});
+
+	it('merges blueprints that land on the same printing and finish, keeping the cheapest', () => {
+		const twin = new Map([...blueprints, [13, blueprint(13, EN)]]);
+		const { rows, skipped } = mapToPrintings(
+			[
+				minimum({ blueprintId: 10, min: 150, minZero: 200, count: 2 }),
+				minimum({ blueprintId: 13, min: 120, minZero: null, count: 1 }),
+				minimum({ blueprintId: 13, min: null, count: 0, foil: true })
+			],
+			twin,
+			printingsById,
+			printingBySetCnLang
+		);
+		expect(rows).toEqual([
+			{ ...minimum({ blueprintId: 13, min: 120, minZero: 200, count: 3 }), printingId: EN },
+			{ ...minimum({ blueprintId: 13, min: null, count: 0, foil: true }), printingId: EN }
+		]);
+		expect(skipped.merged).toBe(1);
 	});
 
 	it('never puts a price on another language, and counts what it drops', () => {
@@ -157,6 +181,11 @@ describe('mapToPrintings', () => {
 			printingBySetCnLang
 		);
 		expect(rows).toEqual([]);
-		expect(skipped).toEqual({ noScryfallId: 2, unknownScryfallId: 1, noPrintingInLang: 1 });
+		expect(skipped).toEqual({
+			noScryfallId: 2,
+			unknownScryfallId: 1,
+			noPrintingInLang: 1,
+			merged: 0
+		});
 	});
 });

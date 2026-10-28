@@ -498,17 +498,43 @@ export interface PrintingPrices {
 Richiede `CARDTRADER_TOKEN` (account in euro) nel `.env` locale. Senza token, fermati e chiedilo al proprietario del
 sito.
 
-- [ ] **Step 1:** registra in `tests/fixtures/prices/cardtrader/` una risposta reale di `/info`, `/expansions` (estratto),
+- [x] **Step 1:** registra in `tests/fixtures/prices/cardtrader/` una risposta reale di `/info`, `/expansions` (estratto),
   `/blueprints/export` e `/marketplace/products` per un set piccolo con stampe in più lingue. Togli dati personali dei
   venditori (username) prima di salvarle.
-- [ ] **Step 2:** confronta con le fixture inventate dei Task 3–6: valori di `condition`, codici `mtg_language`, campo
+- [x] **Step 2:** confronta con le fixture inventate dei Task 3–6: valori di `condition`, codici `mtg_language`, campo
   valuta di `/info`, forma dell'URL della pagina di un blueprint sul sito. Correggi costanti e test dove differiscono.
-- [ ] **Step 3:** `pnpm run prices` sul database locale con i dati completi. Annota in questo piano: durata, richieste,
+- [x] **Step 3:** `pnpm run prices` sul database locale con i dati completi. Annota in questo piano: durata, richieste,
   righe per fonte, stampe collegate, blueprint scartati per tipo, coppie con `min` vuoto, spazio occupato dalle tabelle
   (`pg_total_relation_size`).
-- [ ] **Step 4:** se lo spazio stimato per un anno supera i 10 GB (specifica §5.3), fermati e discuti col proprietario
+- [x] **Step 4:** se lo spazio stimato per un anno supera i 10 GB (specifica §5.3), fermati e discuti col proprietario
   prima di andare avanti.
-- [ ] **Step 5:** commit `test(prices): risposte reali di CardTrader e misure del primo giro`.
+- [x] **Step 5:** commit `test(prices): risposte reali di CardTrader e misure del primo giro`.
+
+> **Fatto, 2026-10-28.** Le verifiche hanno trovato quattro problemi, tutti corretti con un test (dettagli in specifica
+> §13): blueprint diversi sulla stessa stampa (unione dei minimi), `scryfall_id` con suffisso `-e`, `cardmarket_id`
+> presente quasi solo sulle stampe inglesi, e la connessione del lock chiusa da postgres.js dopo 30–60 minuti (crash a
+> fine giro). Le offerte non sono limitate a 25; codici lingua e condizioni erano corretti. Il job ora legge 6
+> espansioni in parallelo e registra "espansione N di 797".
+>
+> Misure del giro completo riuscito sul database locale (dati completi):
+>
+> | | |
+> |---|---|
+> | Espansioni / richieste | 797 / 7.791, 1 errore HTTP ritentato |
+> | Scaricati | 10,1 GB |
+> | Durata | 17 min con la cache di CardTrader calda; 95 min a cache fredda (giro precedente) |
+> | Righe CardTrader | 480.644 (157.619 foil) su 348.665 stampe; 463.460 con un minimo CardTrader Zero |
+> | Per lingua | en 144.576, it 75.217, ja 62.427, es 51.265, fr 49.812, de 49.162, … |
+> | Minimi senza copie NM | 88.012 |
+> | Scarti | 22.411 senza `scryfall_id` (non singole), 121 id sconosciuti, 26.137 lingue senza stampa, 357 uniti |
+> | Spazio | `cardtrader_prices_current` 31 MB, storico del primo giorno 31 MB, blueprint 18 MB (con indici) |
+>
+> Spazio dello storico (§5.3): il primo giorno è completo (31 MB CardTrader, circa 10 MB Cardmarket); dopo si scrivono
+> solo i cambiamenti, quindi la stima resta sotto i 10 GB l'anno. Il dato da tenere d'occhio è il volume scaricato:
+> 10 GB a notte da CardTrader, da citare quando si chiede a CardTrader il permesso d'uso. Se è troppo, la rotazione su 7
+> notti (un settimo delle espansioni a notte) lo porta a circa 1,5 GB.
+
+---
 
 ### Task 14: Deploy
 

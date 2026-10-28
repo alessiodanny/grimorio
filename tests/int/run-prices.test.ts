@@ -163,6 +163,36 @@ describe('runPrices', () => {
 		});
 	});
 
+	it('reads several CardTrader expansions at once, never more than the concurrency', async () => {
+		await withImported(async (ctx) => {
+			const fake = createFakeCardTrader();
+			let inFlight = 0;
+			let peak = 0;
+			const products = fake.products.bind(fake);
+			fake.products = async (...args) => {
+				peak = Math.max(peak, ++inFlight);
+				await new Promise((r) => setTimeout(r, 5));
+				try {
+					return await products(...args);
+				} finally {
+					inFlight--;
+				}
+			};
+			const sequential = await count(ctx, 'cardtrader_prices_current');
+			const result = await runPrices({
+				db: ctx.db,
+				sql: ctx.sql,
+				sources: { cardtrader: fake },
+				today: TODAY,
+				cardtraderConcurrency: 3
+			});
+			expect(result.cardtrader.status).toBe('succeeded');
+			expect(sequential).toBe(0);
+			expect(peak).toBe(3);
+			expect(await count(ctx, 'cardtrader_prices_current')).toBe(result.cardtrader.counts!.rows);
+		});
+	});
+
 	it('compacts the history older than 12 months', async () => {
 		await withImported(async (ctx) => {
 			await ensureMonthPartitions(ctx.sql, '2025-09-01');

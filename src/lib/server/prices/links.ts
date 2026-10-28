@@ -1,6 +1,7 @@
 /**
- * Links to the shops (spec fase 2 §7.3). Cardmarket has a direct product URL by `idProduct`; the
- * CardTrader blueprint URL is not confirmed yet (plan, Task 13), so it stays a search by name.
+ * Links to the shops (spec fase 2 §7.3): the Cardmarket product by `idProduct`, the CardTrader
+ * blueprint by id (`/cards/<id>` redirects to the localized page, checked 2026-10-27); without an id,
+ * a search by name.
  * Optional affiliate params (env `*_AFFILIATE_PARAMS`) are appended as they are.
  */
 
@@ -28,7 +29,10 @@ export function shopLinks(
 		p.cardmarketId === null
 			? `https://www.cardmarket.com/${locale}/Magic/Products/Search?searchString=${name}`
 			: `https://www.cardmarket.com/${locale}/Magic/Products?idProduct=${p.cardmarketId}`;
-	const cardtrader = `https://www.cardtrader.com/search?q=${name}`;
+	const cardtrader =
+		p.blueprintId === null
+			? `https://www.cardtrader.com/search?q=${name}`
+			: `https://www.cardtrader.com/cards/${p.blueprintId}`;
 	return {
 		cardmarket: withParams(cardmarket, affiliate.cardmarket),
 		cardtrader: withParams(cardtrader, affiliate.cardtrader),

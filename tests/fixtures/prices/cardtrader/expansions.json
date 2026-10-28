@@ -1,0 +1,44 @@
+[
+	{
+		"id": 1,
+		"game_id": 1,
+		"code": "gnt",
+		"name": "Game Night"
+	},
+	{
+		"id": 3,
+		"game_id": 1,
+		"code": "pgrn",
+		"name": "Guilds of Ravnica Promos"
+	},
+	{
+		"id": 4,
+		"game_id": 1,
+		"code": "gk1",
+		"name": "GRN Guild Kit"
+	},
+	{
+		"id": 6,
+		"game_id": 1,
+		"code": "grn",
+		"name": "Guilds of Ravnica"
+	},
+	{
+		"id": 12,
+		"game_id": 1,
+		"code": "m19",
+		"name": "Core Set 2019"
+	},
+	{
+		"id": 700,
+		"game_id": 2,
+		"code": "i",
+		"name": "Opus I"
+	},
+	{
+		"id": 701,
+		"game_id": 2,
+		"code": "ii",
+		"name": "Opus II"
+	}
+]

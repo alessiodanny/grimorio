@@ -421,17 +421,20 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 			})
 			.from(priceSnapshots)
 			.where(sql`${priceSnapshots.date} = (SELECT max(date) FROM price_snapshots)`),
-		// Cardmarket: one product for every language of the printing; the plain low, else the foil one
-		db
-			.select({
-				printingId: printings.id,
-				cm: sql<number>`(coalesce(${cardmarketPricesCurrent.low}, ${cardmarketPricesCurrent.lowFoil}) / 100.0)::float8`
-			})
-			.from(printings)
-			.innerJoin(
-				cardmarketPricesCurrent,
-				eq(cardmarketPricesCurrent.idProduct, printings.cardmarketId)
-			),
+		// Cardmarket: one product for every language of the printing, but Scryfall puts `cardmarket_id`
+		// (almost) only on the English one: the others take it from the same set and number.
+		// The plain low, else the foil one.
+		db.execute<{ printingId: string; cm: number }>(sql`
+			WITH ids AS (
+				SELECT set_code, collector_number, min(cardmarket_id) AS id
+				FROM ${printings} WHERE cardmarket_id IS NOT NULL
+				GROUP BY set_code, collector_number
+			)
+			SELECT p.id AS "printingId",
+				(coalesce(c.low, c.low_foil) / 100.0)::float8 AS cm
+			FROM ${printings} p
+			LEFT JOIN ids ON ids.set_code = p.set_code AND ids.collector_number = p.collector_number
+			JOIN ${cardmarketPricesCurrent} c ON c.id_product = coalesce(p.cardmarket_id, ids.id)`),
 		// CardTrader: already per printing (language); the plain minimum, else the foil one
 		db
 			.select({

@@ -25,6 +25,12 @@ const PRICES_LOCK_KEY = 7_364_202;
 export const PRICES_ALREADY_RUNNING = 'Job dei prezzi già in corso';
 /** CardTrader fails when more expansions than this share cannot be read. */
 const MAX_EXPANSION_ERRORS = 0.1;
+/**
+ * Expansions read at once. CardTrader takes seconds to answer each marketplace request (5.4 s on
+ * average on 2026-10-27, ~5,600 requests a night): one at a time the job would last 8 hours. The
+ * client still spaces the starts (8 per second), well under the 10 per second of the marketplace.
+ */
+const CARDTRADER_CONCURRENCY = 6;
 
 export interface PriceSources {
 	cardmarket?: () => Promise<PriceGuide>;
@@ -43,6 +49,10 @@ export interface PricesDeps {
 	today: string;
 	healthcheckUrl?: string;
 	fetchImpl?: typeof fetch;
+	/** Expansions read at once (default 6). */
+	cardtraderConcurrency?: number;
+	/** Progress messages (the worker logs them): CardTrader expansions read so far. */
+	log?: (message: string) => void;
 }
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -85,7 +95,13 @@ async function cardmarket(sql: postgres.Sql, fetchGuide: () => Promise<PriceGuid
 
 const isFatal = (err: unknown) => /: 40[13] |valuta/.test(messageOf(err));
 
-async function cardtrader(sql: postgres.Sql, client: CardTraderClient, today: string) {
+async function cardtrader(
+	sql: postgres.Sql,
+	client: CardTraderClient,
+	today: string,
+	concurrency: number,
+	log: (message: string) => void
+) {
 	await client.info();
 	const printingRows = await sql<(PrintingKey & { foil: boolean })[]>`
 		SELECT id::text, set_code AS set, collector_number AS cn, lang, 'foil' = ANY(finishes) AS foil
@@ -107,40 +123,57 @@ async function cardtrader(sql: postgres.Sql, client: CardTraderClient, today: st
 	const blueprints: CtBlueprint[] = [];
 	const minima: CtMinimum[] = [];
 	const errors: string[] = [];
-	for (const expansion of expansions) {
-		try {
-			const own = await client.blueprints(expansion.id);
-			blueprints.push(...own);
-			// the Scryfall sets this expansion's blueprints point to
-			const sets = new Set(
-				own.flatMap((b) => {
-					const set = b.scryfallId ? printingsById.get(b.scryfallId)?.set : undefined;
-					return set ? [set] : [];
-				})
-			);
-			const langs = new Set([...sets].flatMap((s) => [...(langsOfSet.get(s) ?? [])]));
-			const finishes = [false, ...([...sets].some((s) => foilSets.has(s)) ? [true] : [])];
-			for (const lang of langs) {
-				const language = toCardTraderLang(lang);
-				if (!language) continue;
-				for (const foil of finishes) {
-					const products = await client.products(expansion.id, { language, foil });
-					for (const [blueprintId, offers] of products) {
-						const other = offers.find((o) => o.currency !== 'EUR');
-						if (other) {
-							throw new Error(
-								`La valuta dell'account CardTrader è ${other.currency}: va impostata in EUR`
-							);
-						}
-						minima.push({ blueprintId, lang, foil, ...minimaOf(offers, { language, foil }) });
+
+	async function readExpansion(expansion: { id: number; code: string }) {
+		const own = await client.blueprints(expansion.id);
+		blueprints.push(...own);
+		// the Scryfall sets this expansion's blueprints point to
+		const sets = new Set(
+			own.flatMap((b) => {
+				const set = b.scryfallId ? printingsById.get(b.scryfallId)?.set : undefined;
+				return set ? [set] : [];
+			})
+		);
+		const langs = new Set([...sets].flatMap((s) => [...(langsOfSet.get(s) ?? [])]));
+		const finishes = [false, ...([...sets].some((s) => foilSets.has(s)) ? [true] : [])];
+		for (const lang of langs) {
+			const language = toCardTraderLang(lang);
+			if (!language) continue;
+			for (const foil of finishes) {
+				const products = await client.products(expansion.id, { language, foil });
+				for (const [blueprintId, offers] of products) {
+					const other = offers.find((o) => o.currency !== 'EUR');
+					if (other) {
+						throw new Error(
+							`La valuta dell'account CardTrader è ${other.currency}: va impostata in EUR`
+						);
 					}
+					minima.push({ blueprintId, lang, foil, ...minimaOf(offers, { language, foil }) });
 				}
 			}
-		} catch (err) {
-			if (isFatal(err)) throw err;
-			errors.push(`${expansion.code}: ${messageOf(err)}`);
 		}
 	}
+
+	// A pool of workers over the expansions; a fatal error (token, currency) stops them all.
+	const queue = [...expansions];
+	let fatal: unknown = null;
+	let done = 0;
+	async function worker() {
+		while (fatal === null && queue.length > 0) {
+			const expansion = queue.shift()!;
+			try {
+				await readExpansion(expansion);
+			} catch (err) {
+				if (isFatal(err)) fatal = err;
+				else errors.push(`${expansion.code}: ${messageOf(err)}`);
+			}
+			if (++done % 50 === 0 || done === expansions.length) {
+				log(`CardTrader: espansione ${done} di ${expansions.length}`);
+			}
+		}
+	}
+	await Promise.all(Array.from({ length: Math.max(1, concurrency) }, worker));
+	if (fatal !== null) throw fatal;
 	if (errors.length > expansions.length * MAX_EXPANSION_ERRORS) {
 		throw new Error(
 			`${errors.length} espansioni su ${expansions.length} illeggibili (${errors[0]})`
@@ -163,7 +196,8 @@ async function cardtrader(sql: postgres.Sql, client: CardTraderClient, today: st
 		no_near_mint: minima.filter((m) => m.min === null).length,
 		no_scryfall_id: mapped.skipped.noScryfallId,
 		unknown_scryfall_id: mapped.skipped.unknownScryfallId,
-		no_printing_in_lang: mapped.skipped.noPrintingInLang
+		no_printing_in_lang: mapped.skipped.noPrintingInLang,
+		merged: mapped.skipped.merged
 	};
 }
 
@@ -191,7 +225,16 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 				cardtrader: await runSource(
 					db,
 					'cardtrader',
-					client ? () => cardtrader(sql, client, today) : 'CARDTRADER_TOKEN non impostata'
+					client
+						? () =>
+								cardtrader(
+									sql,
+									client,
+									today,
+									deps.cardtraderConcurrency ?? CARDTRADER_CONCURRENCY,
+									deps.log ?? (() => {})
+								)
+						: 'CARDTRADER_TOKEN non impostata'
 				)
 			};
 			const statuses = [result.cardmarket.status, result.cardtrader.status];

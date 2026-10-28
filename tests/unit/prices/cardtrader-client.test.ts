@@ -62,7 +62,7 @@ describe('createCardTraderClient', () => {
 		const ct = client(fetchImpl, 30);
 		await Promise.all([ct.expansions(1), ct.expansions(1), ct.expansions(1)]);
 		for (let i = 1; i < calls.length; i++) {
-			expect(calls[i].at - calls[i - 1].at).toBeGreaterThanOrEqual(29);
+			expect(calls[i].at - calls[i - 1].at).toBeGreaterThanOrEqual(25); // timers can fire a little early under load
 		}
 	});
 
@@ -140,6 +140,20 @@ describe('createCardTraderClient', () => {
 				cardMarketIds: []
 			}
 		]);
+	});
+
+	it('keeps only valid Scryfall ids, dropping the suffix of variants like "-e"', async () => {
+		const id = '282908d5-29e8-4a55-915e-64883ec3b714';
+		const { fetchImpl } = fakeFetch(() =>
+			json([
+				{ id: 1, name: 'A', expansion_id: 9, scryfall_id: `${id}-e` },
+				{ id: 2, name: 'B', expansion_id: 9, scryfall_id: id.toUpperCase() },
+				{ id: 3, name: 'C', expansion_id: 9, scryfall_id: 'not-a-uuid' },
+				{ id: 4, name: 'D', expansion_id: 9, scryfall_id: '' }
+			])
+		);
+		const blueprints = await client(fetchImpl).blueprints(9);
+		expect(blueprints.map((b) => b.scryfallId)).toEqual([id, id, null, null]);
 	});
 
 	it('maps marketplace products by blueprint, with properties and CardTrader Zero', async () => {

@@ -70,6 +70,14 @@ describe('loadIndex', () => {
 			expect(all.filter((p) => p.cm !== null).length).toBeGreaterThan(0);
 			expect(all.filter((p) => p.ct !== null).length).toBeGreaterThan(0);
 
+			// Scryfall puts cardmarket_id on the English printing only: the other languages of the same
+			// set and number take it from there (clb 781: id on en, none on it)
+			const clb = index.cards
+				.flatMap((c) => c.printings)
+				.filter((p) => p.set === 'clb' && p.cn === '781');
+			expect(clb.length).toBeGreaterThan(1);
+			for (const p of clb) expect(p.cm, p.lang).toBe(fakeCardmarketLow(661922) / 100);
+
 			const [row] = await ctx.sql<{ id: string; cardmarket_id: number }[]>`
 				SELECT id::text, cardmarket_id FROM printings WHERE cardmarket_id IS NOT NULL LIMIT 1`;
 			expect(all.find((p) => p.id === row.id)!.cm).toBe(fakeCardmarketLow(row.cardmarket_id) / 100);

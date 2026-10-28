@@ -125,7 +125,10 @@ export type PageDetailPrinting = IndexedPrinting & {
 	rarity: string;
 	/** Link alla stampa su Scryfall (da `data`, letto solo qui). */
 	scryfallUri: string | null;
-	/** Prodotto Cardmarket (uguale per tutte le lingue della stampa). */
+	/**
+	 * Prodotto Cardmarket (uguale per tutte le lingue della stampa): Scryfall lo mette quasi solo
+	 * sulla stampa inglese, quindi le altre lingue lo prendono dallo stesso set e numero.
+	 */
 	cardmarketId: number | null;
 	/** Nome, tipo e testo stampati; le facce sono unite da ` // ` (testo: `\n//\n`). */
 	printedName: string | null;
@@ -163,7 +166,12 @@ export async function getCardByPrinting(
 				printedTypeLine: printingsTable.printedTypeLine,
 				printedText: printingsTable.printedText,
 				scryfallUri: sql<string | null>`${printingsTable.data}->>'scryfall_uri'`,
-				cardmarketId: printingsTable.cardmarketId
+				// Scryfall puts it (almost) only on the English printing: the same set and number has it
+				cardmarketId: sql<number | null>`coalesce(printings.cardmarket_id, (
+					SELECT min(e.cardmarket_id) FROM printings e
+					WHERE e.set_code = printings.set_code
+						AND e.collector_number = printings.collector_number
+				))`
 			})
 			.from(printingsTable)
 			.where(eq(printingsTable.id, printing.id))

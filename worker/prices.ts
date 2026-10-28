@@ -31,7 +31,8 @@ try {
 			cardtrader: token ? createCardTraderClient({ token }) : undefined
 		},
 		today: new Date().toISOString().slice(0, 10),
-		healthcheckUrl: process.env.PRICES_HEALTHCHECK_URL || undefined
+		healthcheckUrl: process.env.PRICES_HEALTHCHECK_URL || undefined,
+		log: (message) => console.log(message)
 	});
 	console.log(JSON.stringify(result));
 	if (result.cardmarket.status !== 'failed' && result.cardtrader.status !== 'failed') exitCode = 0;

@@ -1,16 +1,17 @@
 /**
  * From CardTrader offers to prices per Scryfall printing (spec fase 2 §3.2-3.3).
- * The marketplace returns the cheapest 25 offers of each blueprint: the minimum only counts copies
+ * The marketplace returns the offers of each blueprint, cheapest first (the documentation says 25;
+ * real responses had up to 124 on 2026-10-27). The minimum only counts copies
  * in Near Mint or better, not signed, altered or graded, so a damaged copy never becomes "the price".
  */
 import type { CtBlueprint, CtProduct } from './cardtrader-client.ts';
 
-/** Conditions admitted for the minimum. To check against real responses (plan, Task 13). */
+/** Conditions admitted for the minimum (values checked on real responses, 2026-10-27). */
 const ADMITTED_CONDITIONS: ReadonlySet<string> = new Set(['Mint', 'Near Mint']);
 
 /**
- * Scryfall `lang` → CardTrader `mtg_language`. The CardTrader codes for Japanese, Korean and
- * Chinese are not documented: to check against real responses (plan, Task 13).
+ * Scryfall `lang` → CardTrader `mtg_language`, as listed by the blueprints' `editable_properties`
+ * (checked 2026-10-27). CardTrader answers 400 to any other language code.
  */
 const CARDTRADER_LANG: Readonly<Record<string, string>> = {
 	en: 'en',
@@ -39,10 +40,10 @@ export interface CtMinimum {
 	/** Scryfall language code. */
 	lang: string;
 	foil: boolean;
-	/** Cents; null when none of the 25 offers is admitted. */
+	/** Cents; null when none of the offers is admitted. */
 	min: number | null;
 	minZero: number | null;
-	/** Admitted offers among the 25. */
+	/** Admitted offers among those returned. */
 	count: number;
 }
 
@@ -86,13 +87,24 @@ export const setCnLangKey = (set: string, cn: string, lang: string) => `${set}|$
 
 export interface MappedMinima {
 	rows: (CtMinimum & { printingId: string })[];
-	skipped: { noScryfallId: number; unknownScryfallId: number; noPrintingInLang: number };
+	skipped: {
+		noScryfallId: number;
+		unknownScryfallId: number;
+		noPrintingInLang: number;
+		/** Minima merged into another one of the same printing and finish. */
+		merged: number;
+	};
 }
+
+const lowest = (a: number | null, b: number | null) =>
+	a === null ? b : b === null ? a : Math.min(a, b);
 
 /**
  * Puts every minimum on its Scryfall printing: the blueprint's `scryfall_id` gives set and
  * collector number (whatever its language), the minimum's language picks the printing of that set,
  * number and language. Without such a printing the minimum is dropped, never moved to another language.
+ * Several blueprints can land on the same printing (CardTrader lists some cards in more than one
+ * expansion): their minima are merged, keeping the lowest prices and the cheapest blueprint.
  */
 export function mapToPrintings(
 	minima: CtMinimum[],
@@ -100,8 +112,8 @@ export function mapToPrintings(
 	printingsById: Map<string, PrintingKey>,
 	printingBySetCnLang: Map<string, string>
 ): MappedMinima {
-	const rows: MappedMinima['rows'] = [];
-	const skipped = { noScryfallId: 0, unknownScryfallId: 0, noPrintingInLang: 0 };
+	const byKey = new Map<string, CtMinimum & { printingId: string }>();
+	const skipped = { noScryfallId: 0, unknownScryfallId: 0, noPrintingInLang: 0, merged: 0 };
 	for (const m of minima) {
 		const scryfallId = blueprints.get(m.blueprintId)?.scryfallId;
 		if (!scryfallId) {
@@ -118,7 +130,21 @@ export function mapToPrintings(
 			skipped.noPrintingInLang++;
 			continue;
 		}
-		rows.push({ ...m, printingId });
+		const key = `${printingId}|${m.foil}`;
+		const seen = byKey.get(key);
+		if (!seen) {
+			byKey.set(key, { ...m, printingId });
+			continue;
+		}
+		skipped.merged++;
+		const cheaper = m.min !== null && (seen.min === null || m.min < seen.min);
+		byKey.set(key, {
+			...seen,
+			blueprintId: cheaper ? m.blueprintId : seen.blueprintId,
+			min: lowest(seen.min, m.min),
+			minZero: lowest(seen.minZero, m.minZero),
+			count: seen.count + m.count
+		});
 	}
-	return { rows, skipped };
+	return { rows: [...byKey.values()], skipped };
 }
