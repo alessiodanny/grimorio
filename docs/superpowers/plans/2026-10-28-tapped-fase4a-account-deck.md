@@ -148,10 +148,14 @@ export function authProviders(env: Record<string, string | undefined>, origin: s
   `quantity` (1–250) e lunghezze di nome e descrizione; `ON DELETE CASCADE` da `users` verso tutto il resto.
 - Tipi esportati: `Board`, `DeckVisibility`.
 
-- [ ] **Step 1:** test d'integrazione che falliscono: colonne, PK, unicità `(user_id, provider)`, cascata da `users`,
+- [x] **Step 1:** test d'integrazione che falliscono: colonne, PK, unicità `(user_id, provider)`, cascata da `users`,
   `CHECK` rifiutati, nessun vincolo verso `oracle_cards`/`printings` (un deck sopravvive a `DELETE FROM printings`).
-- [ ] **Step 2:** schema e migrazione. `pnpm test:int accounts-schema`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(db): utenti, sessioni e deck`.
+- [x] **Step 2:** schema e migrazione. `pnpm test:int accounts-schema`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(db): utenti, sessioni e deck`.
+
+> **Fatto.** Migrazione `0007_accounts_decks.sql` generata da drizzle-kit, con i `CHECK` dichiarati nello
+> schema (`check()` di drizzle). `Board` e `DeckVisibility` stanno in `tables.ts`.
+
 
 ### Task 3: Sessioni e hook
 

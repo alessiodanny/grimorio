@@ -1,6 +1,8 @@
+import { sql } from 'drizzle-orm';
 import {
 	bigserial,
 	boolean,
+	check,
 	date,
 	index,
 	integer,
@@ -220,6 +222,115 @@ export const nlCache = pgTable(
 	},
 	(t) => [primaryKey({ columns: [t.normalizedText, t.locale, t.model, t.promptVersion] })]
 );
+
+/**
+ * Account (spec fase 4 §5.1). Nessuna email, IP o user agent. Tutto dipende da `users` con `ON DELETE
+ * CASCADE`: cancellare l'utente cancella provider, sessioni e deck (§8).
+ */
+export const users = pgTable(
+	'users',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		displayName: text('display_name').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [check('users_display_name_len', sql`char_length(${t.displayName}) BETWEEN 1 AND 40`)]
+);
+
+/** Un provider OAuth collegato a un utente: al più uno per provider. */
+export const accounts = pgTable(
+	'accounts',
+	{
+		provider: text('provider').notNull(),
+		providerUserId: text('provider_user_id').notNull(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		primaryKey({ columns: [t.provider, t.providerUserId] }),
+		uniqueIndex('accounts_user_provider_uq').on(t.userId, t.provider)
+	]
+);
+
+/** Sessioni: `id` è lo SHA-256 (hex) del token del cookie, mai il token. */
+export const sessions = pgTable(
+	'sessions',
+	{
+		id: text('id').primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('sessions_user_id_idx').on(t.userId),
+		index('sessions_expires_at_idx').on(t.expiresAt)
+	]
+);
+
+export type DeckVisibility = 'private' | 'public';
+export type Board = 'commander' | 'main' | 'side' | 'maybe';
+
+/** Deck (§5.1): `id` di 10 caratteri base62 casuali, anche nell'URL pubblico. */
+export const decks = pgTable(
+	'decks',
+	{
+		id: text('id').primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		format: text('format'),
+		description: text('description').notNull().default(''),
+		visibility: text('visibility').$type<DeckVisibility>().notNull().default('private'),
+		coverOracleId: uuid('cover_oracle_id'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('decks_user_updated_idx').on(t.userId, t.updatedAt),
+		index('decks_visibility_updated_idx').on(t.visibility, t.updatedAt),
+		check('decks_id_format', sql`${t.id} ~ '^[0-9A-Za-z]{10}$'`),
+		check('decks_name_len', sql`char_length(${t.name}) BETWEEN 1 AND 100`),
+		check('decks_description_len', sql`char_length(${t.description}) <= 5000`),
+		check('decks_visibility', sql`${t.visibility} IN ('private', 'public')`)
+	]
+);
+
+/**
+ * Carte di un deck. Niente chiavi esterne verso `oracle_cards`/`printings`: l'import di Scryfall le
+ * svuota e le riempie (§5). `card_name` serve se la carta sparisce e per l'export.
+ */
+export const deckCards = pgTable(
+	'deck_cards',
+	{
+		deckId: text('deck_id')
+			.notNull()
+			.references(() => decks.id, { onDelete: 'cascade' }),
+		board: text('board').$type<Board>().notNull(),
+		oracleId: uuid('oracle_id').notNull(),
+		printingId: uuid('printing_id'),
+		cardName: text('card_name').notNull(),
+		quantity: smallint('quantity').notNull(),
+		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		primaryKey({ columns: [t.deckId, t.board, t.oracleId] }),
+		check('deck_cards_board', sql`${t.board} IN ('commander', 'main', 'side', 'maybe')`),
+		check('deck_cards_quantity', sql`${t.quantity} BETWEEN 1 AND 250`)
+	]
+);
+
+export type UserRow = typeof users.$inferSelect;
+export type SessionRow = typeof sessions.$inferSelect;
+export type DeckRow = typeof decks.$inferSelect;
+export type NewDeck = typeof decks.$inferInsert;
+export type DeckCardRow = typeof deckCards.$inferSelect;
+export type NewDeckCard = typeof deckCards.$inferInsert;
 
 export type OracleCardRow = typeof oracleCards.$inferSelect;
 export type NewOracleCard = typeof oracleCards.$inferInsert;
