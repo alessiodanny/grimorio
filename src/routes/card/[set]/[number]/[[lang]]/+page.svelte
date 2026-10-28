@@ -6,6 +6,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { localized } from '#lib/ui/localized.ts';
 	import AddToDeck from '#lib/ui/AddToDeck.svelte';
+	import CollectionBox from '#lib/ui/CollectionBox.svelte';
 	import CardImage from '#lib/ui/CardImage.svelte';
 	import {
 		allPrintingsPath,
@@ -121,6 +122,19 @@
 					</div>
 				{/if}
 			</header>
+			{#if data.collection}
+				{#key printing.id}
+					<CollectionBox
+						oracleId={detail.oracleId}
+						name={detail.name}
+						printingId={printing.id}
+						finishes={printing.finishes}
+						lang={printing.lang}
+						initial={data.collection.here}
+						otherCopies={data.collection.otherCopies}
+					/>
+				{/key}
+			{/if}
 
 			<section class="space-y-4">
 				{#each faces as face, i (i)}
