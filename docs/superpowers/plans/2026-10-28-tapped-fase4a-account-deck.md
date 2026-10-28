@@ -125,12 +125,18 @@ export function authProviders(env: Record<string, string | undefined>, origin: s
 - Il provider finto: `authorizationUrl` punta a `/auth/fake?state=...`; `identify` decodifica il codice `id:nome`.
 - `/auth/*` escluso dalla strategia di Paraglide (come `/api/*`): gli URL di ritorno non hanno prefisso di lingua.
 
-- [ ] **Step 1:** test unitari che falliscono: provider configurati (nessuno, solo Google, entrambi, variabile vuota),
+- [x] **Step 1:** test unitari che falliscono: provider configurati (nessuno, solo Google, entrambi, variabile vuota),
   `fake` solo con `"1"`, URL di autorizzazione con `state`, `code_challenge_method=S256` e scope giusti; Discord
   `identify` con `fetch` finto (`global_name`, fallback `username`, 401 → `OAuthError`); Google con un token ID firmato
   a caso (arctic non verifica la firma: lo scambio è diretto con Google su TLS).
-- [ ] **Step 2:** implementa; `pnpm add arctic`. `pnpm test -- auth`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(auth): provider OAuth Google, Discord e finto`.
+- [x] **Step 2:** implementa; `pnpm add arctic`. `pnpm test -- auth`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(auth): provider OAuth Google, Discord e finto`.
+
+> **Fatto.** `arctic` usa il `fetch` globale per lo scambio del codice: i test lo sostituiscono con
+> `vi.stubGlobal`; `/users/@me` di Discord usa il `fetch` iniettato. La pagina del provider finto sarà un
+> `+server.ts` che risponde HTML semplice (Task 4): `/auth/*` è fuori da Paraglide, e una pagina col layout lì non
+> avrebbe la lingua.
+
 
 ### Task 2: Tabelle di utenti, sessioni e deck
 

@@ -34,6 +34,14 @@ describe('handleParaglide', () => {
 		expect(response.status).toBe(200);
 	});
 
+	it('lascia passare i ritorni OAuth senza prefisso di lingua (URL registrati presso i provider)', async () => {
+		for (const path of ['/auth/google', '/auth/google/callback?code=x&state=y', '/auth/fake']) {
+			const { response, resolve } = await run(path);
+			expect(response.status, path).toBe(200);
+			expect(resolve, path).toHaveBeenCalledOnce();
+		}
+	});
+
 	it('una pagina senza prefisso aperta da un browser, invece, viene reindirizzata (la prova che l’esclusione serve)', async () => {
 		const { response, resolve } = await run('/search?q=a');
 		expect(response.status).toBe(307);

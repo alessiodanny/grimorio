@@ -43,6 +43,28 @@ export const variables = defineEnvVars({
 		schema: (value) => value?.trim() || undefined,
 		description: 'Tests only: "1" uses the fake natural-language translator.'
 	},
+	// Accesso (fase 4): un provider compare solo con id e segreto; vedi src/lib/server/auth/config.ts.
+	GOOGLE_CLIENT_ID: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'OAuth client id of the Google sign-in.'
+	},
+	GOOGLE_CLIENT_SECRET: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'OAuth client secret of the Google sign-in.'
+	},
+	DISCORD_CLIENT_ID: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'OAuth client id of the Discord sign-in.'
+	},
+	DISCORD_CLIENT_SECRET: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'OAuth client secret of the Discord sign-in.'
+	},
+	TAPPED_FAKE_OAUTH: {
+		// Solo per i test: con "1" compare un provider finto che accetta qualsiasi nome, senza rete.
+		schema: (value) => value?.trim() || undefined,
+		description: 'Tests only: "1" enables the fake sign-in provider.'
+	},
 	PUBLIC_CONTACT_EMAIL: {
 		public: true,
 		// Facoltativa: senza, la pagina privacy non mostra il contatto.
