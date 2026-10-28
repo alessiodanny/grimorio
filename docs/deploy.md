@@ -62,6 +62,11 @@ Verifica con `su - deploy -c "docker compose version"`. Consigliati: aggiornamen
    certificato Cloudflare Origin CA.
 5. Cache: crea una regola (Rules → Cache Rules) che mette in cache gli asset statici (`/_app/immutable/*`), le pagine
    set e la guida alla sintassi. **Non** mettere in cache le ricerche né `/api/*`.
+   **Con gli account (fase 4)** ogni pagina HTML può mostrare il nome di chi è entrato: la regola delle pagine deve
+   rispettare le intestazioni dell'origine (Edge TTL: *Use cache-control header if present*, mai un TTL forzato) e, per
+   sicurezza, escludere le richieste con il cookie `tapped_session` (condizione *Cookie contains `tapped_session`* →
+   *Bypass cache*). Con una sessione l'app risponde già `Cache-Control: private, no-store`; un TTL forzato da Cloudflare
+   la scavalcherebbe e servirebbe a tutti la pagina di un utente.
 
 ## 4. Segreti e variabili su GitHub
 
