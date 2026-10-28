@@ -69,6 +69,37 @@ describe('index holder', () => {
 		});
 	});
 
+	it('never runs two loads at once, even across a restart (dev reloads)', async () => {
+		await withTestDb(async (ctx) => {
+			expect((await importMini(ctx)).status).toBe('succeeded');
+			let running = 0;
+			let peak = 0;
+			let calls = 0;
+			const gate = deferred();
+			const loader = async (db: Db) => {
+				calls++;
+				peak = Math.max(peak, ++running);
+				try {
+					if (calls === 1) await gate.promise; // the first load is slow
+					return await loadIndex(db);
+				} finally {
+					running--;
+				}
+			};
+			const first = startIndexHolder(ctx.db, ctx.sql, { loader });
+			await vi.waitFor(() => expect(calls).toBe(1));
+			// a dev reload: the old holder stops, a new one starts while the first load still runs
+			await __resetIndexHolderForTests();
+			const second = startIndexHolder(ctx.db, ctx.sql, { loader });
+			await new Promise((r) => setTimeout(r, 50));
+			expect(calls).toBe(1); // the second load waits
+			gate.resolve();
+			await Promise.all([first, second]);
+			expect(peak).toBe(1);
+			expect(getIndex()).not.toBeNull();
+		});
+	});
+
 	it('loads an already populated database before startIndexHolder resolves', async () => {
 		await withTestDb(async (ctx) => {
 			await importMini(ctx);

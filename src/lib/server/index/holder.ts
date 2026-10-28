@@ -28,15 +28,37 @@ export function getIndex(): SearchIndex | null {
 	return current;
 }
 
+/**
+ * Coda dei caricamenti, condivisa tra le istanze di questo modulo: in sviluppo Vite lo rivaluta a
+ * ogni modifica e il holder nuovo partirebbe mentre il vecchio sta ancora costruendo il suo indice
+ * (~1 GB ciascuno): con più ricariche ravvicinate il processo finiva la memoria. Un caricamento
+ * alla volta; quello di un holder fermato nel frattempo non parte.
+ */
+const LOAD_QUEUE = Symbol.for('tapped.index.loadQueue');
+type WithQueue = typeof globalThis & { [LOAD_QUEUE]?: Promise<void> };
+
+function enqueue<T>(run: () => Promise<T>): Promise<T> {
+	const scope = globalThis as WithQueue;
+	const result = (scope[LOAD_QUEUE] ?? Promise.resolve()).then(run);
+	scope[LOAD_QUEUE] = result.then(
+		() => undefined,
+		() => undefined
+	);
+	return result;
+}
+
 /** Un tentativo di caricamento. `true` = riuscito (anche con database vuoto), `false` = errore. */
 async function attempt(db: Db): Promise<boolean> {
 	const own = epoch;
 	try {
-		const next = await settings.loader(db);
-		if (own !== epoch) return true; // il holder è stato riavviato nel frattempo
-		// Un database vuoto non sostituisce nulla: `getIndex()` resta com'era.
-		if (next.cards.length > 0) current = next;
-		return true;
+		return await enqueue(async () => {
+			if (own !== epoch) return true; // il holder è stato fermato mentre aspettava
+			const next = await settings.loader(db);
+			if (own !== epoch) return true; // il holder è stato riavviato nel frattempo
+			// Un database vuoto non sostituisce nulla: `getIndex()` resta com'era.
+			if (next.cards.length > 0) current = next;
+			return true;
+		});
 	} catch (err) {
 		console.error('[index] ricarica fallita, tengo il vecchio indice:', err);
 		return false;
