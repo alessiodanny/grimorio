@@ -41,7 +41,13 @@ const product = (over: Record<string, unknown> = {}) => ({
 		mtg_language: 'it',
 		altered: false
 	},
-	user: { id: 7, username: 'seller', can_sell_via_hub: true, country_code: 'IT' },
+	user: {
+		id: 7,
+		username: 'seller',
+		can_sell_via_hub: true,
+		country_code: 'IT',
+		user_type: 'pro'
+	},
 	...over
 });
 
@@ -189,7 +195,8 @@ describe('createCardTraderClient', () => {
 				foil: false,
 				signed: false,
 				altered: false,
-				zero: true
+				zero: true,
+				seller: { id: 7, username: 'seller', country: 'IT', pro: true }
 			},
 			{
 				blueprintId: 10,
@@ -203,7 +210,40 @@ describe('createCardTraderClient', () => {
 				foil: true,
 				signed: true,
 				altered: true,
-				zero: false
+				zero: false,
+				seller: null
+			}
+		]);
+	});
+
+	it('reads the shipping methods of a seller by username', async () => {
+		const { calls, fetchImpl } = fakeFetch(() =>
+			json([
+				{
+					id: 3,
+					name: 'Lettera',
+					tracked: false,
+					min_estimate_shipping_days: 2,
+					max_estimate_shipping_days: 5,
+					max_cart_subtotal_price: { cents: 2500, currency: 'EUR' },
+					shipping_method_costs: [
+						{ from_grams: 14, to_grams: 20, price: { cents: 155, currency: 'EUR' } }
+					]
+				}
+			])
+		);
+		const methods = await client(fetchImpl).shippingMethods('a b&c');
+		expect(calls[0].url).toBe(`${API}/shipping_methods?username=a+b%26c`);
+		expect(methods).toEqual([
+			{
+				id: 3,
+				name: 'Lettera',
+				tracked: false,
+				days: [2, 5],
+				freeQuantity: null,
+				freePrice: null,
+				maxSubtotal: 2500,
+				costs: [{ from: 14, to: 20, price: 155 }]
 			}
 		]);
 	});

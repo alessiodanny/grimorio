@@ -7,14 +7,19 @@
  *   first printing). For each language the set + number is printed in, a Near Mint offer at
  *   100 + blueprint id cents (through CardTrader Zero when the id is even) and a cheaper Played one.
  *   `ONLY_PLAYED` has only damaged copies: no minimum.
+ *   Sellers (`FAKE_SELLERS`): the Played copies come from `played-shop`; the Near Mint ones from
+ *   `nm-<n>` with n = blueprint id % 3 (1 Italy, 2 Germany, 0 United States, outside the EU). Every
+ *   seller ships with one flat-rate method, free from 30 euro (`FAKE_SHIPPING`).
  * - `overrides` replaces the Cardmarket prices of some products (out-of-scale lows, foil prices).
  */
 import { readFileSync } from 'node:fs';
 import type { CardmarketPrice, PriceGuide } from '../../src/lib/server/prices/cardmarket.ts';
+import type { ShippingMethod } from '../../src/lib/buy/types.ts';
 import type {
 	CardTraderClient,
 	CtBlueprint,
-	CtProduct
+	CtProduct,
+	CtSeller
 } from '../../src/lib/server/prices/cardtrader-client.ts';
 import { toCardTraderLang, toScryfallLang } from '../../src/lib/server/prices/cardtrader.ts';
 
@@ -34,6 +39,26 @@ const printings: MiniPrinting[] = JSON.parse(
 
 /** Set + collector number whose offers are all Played. */
 export const ONLY_PLAYED = { set: 'clb', cn: '781' };
+
+export const FAKE_SELLERS: CtSeller[] = [
+	{ id: 100, username: 'played-shop', country: 'IT', pro: false },
+	{ id: 101, username: 'nm-1', country: 'IT', pro: true },
+	{ id: 102, username: 'nm-2', country: 'DE', pro: true },
+	{ id: 103, username: 'nm-0', country: 'US', pro: true }
+];
+const nearMintSeller = (blueprintId: number) => FAKE_SELLERS[[3, 1, 2][blueprintId % 3]];
+
+/** One flat-rate method: 3 euro up to 2 kg, free from 30 euro. */
+export const FAKE_SHIPPING: ShippingMethod = {
+	id: 1,
+	name: 'Posta',
+	tracked: true,
+	days: [2, 4],
+	freeQuantity: null,
+	freePrice: 3000,
+	maxSubtotal: null,
+	costs: [{ from: 14, to: 2000, price: 300 }]
+};
 
 export const fakeCardmarketLow = (idProduct: number) => 10 + (idProduct % 90);
 export const fakeCardTraderMin = (blueprintId: number) => 100 + blueprintId;
@@ -119,13 +144,20 @@ export function createFakeCardTrader(opts: FakeCardTraderOptions = {}): CardTrad
 			signed: false,
 			altered: false
 		};
-		const played = { ...base, priceCents: 20, condition: 'Played', zero: false };
+		const played = {
+			...base,
+			priceCents: 20,
+			condition: 'Played',
+			zero: false,
+			seller: FAKE_SELLERS[0]
+		};
 		if (b.set === ONLY_PLAYED.set && b.cn === ONLY_PLAYED.cn) return [played];
 		const nearMint = {
 			...base,
 			priceCents: fakeCardTraderMin(b.id) + (foil ? 200 : 0),
 			condition: 'Near Mint',
-			zero: b.id % 2 === 0
+			zero: b.id % 2 === 0,
+			seller: nearMintSeller(b.id)
 		};
 		return [played, nearMint];
 	};
@@ -163,6 +195,12 @@ export function createFakeCardTrader(opts: FakeCardTraderOptions = {}): CardTrad
 				result.set(b.id, offer(b, toCardTraderLang(lang)!, foil));
 			}
 			return result;
+		},
+		async shippingMethods(username) {
+			if (!FAKE_SELLERS.some((s) => s.username === username)) {
+				throw new Error('CardTrader request failed: 404 Not Found (fake)');
+			}
+			return [FAKE_SHIPPING];
 		}
 	};
 }

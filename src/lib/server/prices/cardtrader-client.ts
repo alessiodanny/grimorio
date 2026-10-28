@@ -4,6 +4,9 @@
  * The token is sent as a bearer header and never ends up in error messages.
  */
 
+import { parseShippingMethods } from '../../buy/shipping.ts';
+import type { ShippingMethod } from '../../buy/types.ts';
+
 const API = 'https://api.cardtrader.com/api/v2';
 const MAX_RETRIES = 3;
 
@@ -14,6 +17,16 @@ export interface CtBlueprint {
 	version: string | null;
 	scryfallId: string | null;
 	cardMarketIds: number[];
+}
+
+/** The seller of an offer (spec fase 5 §3): public on CardTrader. */
+export interface CtSeller {
+	id: number;
+	username: string;
+	/** ISO 3166-1 alpha-2, upper case; '' when missing. */
+	country: string;
+	/** `user_type` is `pro`. */
+	pro: boolean;
 }
 
 export interface CtProduct {
@@ -31,6 +44,8 @@ export interface CtProduct {
 	altered: boolean;
 	/** Can be bought through CardTrader Zero (`user.can_sell_via_hub`). */
 	zero: boolean;
+	/** Null when the answer has no usable seller id or username. */
+	seller: CtSeller | null;
 }
 
 export interface CardTraderClient {
@@ -44,6 +59,8 @@ export interface CardTraderClient {
 		expansionId: number,
 		opts: { language: string; foil: boolean }
 	): Promise<Map<number, CtProduct[]>>;
+	/** A seller's shipping methods towards the country of the token's account (spec fase 5 §3). */
+	shippingMethods(username: string): Promise<ShippingMethod[]>;
 }
 
 export interface CardTraderClientOptions {
@@ -109,7 +126,20 @@ function toProduct(p: Json, blueprintId: number): CtProduct {
 		foil: props.mtg_foil === true,
 		signed: props.signed === true,
 		altered: props.altered === true,
-		zero: user.can_sell_via_hub === true
+		zero: user.can_sell_via_hub === true,
+		seller: sellerOf(user)
+	};
+}
+
+function sellerOf(user: Json): CtSeller | null {
+	const id = int(user.id);
+	const username = str(user.username);
+	if (!Number.isInteger(id) || !username) return null;
+	return {
+		id,
+		username,
+		country: (str(user.country_code) ?? '').toUpperCase(),
+		pro: user.user_type === 'pro'
 	};
 }
 
@@ -184,6 +214,10 @@ export function createCardTraderClient(opts: CardTraderClientOptions): CardTrade
 				);
 			}
 			return byBlueprint;
+		},
+		async shippingMethods(username) {
+			const query = new URLSearchParams({ username });
+			return parseShippingMethods(await getJson(`/shipping_methods?${query}`));
 		}
 	};
 }

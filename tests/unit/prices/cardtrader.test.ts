@@ -22,6 +22,7 @@ const offer = (over: Partial<CtProduct> = {}): CtProduct => ({
 	signed: false,
 	altered: false,
 	zero: false,
+	seller: { id: 1, username: 'shop', country: 'IT', pro: false },
 	...over
 });
 
