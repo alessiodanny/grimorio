@@ -3,6 +3,8 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import * as m from '#lib/paraglide/messages.js';
 	import AddToDeck from './AddToDeck.svelte';
+
+	const owned = $derived(page.data.owned as Record<string, number> | null | undefined);
 	import CardPreview from './CardPreview.svelte';
 	import ManaCost from './ManaCost.svelte';
 	import { powerToughness, rowDomId, shortType, type ResultRow } from './results.ts';
@@ -49,6 +51,12 @@
 				ondblclick={() => onopen(row)}
 			>
 				<span class="min-w-0 flex-1 truncate font-medium" title={row.name}>{row.displayName}</span>
+				{#if owned?.[row.oracleId]}
+					<span
+						class="shrink-0 rounded bg-accent-ink px-1.5 text-xs tabular-nums"
+						title={m.collection_owned({ count: owned[row.oracleId] })}>×{owned[row.oracleId]}</span
+					>
+				{/if}
 				<ManaCost cost={row.manaCost} />
 				<span class="w-10 shrink-0 text-right text-text-2 tabular-nums">{pt}</span>
 				<span class="hidden w-44 shrink-0 truncate text-text-2 sm:block" title={row.typeLine}>

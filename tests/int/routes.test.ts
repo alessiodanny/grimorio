@@ -38,7 +38,7 @@ beforeEach(() => {
 const url = (path: string) => new URL(path, 'http://internal.test:5173');
 // Gli handler vedono solo `url` e `params`: il resto dell'evento non serve.
 const call = <R>(handler: (event: never) => R, path: string, params: object = {}) =>
-	handler({ url: url(path), params } as never);
+	handler({ url: url(path), params, locals: { user: null, sessionId: null } } as never);
 
 /** Status HTTP con cui l'handler lancia `error()` (sincrono o in una promise). */
 async function httpStatus(run: () => unknown): Promise<number> {
@@ -137,7 +137,8 @@ describe('/sets/[code] load', () => {
 		const data = await loadSetPage({
 			url: url('/sets/TLE'),
 			params: { code: 'TLE' },
-			setHeaders
+			setHeaders,
+			locals: { user: null, sessionId: null }
 		} as never);
 		expect(data.set).toMatchObject({ code: 'tle', name: 'Avatar: The Last Airbender Eternal' });
 		expect(data.results).toMatchObject({ state: 'ok', q: 's:tle order:set', page: 1 });
@@ -151,7 +152,8 @@ describe('/sets/[code] load', () => {
 		const data = await loadSetPage({
 			url: url('/sets/tle?page=2&view=grid&q=ignored&order=name'),
 			params: { code: 'tle' },
-			setHeaders: vi.fn()
+			setHeaders: vi.fn(),
+			locals: { user: null, sessionId: null }
 		} as never);
 		expect(data.results).toMatchObject({ q: 's:tle order:set', page: 2, view: 'grid' });
 	});
@@ -162,7 +164,8 @@ describe('/sets/[code] load', () => {
 		const data = await loadSetPage({
 			url: url('/sets/tle'),
 			params: { code: 'tle' },
-			setHeaders
+			setHeaders,
+			locals: { user: null, sessionId: null }
 		} as never);
 		expect(data.results.state).toBe('loading');
 		expect(setHeaders).toHaveBeenCalledWith({ 'cache-control': 'no-store' });

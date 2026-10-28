@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import AddToDeck from './AddToDeck.svelte';
+
+	const owned = $derived(page.data.owned as Record<string, number> | null | undefined);
 	import * as m from '#lib/paraglide/messages.js';
 	import ManaCost from './ManaCost.svelte';
 	import RulesText from './RulesText.svelte';
@@ -53,6 +55,11 @@
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				<ManaCost cost={row.manaCost} />
 				<span class="ml-auto text-xs text-text-2 uppercase">{row.set} {row.cn}</span>
+				{#if owned?.[row.oracleId]}
+					<span class="rounded bg-accent-ink px-1.5 text-xs tabular-nums"
+						>{m.collection_owned({ count: owned[row.oracleId] })}</span
+					>
+				{/if}
 				{#if page.data.user}
 					<AddToDeck card={{ oracleId: row.oracleId, name: row.name }} compact />
 				{/if}

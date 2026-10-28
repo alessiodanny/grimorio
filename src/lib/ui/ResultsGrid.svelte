@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import AddToDeck from './AddToDeck.svelte';
+
+	/** Copie possedute per carta (fase 4), solo con una sessione. */
+	const owned = $derived(page.data.owned as Record<string, number> | null | undefined);
 	import * as m from '#lib/paraglide/messages.js';
 	import { rowDomId, smallImage, type ResultRow } from './results.ts';
 
@@ -51,6 +54,13 @@
 				</div>
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{#if owned?.[row.oracleId]}
+				<span
+					class="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-bg/85 px-1.5 text-xs font-semibold tabular-nums"
+					title={m.collection_owned({ count: owned[row.oracleId] })}
+					>{m.collection_owned({ count: owned[row.oracleId] })}</span
+				>
+			{/if}
 			{#if page.data.user}
 				<div class="absolute top-1.5 right-1.5">
 					<AddToDeck card={{ oracleId: row.oracleId, name: row.name }} compact />
