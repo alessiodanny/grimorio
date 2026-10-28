@@ -187,12 +187,18 @@ export function createClaudeTranslator(config: NlConfig, opts?: { fetch?: typeof
   eccezioni (il servizio li trasforma in `error`); l'errore non contiene mai la chiave.
 - Il traduttore finto risponde da una tabella frase → traduzione e conta le chiamate.
 
-- [ ] **Step 1:** test con `fetch` finto che falliscono: corpo della richiesta (modello, effort, schema, system con
+- [x] **Step 1:** test con `fetch` finto che falliscono: corpo della richiesta (modello, effort, schema, system con
   `cache_control`, fallback solo per Opus/Sonnet); risposta valida → `Translation` e `usage`; `unsupported`; rifiuto;
   JSON non conforme; secondo tentativo con i messaggi giusti; HTTP 500 → eccezione senza chiave nel messaggio.
-- [ ] **Step 2:** implementa. Se un nome dell'SDK non corrisponde, segui l'errore del compilatore (documentazione SDK in
+- [x] **Step 2:** implementa. Se un nome dell'SDK non corrisponde, segui l'errore del compilatore (documentazione SDK in
   `claude-api`). `pnpm test nl/translator`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(nl): traduttore con Claude, output strutturato e prompt in cache`.
+- [x] **Step 3:** commit `feat(nl): traduttore con Claude, output strutturato e prompt in cache`.
+
+> **Fatto, con una differenza.** Il secondo tentativo è una **nuova richiesta di un solo turno** che riporta la query
+> rifiutata e l'errore del parser, non la continuazione della conversazione: rimandare una risposta dell'assistente senza
+> i suoi blocchi di ragionamento è una modifica della cronologia, che su questi modelli può dare 400. Il prompt di sistema
+> resta in cache comunque. Tutte le chiamate passano da `client.beta.messages.create` (con `fallbacks: 'default'` solo
+> per Opus e Sonnet). L'SDK 1.x manda la chiave come `Authorization: Bearer`.
 
 ### Task 5: Servizio: cache, limiti, validazione, registro
 
