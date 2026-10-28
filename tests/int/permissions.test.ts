@@ -200,6 +200,34 @@ const TABLE: Row[] = [
 	},
 	// the collection is always one's own: another user only ever sees theirs (tappa B)
 	{
+		file: 'collection/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/collection',
+		expect: own
+	},
+	{
+		file: 'collection/+page.server.ts',
+		handler: 'actions.clear',
+		method: 'POST',
+		path: () => '/it/collection',
+		form: { confirm: 'yes' },
+		expect: own
+	},
+	{
+		file: 'collection/import/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/collection/import',
+		expect: own
+	},
+	...(['preview', 'import'].map((action) => ({
+		file: 'collection/import/+page.server.ts',
+		handler: `actions.${action}`,
+		method: 'POST',
+		path: () => '/it/collection/import',
+		multipart: { file: '1 Lightning Bolt', mode: 'add' },
+		expect: own
+	})) as Row[]),
+	{
 		file: 'collection/export/+server.ts',
 		handler: 'GET',
 		path: () => '/it/collection/export?format=tapped',
