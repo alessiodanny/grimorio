@@ -82,7 +82,7 @@ deploy/docker-compose.prod.yml, deploy/.env.example, .env.example, docs/deploy.m
 ```ts
 export interface NlConfig { apiKey: string; model: string; effort: 'low' | 'medium' | 'high'; perHour: number; dailyBudgetUsd: number }
 /** null = modalità spenta (manca la chiave o il modello). */
-export function nlConfig(env: Record<string, string | undefined>): NlConfig | null;
+export function nlConfig(env: Record<string, string | undefined>, log?: (...args: unknown[]) => void): NlConfig | null;
 export interface Usage { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null }
 export function costUsd(model: string, usage: Usage): number;   // modello sconosciuto → errore
 ```
@@ -93,11 +93,15 @@ export function costUsd(model: string, usage: Usage): number;   // modello scono
 - Default: `NL_EFFORT=low`, `NL_RATE_LIMIT_PER_HOUR=10`, `NL_DAILY_BUDGET_USD=1`. Valori non validi → default, con un
   avviso nel log all'avvio.
 
-- [ ] **Step 1:** `pnpm add @anthropic-ai/sdk`.
-- [ ] **Step 2:** test che falliscono: senza chiave o senza modello → `null`; default e valori non validi; `costUsd` con
+- [x] **Step 1:** `pnpm add @anthropic-ai/sdk`.
+- [x] **Step 2:** test che falliscono: senza chiave o senza modello → `null`; default e valori non validi; `costUsd` con
   token in cache e senza, per i tre modelli; modello sconosciuto → errore.
-- [ ] **Step 3:** implementa. `pnpm test nl/config`. Atteso: PASS.
-- [ ] **Step 4:** commit `feat(nl): configurazione e costi della ricerca in linguaggio naturale`.
+- [x] **Step 3:** implementa. `pnpm test nl/config`. Atteso: PASS.
+- [x] **Step 4:** commit `feat(nl): configurazione e costi della ricerca in linguaggio naturale`.
+
+> **Fatto.** `@anthropic-ai/sdk` 1.3.0. Un `NL_MODEL` senza prezzo noto lascia la modalità spenta con un errore nel log
+> (non un'eccezione all'avvio). Lettura in cache di Haiku 5.5: 0,1 volte l'input (0,01 $/MTok). Per gli e2e (Task 11) il
+> traduttore finto userà un modello vero della tabella (`claude-haiku-5-5`) con zero token, invece di `NL_MODEL=fake`.
 
 ### Task 2: Tabelle `nl_requests` e `nl_cache`
 

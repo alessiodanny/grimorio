@@ -17,6 +17,27 @@ export const variables = defineEnvVars({
 		schema: (value) => value?.trim() || undefined,
 		description: 'Affiliate query params appended to CardTrader links.'
 	},
+	// Ricerca in linguaggio naturale (fase 3): spenta senza chiave e modello; vedi src/lib/server/nl/config.ts.
+	ANTHROPIC_API_KEY: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Anthropic API key for the natural-language search.'
+	},
+	NL_MODEL: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Claude model that translates phrases into queries.'
+	},
+	NL_EFFORT: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Effort of the translation: low, medium or high.'
+	},
+	NL_RATE_LIMIT_PER_HOUR: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'New translations per IP per hour.'
+	},
+	NL_DAILY_BUDGET_USD: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Daily spend cap of the natural-language search, in USD.'
+	},
 	PUBLIC_CONTACT_EMAIL: {
 		public: true,
 		// Facoltativa: senza, la pagina privacy non mostra il contatto.
