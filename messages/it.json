@@ -338,5 +338,15 @@
 	"nl_banner_query": "Ricerca eseguita:",
 	"nl_banner_edit": "Modifica la ricerca",
 	"privacy_nl_heading": "Ricerca in linguaggio naturale",
-	"privacy_nl": "Le frasi che scrivi in modalità \"Linguaggio naturale\" vengono inviate ad Anthropic, che fornisce il modello Claude, per tradurle in una ricerca. Le conserviamo per 180 giorni, senza indirizzo IP, per migliorare la traduzione. Per limitare l'uso di questa modalità il server tiene in memoria il tuo indirizzo IP fino a un'ora. Evita di scrivere dati personali nelle frasi."
+	"privacy_nl": "Le frasi che scrivi in modalità \"Linguaggio naturale\" vengono inviate ad Anthropic, che fornisce il modello Claude, per tradurle in una ricerca. Le conserviamo per 180 giorni, senza indirizzo IP, per migliorare la traduzione. Per limitare l'uso di questa modalità il server tiene in memoria il tuo indirizzo IP fino a un'ora. Evita di scrivere dati personali nelle frasi.",
+	"login_title": "Accedi",
+	"login_description": "Accedi a Tapped con Google o Discord per creare e salvare i tuoi deck.",
+	"login_intro": "Accedi per creare deck, salvarli e condividerli.",
+	"login_with": "Continua con {provider}",
+	"login_privacy": "Riceviamo solo un identificativo e il nome del tuo account, non l'email.",
+	"login_privacy_link": "Privacy",
+	"login_error_denied": "Accesso annullato: il provider non ha dato l'autorizzazione.",
+	"login_error_state": "L'accesso è scaduto o non è valido. Riprova.",
+	"login_error_failed": "Non siamo riusciti a completare l’accesso con il provider. Riprova tra poco.",
+	"user_fallback_name": "Giocatore"
 }

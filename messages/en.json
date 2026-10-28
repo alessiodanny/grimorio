@@ -338,5 +338,15 @@
 	"nl_banner_query": "Search run:",
 	"nl_banner_edit": "Edit the search",
 	"privacy_nl_heading": "Natural-language search",
-	"privacy_nl": "The phrases you write in \"Natural language\" mode are sent to Anthropic, which provides the Claude model, to turn them into a search. We keep them for 180 days, without the IP address, to improve the translation. To limit the use of this mode the server keeps your IP address in memory for up to an hour. Avoid writing personal data in your phrases."
+	"privacy_nl": "The phrases you write in \"Natural language\" mode are sent to Anthropic, which provides the Claude model, to turn them into a search. We keep them for 180 days, without the IP address, to improve the translation. To limit the use of this mode the server keeps your IP address in memory for up to an hour. Avoid writing personal data in your phrases.",
+	"login_title": "Sign in",
+	"login_description": "Sign in to Tapped with Google or Discord to build and save your decks.",
+	"login_intro": "Sign in to build decks, save them and share them.",
+	"login_with": "Continue with {provider}",
+	"login_privacy": "We only receive an identifier and the name of your account, not your email.",
+	"login_privacy_link": "Privacy",
+	"login_error_denied": "Sign-in cancelled: the provider did not give permission.",
+	"login_error_state": "The sign-in expired or is not valid. Please try again.",
+	"login_error_failed": "We could not complete the sign-in with the provider. Please try again shortly.",
+	"user_fallback_name": "Player"
 }

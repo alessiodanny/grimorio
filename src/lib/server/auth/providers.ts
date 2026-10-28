@@ -94,14 +94,14 @@ export function discordProvider(
 }
 
 /**
- * Test-only provider (`TAPPED_FAKE_OAUTH=1`): the "provider" is the page `/auth/fake`, which sends back a
+ * Test-only provider (`TAPPED_FAKE_OAUTH=1`): the "provider" is the page `/auth/fake-provider`, which sends back a
  * code `<id>:<name>`. No network.
  */
 export function fakeProvider(origin: string): OAuthProvider {
 	return {
 		id: 'fake',
 		authorizationUrl(state) {
-			const url = new URL('/auth/fake', origin);
+			const url = new URL('/auth/fake-provider', origin);
 			url.searchParams.set('state', state);
 			return url;
 		},

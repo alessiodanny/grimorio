@@ -221,14 +221,23 @@ export function signIn(db: Db, provider: ProviderId, identity: ProviderIdentity,
 - `/login`: un pulsante per provider configurato; senza provider, 404. Con una sessione già aperta, redirect a `next`.
 - `/auth/fake`: pagina con un campo nome e un pulsante, esiste solo col provider finto.
 
-- [ ] **Step 1:** test che falliscono: `safeNext` (casi validi e `//evil`, `/\evil`, `https:`, `%2F%2F`, controlli);
+- [x] **Step 1:** test che falliscono: `safeNext` (casi validi e `//evil`, `/\evil`, `https:`, `%2F%2F`, controlli);
   con il provider finto: nuovo utente creato con il nome del provider e sessione; secondo accesso stesso utente;
   `state` sbagliato → login con errore e nessuna sessione; collegamento con sessione aperta; `taken`; logout via `GET`
   rifiutato; provider non configurato 404; il cookie OAuth sparisce dopo la callback.
-- [ ] **Step 2:** implementa. `pnpm test -- auth && pnpm test:int auth-routes`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(auth): accesso, callback e uscita`.
+- [x] **Step 2:** implementa. `pnpm test -- auth && pnpm test:int auth-routes`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(auth): accesso, callback e uscita`.
 
 ---
+
+> **Fatto.** Il flusso sta in `src/lib/server/auth/flow.ts` (`startOAuth`, `completeOAuth`), le route sono sottili.
+> `signIn` ha un esito in più, `provider-linked` (l'utente ha già un altro account di quel provider), e riceve il
+> nome di riserva ("Giocatore"/"Player") nella lingua di `next`. La pagina del provider finto è
+> `/auth/fake-provider` (`+server.ts` con HTML semplice): su `/auth/fake` coprirebbe la rotta d'avvio
+> `/auth/[provider]`, come si è visto provando nel browser. SvelteKit 3 vuole `{ external: true }` per il redirect al
+> provider. Il dev server legge `TAPPED_FAKE_OAUTH` solo all'avvio: in `.claude/launch.json` (non committato) c'è la
+> configurazione `dev-fake-oauth`.
+
 
 ## Milestone B — Account
 

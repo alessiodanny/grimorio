@@ -128,7 +128,7 @@ describe('fakeProvider', () => {
 
 	it('sends to the local fake page with the state', () => {
 		const url = fake.authorizationUrl(STATE, VERIFIER);
-		expect(url.toString()).toBe('http://localhost:4173/auth/fake?state=state-123');
+		expect(url.toString()).toBe('http://localhost:4173/auth/fake-provider?state=state-123');
 	});
 
 	it('decodes <id>:<name> codes', async () => {
