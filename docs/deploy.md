@@ -193,6 +193,14 @@ viene salvata e i prezzi del giorno prima restano.
   che diventano `rel="sponsored"`. Vuote, i link sono normali.
 - **Storico:** ogni cambiamento resta 12 mesi, poi un valore a settimana; la compattazione gira con il job. Il primo
   giorno occupa circa 40 MB, i successivi solo i prezzi cambiati.
+- **Ottimizzatore d'acquisto (fase 5):** lo stesso giro CardTrader salva anche le offerte dei venditori UE
+  (`cardtrader_offers`, qualche milione di righe, ~500 MB, riscritta ogni notte e **non** nei backup) e i venditori
+  (`cardtrader_sellers`). Dopo i prezzi legge i metodi di spedizione di al massimo **3.000 venditori a notte** (quelli
+  mai letti o letti da più di 7 giorni, ~6 minuti): la prima volta servono alcune notti per averli tutti, e intanto
+  l'ottimizzatore ignora i venditori senza spedizioni (la pagina lo dice). I conteggi nel risultato del job: `offers`,
+  `sellers`, `shipping_read`, `shipping_failed`. Un errore sulle spedizioni non fa fallire il job. I costi di spedizione
+  sono quelli verso il paese dell'account CardTrader del token: lascia l'account in **Italia**. Se togli CardTrader,
+  svuota anche queste: `TRUNCATE cardtrader_offers, cardtrader_sellers;`.
 ### Ricerca in linguaggio naturale
 
 L'interruttore "Sintassi / Linguaggio naturale" compare solo se c'è `ANTHROPIC_API_KEY`: Claude traduce la frase in una
@@ -318,7 +326,8 @@ docker compose -f deploy/docker-compose.prod.yml logs app | grep -A20 '\[error\]
 
 ## 8. Backup e ripristino
 
-`deploy/backup.sh` gira ogni notte alle 03:30 UTC dentro `worker`: `pg_dump -Fc` (formato compresso), controlla che il file si
+`deploy/backup.sh` gira ogni notte alle 03:30 UTC dentro `worker`: `pg_dump -Fc` (formato compresso, senza i dati di
+`cardtrader_offers`, che il job dei prezzi rigenera ogni notte), controlla che il file si
 possa leggere con `pg_restore --list`, lo carica come `<S3_PREFIX>/tapped-<data>.dump` e cancella i backup più vecchi di
 `BACKUP_RETENTION_DAYS` (14). Come client S3 usa **rclone**: un solo binario, parla con qualunque storage compatibile S3 solo
 con variabili d'ambiente (nessun file di configurazione) e sa già cancellare per età (`--min-age`). Ogni errore termina lo
@@ -341,6 +350,8 @@ Per **verificare** un backup senza toccare i dati in uso, ripristinalo in un dat
 `$c exec postgres createdb -U tapped prova` poi
 `$c exec -e RESTORE_DATABASE_URL=postgres://tapped:<password>@postgres:5432/prova worker /app/deploy/restore.sh`.
 Se il VPS è perso: ricrea tutto (punti 1-5), fai partire lo stack, poi ripristina come sopra invece di fare il primo import.
+Dopo un ripristino le offerte dell'ottimizzatore sono vuote fino al giro dei prezzi successivo: per averle subito lancia il
+job dei prezzi a mano (punto 6.5).
 
 **Account cancellati e backup:** un utente che cancella l'account sparisce subito dal database, ma resta nei backup
 fino alla loro scadenza (14 giorni, come dice la pagina privacy). Se ripristini un backup più vecchio di una

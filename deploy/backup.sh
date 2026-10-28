@@ -62,7 +62,9 @@ name="tapped-$(date -u +%Y%m%dT%H%M%SZ).dump"
 tmp="$(mktemp "${TMPDIR:-/tmp}/${name}.XXXXXX")"
 
 log "dumping the database to $name"
-pg_dump --format=custom --no-owner --no-privileges --dbname="$DATABASE_URL" --file="$tmp"
+# The optimizer's offers (millions of rows) are rebuilt by the price job every night: no need to keep them.
+pg_dump --format=custom --no-owner --no-privileges --exclude-table-data=cardtrader_offers \
+	--dbname="$DATABASE_URL" --file="$tmp"
 # A dump that pg_restore can't read is worth nothing: fail now rather than at restore time.
 pg_restore --list "$tmp" > /dev/null
 size="$(du -h "$tmp" | cut -f1)"
