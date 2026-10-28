@@ -1,0 +1,74 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+
+async function open(page: Page, path: string) {
+	await page.goto(path);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+}
+
+/** Entra con il provider finto come un utente nuovo e torna a `next`. */
+async function signIn(page: Page, next: string) {
+	const id = `col${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+	await page.goto(`/auth/fake?next=${encodeURIComponent(next)}`);
+	await page.locator('input[name=code]').fill(`${id}:Collector`);
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.waitForURL((url) => url.pathname === next);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+}
+
+test('collezione: import, ricerca, scheda carta, risultati, carte mancanti, svuota', async ({
+	page
+}) => {
+	await signIn(page, '/it/collection/import');
+
+	// anteprima, poi import (il file resta scelto)
+	await page.setInputFiles('input[type=file]', 'tests/fixtures/collection/manabox.csv');
+	await page.getByRole('button', { name: 'Anteprima' }).click();
+	await expect(page.getByText('Formato riconosciuto: ManaBox')).toBeVisible();
+	await expect(page.getByText('4 righe, 8 copie da importare.')).toBeVisible();
+	await page.getByRole('button', { name: 'Importa', exact: true }).click();
+	await page.waitForURL('**/it/collection');
+	await expect(page.getByText('Importate 8 copie.')).toBeVisible();
+	await expect(page.getByText('8 copie', { exact: true })).toBeVisible();
+
+	// ricerca dentro la collezione con la sintassi di sempre
+	const box = page.getByRole('combobox', { name: 'Cerca carte' });
+	await box.fill('t:creature');
+	await box.press('Escape');
+	await box.press('Enter');
+	await expect(page.getByText('1 righe')).toBeVisible();
+	await expect(
+		page.getByRole('link', { name: 'Delver of Secrets // Insectile Aberration' })
+	).toBeVisible();
+
+	// la scheda carta: +1 alla riga di questa stampa
+	await open(page, '/it/card/fdc/163');
+	const inCollection = page.getByRole('region', { name: 'Nella collezione' });
+	await expect(inCollection).toContainText(/Normale · en · NM/i); // la lingua è maiuscola solo nel CSS
+	await inCollection.getByRole('button', { name: 'Una copia in più di Lightning Bolt' }).click();
+	await expect(inCollection.getByText('5', { exact: true })).toBeVisible();
+
+	// i risultati segnano le carte possedute
+	await open(page, '/it/search?q=Lightning+Bolt&view=grid');
+	await expect(page.getByText('Ne hai 6').first()).toBeVisible();
+
+	// un deck con una carta che manca
+	await open(page, '/it/decks/import');
+	await page.getByLabel('Nome').fill('Prova');
+	await page.getByLabel('Lista').fill('4 Lightning Bolt\n2 Counterspell');
+	await page.getByRole('button', { name: 'Crea il deck' }).click();
+	await page.waitForURL(/\/it\/deck\/[0-9A-Za-z]{10}\/prova$/);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+	const missing = page.getByText(/^Mancano 2 carte, circa/);
+	await expect(missing).toBeVisible();
+	await missing.click();
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Esporta le mancanti' }).click();
+	expect(await readFile(await (await download).path(), 'utf8')).toBe('2 Counterspell\n');
+
+	// svuota
+	await open(page, '/it/collection');
+	await page.getByRole('checkbox').check();
+	await page.getByRole('button', { name: 'Svuota la collezione' }).click();
+	await expect(page.getByText(/La collezione è vuota/)).toBeVisible();
+});

@@ -466,8 +466,13 @@ export function missingCards(entries: DeckEntry[], owned: Record<string, number>
 - E2E: import di una fixture con anteprima e conferma; ricerca dentro la collezione; +/− dalla scheda carta; segno
   "possedute" nei risultati; un deck con carte mancanti e il loro export; svuota.
 
-- [ ] **Step 1:** righe dei permessi; scenari e2e. `pnpm test:int permissions && pnpm test:e2e`. Atteso: PASS.
-- [ ] **Step 2:** commit `test: permessi ed e2e della collezione`.
+- [x] **Step 1:** righe dei permessi; scenari e2e. `pnpm test:int permissions && pnpm test:e2e`. Atteso: PASS.
+- [x] **Step 2:** commit `test: permessi ed e2e della collezione`.
+
+> **Fatto.** Le righe dei permessi erano già entrate con i Task 7–8 (il test falliva da solo a ogni route nuova).
+> Uno scenario e2e (`tests/e2e/collection.spec.ts`): import ManaBox con anteprima, ricerca `t:creature` nella
+> collezione, +1 dalla scheda carta, "Ne hai 6" nei risultati, deck con 2 carte mancanti e il loro export, svuota.
+
 
 ### Task 14: Deploy, documentazione, verifica finale
 
