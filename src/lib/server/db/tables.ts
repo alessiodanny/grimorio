@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import type { Condition, Finish } from '../../collection/types.ts';
 import type { Board } from '../../deck/types.ts';
 import {
 	bigserial,
@@ -326,6 +327,47 @@ export const deckCards = pgTable(
 		check('deck_cards_quantity', sql`${t.quantity} BETWEEN 1 AND 250`)
 	]
 );
+
+/**
+ * Collezione (spec fase 4 §5.2): una riga per stampa, finitura, lingua e condizione. Nessuna chiave verso le
+ * carte (l'import di Scryfall le riscrive); `card_name` per le carte che spariscono, `oracle_id` per il
+ * confronto con i deck.
+ */
+export const collectionItems = pgTable(
+	'collection_items',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		printingId: uuid('printing_id').notNull(),
+		oracleId: uuid('oracle_id').notNull(),
+		cardName: text('card_name').notNull(),
+		finish: text('finish').$type<Finish>().notNull(),
+		lang: text('lang').notNull(),
+		condition: text('condition').$type<Condition>().notNull().default('NM'),
+		quantity: integer('quantity').notNull(),
+		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		uniqueIndex('collection_items_key_uq').on(
+			t.userId,
+			t.printingId,
+			t.finish,
+			t.lang,
+			t.condition
+		),
+		index('collection_items_user_oracle_idx').on(t.userId, t.oracleId),
+		check('collection_items_finish', sql`${t.finish} IN ('nonfoil', 'foil', 'etched')`),
+		check('collection_items_condition', sql`${t.condition} IN ('M', 'NM', 'SP', 'MP', 'PL', 'PO')`),
+		check('collection_items_lang', sql`${t.lang} ~ '^[a-z]{2,3}$'`),
+		check('collection_items_quantity', sql`${t.quantity} BETWEEN 1 AND 9999`)
+	]
+);
+
+export type CollectionItemRow = typeof collectionItems.$inferSelect;
+export type NewCollectionItem = typeof collectionItems.$inferInsert;
 
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;

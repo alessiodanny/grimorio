@@ -207,11 +207,15 @@ export function readRows(app: CsvApp, header: string[], rows: string[][]):
   printing_id, finish, lang, condition)`; indice `(user_id, oracle_id)`; cascata da `users`; nessuna chiave verso le
   carte.
 
-- [ ] **Step 1:** test che falliscono (colonne, vincoli, unicità, cascata, sopravvivenza a `DELETE FROM printings`).
-- [ ] **Step 2:** schema e migrazione. `pnpm test:int collection-schema`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(db): collezione`.
+- [x] **Step 1:** test che falliscono (colonne, vincoli, unicità, cascata, sopravvivenza a `DELETE FROM printings`).
+- [x] **Step 2:** schema e migrazione. `pnpm test:int collection-schema`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(db): collezione`.
 
 ---
+
+> **Fatto.** Migrazione `0008_collection.sql`; `CHECK` anche sulla lingua (`^[a-z]{2,3}$`, i codici di Scryfall).
+> Applicata anche al database di sviluppo.
+
 
 ## Milestone B — Server
 

@@ -57,6 +57,13 @@
 			"when": 1793186737136,
 			"tag": "0007_accounts_decks",
 			"breakpoints": true
+		},
+		{
+			"idx": 8,
+			"version": "7",
+			"when": 1793198260299,
+			"tag": "0008_collection",
+			"breakpoints": true
 		}
 	]
 }
