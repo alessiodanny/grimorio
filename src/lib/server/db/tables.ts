@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import type { Condition, Finish } from '../../collection/types.ts';
+import type { ShippingMethod } from '../../buy/types.ts';
 import type { Board } from '../../deck/types.ts';
 import {
 	bigserial,
@@ -174,6 +175,40 @@ export const cardtraderBlueprints = pgTable('cardtrader_blueprints', {
 	name: text('name').notNull(),
 	version: text('version'),
 	cardMarketIds: integer('card_market_ids').array().notNull().default([])
+});
+
+/**
+ * Offerte CardTrader dei venditori UE per l'ottimizzatore d'acquisto (spec fase 5 §4.1), riscritte ogni notte:
+ * niente storico, escluse dai backup. Condizione: 0 Mint, 1 Near Mint, 2 Slightly Played, 3 Moderately
+ * Played, 4 Played, 5 Poor. Nessuna foreign key: stampe e venditori si riscrivono.
+ */
+export const cardtraderOffers = pgTable(
+	'cardtrader_offers',
+	{
+		printingId: uuid('printing_id').notNull(),
+		foil: boolean('foil').notNull(),
+		sellerId: integer('seller_id').notNull(),
+		condition: smallint('condition').notNull(),
+		price: integer('price').notNull(),
+		quantity: smallint('quantity').notNull(),
+		blueprintId: integer('blueprint_id').notNull()
+	},
+	(t) => [index('cardtrader_offers_printing_idx').on(t.printingId, t.foil)]
+);
+
+/**
+ * Venditori CardTrader (spec fase 5 §4.2): aggiornati a ogni giro, cancellati dopo 30 giorni senza offerte.
+ * I metodi di spedizione (`ShippingMethod[]`) si rileggono a rotazione; `null` finché non letti.
+ */
+export const cardtraderSellers = pgTable('cardtrader_sellers', {
+	id: integer('id').primaryKey(),
+	username: text('username').notNull(),
+	country: text('country').notNull(),
+	pro: boolean('pro').notNull(),
+	zero: boolean('zero').notNull(),
+	shipping: jsonb('shipping').$type<ShippingMethod[]>(),
+	shippingCheckedAt: timestamp('shipping_checked_at', { withTimezone: true }),
+	seenOn: date('seen_on', { mode: 'string' }).notNull()
 });
 
 /** Stati di una traduzione in linguaggio naturale (spec fase 3 §3.1). */
