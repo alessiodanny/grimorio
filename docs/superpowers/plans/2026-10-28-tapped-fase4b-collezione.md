@@ -312,12 +312,19 @@ export function collectionTotals(index: SearchIndex, items: CollectionItemRow[])
 - `BODY_SIZE_LIMIT` di adapter-node è 512 KB di default: va alzato a 11 MB (Task 14) e la route rifiuta da sé oltre 10
   MB.
 
-- [ ] **Step 1:** test che falliscono: sessione (401), anteprima senza salvare, salvataggio add/replace, file troppo
+- [x] **Step 1:** test che falliscono: sessione (401), anteprima senza salvare, salvataggio add/replace, file troppo
   grande, 31° import, export con `Content-Disposition` e andata e ritorno.
-- [ ] **Step 2:** implementa. `pnpm test:int api-collection && pnpm test -- collection`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(collection): API interna, import ed export`.
+- [x] **Step 2:** implementa. `pnpm test:int api-collection && pnpm test -- collection`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(collection): API interna, import ed export`.
 
 ---
+
+> **Fatto.** Il servizio `importCollection` (`src/lib/server/collection/import.ts`) serve sia l'API sia la pagina del
+> Task 8; legge dal database solo le stampe degli Scryfall ID del file e i nomi dei set. L'anteprima dà conteggi e al
+> massimo 200 errori e avvisi, mai l'elenco delle righe. L'API della riga vuole anche `oracleId` e controlla che la
+> stampa sia di quella carta e abbia la finitura. `DELETE /api/me/collection` svuota. Le route nuove sono già nel
+> test dei permessi (anticipato dal Task 13: il test falliva da solo, come previsto).
+
 
 ## Milestone C — Pagine
 

@@ -30,7 +30,7 @@ vi.mock('#lib/server/db/index.ts', () => ({
 }));
 
 const ROUTES_DIR = join(import.meta.dirname, '../../src/routes');
-const DIRS = ['account', 'decks', 'deck', 'api/me'];
+const DIRS = ['account', 'decks', 'deck', 'collection', 'api/me'];
 
 /** Route files of accounts and decks, relative to src/routes. */
 function routeFiles(): string[] {
@@ -49,7 +49,7 @@ function routeFiles(): string[] {
 
 type Outcome = 'ok' | 'login' | number;
 type Who = 'anon' | 'owner' | 'other';
-type Ctx = { deckId: string; oracleId: string };
+type Ctx = { deckId: string; oracleId: string; printingId: string };
 interface Row {
 	file: string;
 	handler: string;
@@ -58,6 +58,8 @@ interface Row {
 	params?: (c: Ctx) => Record<string, string>;
 	form?: Record<string, string>;
 	json?: (c: Ctx) => unknown;
+	/** Multipart fields (file uploads). */
+	multipart?: Record<string, string>;
 	expect: Record<Who, Outcome>;
 }
 
@@ -195,6 +197,40 @@ const TABLE: Row[] = [
 		handler: 'GET',
 		path: () => '/api/me/decks/recent',
 		expect: api
+	},
+	// the collection is always one's own: another user only ever sees theirs (tappa B)
+	{
+		file: 'collection/export/+server.ts',
+		handler: 'GET',
+		path: () => '/it/collection/export?format=tapped',
+		expect: own
+	},
+	{
+		file: 'api/me/collection/+server.ts',
+		handler: 'DELETE',
+		path: () => '/api/me/collection',
+		expect: api
+	},
+	{
+		file: 'api/me/collection/items/+server.ts',
+		handler: 'PUT',
+		path: () => '/api/me/collection/items',
+		json: (c) => ({
+			oracleId: c.oracleId,
+			printingId: c.printingId,
+			finish: 'nonfoil',
+			lang: 'en',
+			condition: 'NM',
+			quantity: 1
+		}),
+		expect: api
+	},
+	{
+		file: 'api/me/collection/import/+server.ts',
+		handler: 'POST',
+		path: () => '/api/me/collection/import',
+		multipart: { file: '1 Lightning Bolt', confirm: '1' },
+		expect: api
 	}
 ];
 
@@ -231,11 +267,15 @@ async function call(row: Row, viewer: SessionUser | null, c: Ctx): Promise<Outco
 		: mod[row.handler];
 	const url = new URL(row.path(c), 'http://internal.test');
 	const method = row.method ?? (['GET', 'load'].includes(row.handler) ? 'GET' : row.handler);
-	const body = row.form
-		? new URLSearchParams(row.form)
-		: row.json
-			? JSON.stringify(row.json(c))
-			: undefined;
+	let body: BodyInit | undefined;
+	if (row.form) body = new URLSearchParams(row.form);
+	else if (row.json) body = JSON.stringify(row.json(c));
+	else if (row.multipart) {
+		const form = new FormData();
+		for (const [k, v] of Object.entries(row.multipart))
+			form.set(k, k === 'file' ? new File([v], 'collection.csv') : v);
+		body = form;
+	}
 	const headers = row.json ? { 'content-type': 'application/json' } : undefined;
 	const request = new Request(url, method === 'GET' ? {} : { method, body, headers });
 	const event = {
@@ -291,7 +331,12 @@ describe('permissions of every account and deck route', () => {
 				]);
 				if (deck === 'limit') throw new Error('limit');
 				const viewer = who === 'anon' ? null : who === 'owner' ? owner : other;
-				got[who] = await call(row, viewer, { deckId: deck.id, oracleId: bolt.oracleId });
+				const printingId = bolt.printings.find((p) => p.finishes.includes('nonfoil'))!.id;
+				got[who] = await call(row, viewer, {
+					deckId: deck.id,
+					oracleId: bolt.oracleId,
+					printingId
+				});
 			}
 			expect(got).toEqual(row.expect);
 		}

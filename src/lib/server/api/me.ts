@@ -3,10 +3,13 @@
  * cached, JSON in and out. Errors are `{ error: { code, message } }`. Not a public API.
  */
 import { json, type RequestEvent } from '@sveltejs/kit';
+import { CONDITIONS, FINISHES, type Condition, type Finish } from '#lib/collection/types.ts';
 import type { DeckCardFacts } from '#lib/deck/types.ts';
 import type { SessionUser } from '../auth/session.ts';
 import type { Db } from '../db/client.ts';
 import type { SearchIndex } from '../index/build.ts';
+import { fileTooLarge, importCollection, type ImportOutcome } from '../collection/import.ts';
+import { clearCollection, setItem } from '../collection/repo.ts';
 import { cardFacts } from '../deck/facts.ts';
 import { allowImport, previewImport, textTooLong } from '../deck/import.ts';
 import { DECK_ID_RE, deckSlug } from '../deck/ids.ts';
@@ -197,4 +200,107 @@ export async function importApi(
 
 export async function recentDecksApi(ctx: MeContext): Promise<ApiResult> {
 	return { status: 200, body: { decks: await recentDecks(ctx.db, ctx.user.id) } };
+}
+
+// --- collection (spec fase 4 §7) ---------------------------------------------------------------
+
+const LANG_RE = /^[a-z]{2,3}$/;
+
+/**
+ * `{ oracleId, printingId, finish, lang, condition, quantity, add? }`: sets (or with `add`, adds) the
+ * copies of a row. The card comes from the index, never from the client.
+ */
+export async function setCollectionItemApi(ctx: MeContext, body: Body): Promise<ApiResult> {
+	if (!ctx.index) return LOADING;
+	const { oracleId, printingId, finish, lang, condition, quantity, add = false } = body;
+	if (!isUuid(oracleId) || !isUuid(printingId))
+		return error(400, 'invalid', 'oracleId o printingId non validi');
+	const card = ctx.index.byOracleId.get(oracleId);
+	const printing = card?.printings.find((p) => p.id === printingId);
+	if (!card || !printing) return error(400, 'invalid', 'Stampa sconosciuta');
+	if (!FINISHES.includes(finish as Finish) || !printing.finishes.includes(finish as Finish))
+		return error(400, 'invalid', 'Finitura non disponibile per questa stampa');
+	if (typeof lang !== 'string' || !LANG_RE.test(lang))
+		return error(400, 'invalid', 'lang non valida');
+	if (!CONDITIONS.includes(condition as Condition))
+		return error(400, 'invalid', 'condition non valida');
+	if (typeof quantity !== 'number' || !Number.isInteger(quantity) || quantity < (add ? 1 : 0))
+		return error(400, 'invalid', 'quantity non valida');
+	const outcome = await setItem(
+		ctx.db,
+		ctx.user.id,
+		{
+			oracleId,
+			printingId,
+			cardName: card.name,
+			finish: finish as Finish,
+			lang,
+			condition: condition as Condition,
+			quantity
+		},
+		{ add: add === true }
+	);
+	if (outcome.result !== 'ok') return LIMIT;
+	return {
+		status: 200,
+		body: { item: { oracleId, printingId, finish, lang, condition, quantity: outcome.quantity } }
+	};
+}
+
+export async function clearCollectionApi(ctx: MeContext): Promise<ApiResult> {
+	return { status: 200, body: { removed: await clearCollection(ctx.db, ctx.user.id) } };
+}
+
+const IMPORT_HTTP: Record<ImportOutcome['status'], number> = {
+	preview: 200,
+	saved: 200,
+	columns: 422,
+	'too-large': 413,
+	loading: 503,
+	'rate-limited': 429,
+	limit: 422,
+	empty: 422
+};
+
+/** `POST /api/me/collection/import`, multipart: `file`, `mode` (`add` | `replace`), `confirm` (`1` saves). */
+export async function collectionImportApi(
+	event: Pick<RequestEvent, 'locals' | 'request'>,
+	deps: { db: Db; index: SearchIndex | null }
+): Promise<Response> {
+	const headers = { 'cache-control': 'no-store' };
+	const user = event.locals.user;
+	if (!user)
+		return json(
+			{ error: { code: 'unauthorized', message: 'Accesso richiesto' } },
+			{ status: 401, headers }
+		);
+	const length = Number(event.request.headers.get('content-length') ?? 0);
+	if (fileTooLarge(length - 64 * 1024))
+		return json(
+			{ error: { code: 'too-large', message: 'File troppo grande' } },
+			{ status: 413, headers }
+		);
+	const form = await event.request.formData().catch(() => null);
+	const file = form?.get('file');
+	if (!form || !(file instanceof File))
+		return json({ error: { code: 'invalid', message: 'Serve un file' } }, { status: 400, headers });
+	if (fileTooLarge(file.size))
+		return json(
+			{ error: { code: 'too-large', message: 'File troppo grande' } },
+			{ status: 413, headers }
+		);
+	const outcome = await importCollection(deps.db, deps.index, user.id, await file.text(), {
+		mode: form.get('mode') === 'replace' ? 'replace' : 'add',
+		save: form.get('confirm') === '1'
+	});
+	const status = IMPORT_HTTP[outcome.status];
+	return json(status === 200 ? outcome : { error: { code: outcome.status, ...outcome } }, {
+		status,
+		headers: {
+			...headers,
+			...('retryAfterS' in outcome && outcome.retryAfterS
+				? { 'Retry-After': String(outcome.retryAfterS) }
+				: {})
+		}
+	});
 }
