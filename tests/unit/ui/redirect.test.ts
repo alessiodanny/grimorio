@@ -1,7 +1,11 @@
 import { isRedirect } from '@sveltejs/kit';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pickLocale } from '#lib/ui/locale';
 import { load } from '../../../src/routes/+page.server';
+
+// The loader imports the database client, which needs DATABASE_URL just to load; these tests never get to
+// it (no one is signed in), and CI runs the unit tests without a database.
+vi.mock('#lib/server/db/index.ts', () => ({ db: {} }));
 
 describe('pickLocale', () => {
 	it('sceglie la lingua supportata con q più alto', () => {
