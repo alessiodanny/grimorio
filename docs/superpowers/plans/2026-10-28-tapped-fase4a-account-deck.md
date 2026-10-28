@@ -288,12 +288,20 @@ export function deleteUser(db: Db, userId: string): Promise<void>;           // 
   senza andare a capo (fase 1: intestazione mobile).
 - Privacy: sezione **Account** di §9, mostrata solo con `authEnabled`; link alle informative di Google e Discord.
 
-- [ ] **Step 1:** implementa e prova a mano (dev server, provider finto): con e senza sessione, mobile e desktop, tema
+- [x] **Step 1:** implementa e prova a mano (dev server, provider finto): con e senza sessione, mobile e desktop, tema
   chiaro e scuro.
-- [ ] **Step 2:** `pnpm check && pnpm lint`. Atteso: puliti.
-- [ ] **Step 3:** commit `feat(ui): accesso nell'intestazione e privacy degli account`.
+- [x] **Step 2:** `pnpm check && pnpm lint`. Atteso: puliti.
+- [x] **Step 3:** commit `feat(ui): accesso nell'intestazione e privacy degli account`.
 
 ---
+
+> **Fatto.** Il menu utente è un `<details>` (funziona senza JavaScript; Esc e clic fuori lo chiudono). Dopo la
+> cancellazione la home mostra un toast e toglie `?deleted=1` dall'URL. Sotto i 400px la scritta "Tapped" diventa
+> `sr-only` (resta il simbolo): con "Accedi" l'intestazione sforava di 35px a 360px. La privacy cambia anche
+> introduzione e descrizione quando l'accesso è attivo ("nessun account, nessun cookie" non sarebbe più vero); una
+> sezione può citare più informative. Provato nel browser con il provider finto: accesso, menu, rinomina, export,
+> privacy, cancellazione, intestazione a 360px.
+
 
 ## Milestone C — Il modulo dei deck (puro)
 

@@ -12,7 +12,7 @@
 	const meta = $derived(
 		pageMeta('/privacy', getLocale(), siteOrigin(), {
 			title: m.privacy_title(),
-			description: m.privacy_description()
+			description: data.authEnabled ? m.privacy_description_accounts() : m.privacy_description()
 		})
 	);
 
@@ -24,12 +24,12 @@
 		{
 			heading: m.privacy_cloudflare_heading,
 			text: m.privacy_cloudflare,
-			policy: { name: 'Cloudflare', url: 'https://www.cloudflare.com/privacypolicy/' }
+			policies: [{ name: 'Cloudflare', url: 'https://www.cloudflare.com/privacypolicy/' }]
 		},
 		{
 			heading: m.privacy_scryfall_heading,
 			text: m.privacy_scryfall,
-			policy: { name: 'Scryfall', url: 'https://scryfall.com/docs/privacy' }
+			policies: [{ name: 'Scryfall', url: 'https://scryfall.com/docs/privacy' }]
 		},
 		{
 			heading: m.privacy_storage_heading,
@@ -41,26 +41,46 @@
 	const nlSection = {
 		heading: m.privacy_nl_heading,
 		text: m.privacy_nl,
-		policy: { name: 'Anthropic', url: 'https://www.anthropic.com/legal/privacy' }
+		policies: [{ name: 'Anthropic', url: 'https://www.anthropic.com/legal/privacy' }]
 	};
-	const sections = $derived([...baseSections, ...(data.nlEnabled ? [nlSection] : [])]);
+	// e quella sugli account solo quando l'accesso è attivo (fase 4 §9)
+	const accountSection = {
+		heading: m.privacy_account_heading,
+		text: m.privacy_account,
+		policies: [
+			{ name: 'Google', url: 'https://policies.google.com/privacy' },
+			{ name: 'Discord', url: 'https://discord.com/privacy' }
+		]
+	};
+	type Section = {
+		heading: () => string;
+		text: () => string;
+		policies?: { name: string; url: string }[];
+	};
+	const sections: Section[] = $derived([
+		...baseSections,
+		...(data.authEnabled ? [accountSection] : []),
+		...(data.nlEnabled ? [nlSection] : [])
+	]);
 </script>
 
 <SeoHead {meta} />
 
 <article class="mx-auto max-w-2xl leading-relaxed">
 	<h1 class="text-2xl font-semibold">{m.privacy_heading()}</h1>
-	<p class="mt-3">{m.privacy_intro()}</p>
+	<p class="mt-3">{data.authEnabled ? m.privacy_intro_accounts() : m.privacy_intro()}</p>
 	{#each sections as section (section.heading)}
 		<h2 class="mt-6 text-lg font-semibold">{section.heading()}</h2>
 		<p class="mt-1 text-text-2">{section.text()}</p>
-		{#if section.policy}
+		{#if section.policies}
 			<p class="mt-1 text-sm text-text-2">
 				{m.privacy_policies()}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- sito esterno -->
-				<a class="text-text underline hover:text-accent" href={section.policy.url} rel="noopener"
-					>{section.policy.name}</a
-				>.
+				{#each section.policies as policy, i (policy.url)}
+					{#if i > 0},{/if}
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- sito esterno -->
+					<a class="text-text underline hover:text-accent" href={policy.url} rel="noopener"
+						>{policy.name}</a
+					>{/each}.
 			</p>
 		{/if}
 	{/each}

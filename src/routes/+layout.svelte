@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { replaceState } from '$app/navigation';
 	import type { Path } from '$app/types';
 	import { asset, resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -12,17 +13,26 @@
 	import KeyboardHelp from '#lib/ui/KeyboardHelp.svelte';
 	import Toast from '#lib/ui/Toast.svelte';
 	import { provideToasts } from '#lib/ui/toast.svelte.ts';
+	import UserMenu from '#lib/ui/UserMenu.svelte';
 	import type { LayoutProps } from './$types';
 	import '../app.css';
 
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
 	let keyboardHelp: KeyboardHelp | undefined = $state();
 
 	provideAccent();
-	provideToasts();
+	const toasts = provideToasts();
 	// Segnale per i test E2E: da qui in poi la pagina risponde a tastiera e form (prima è solo HTML).
 	onMount(() => {
 		document.documentElement.dataset.hydrated = '';
+		// dopo la cancellazione dell'account (fase 4 §8) la home arriva con ?deleted=1: un avviso, poi via dall'URL
+		if (page.url.searchParams.get('deleted') === '1') {
+			toasts.show(m.account_deleted());
+			const url = new URL(page.url.href);
+			url.searchParams.delete('deleted');
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- l'URL attuale, senza il parametro
+			replaceState(url, page.state);
+		}
 	});
 	const locale = $derived(getLocale());
 	const languageNames = { it: m.language_it, en: m.language_en };
@@ -33,6 +43,10 @@
 	 * cambierebbe l'indirizzo lasciando testi e `<html lang>` nella lingua di prima.
 	 */
 	const href = (target: Locale) => resolve(localizeHref(pathAndQuery, { locale: target }) as Path);
+	/** "Accedi" torna alla pagina in cui si è (fase 4 §4.2). */
+	const loginHref = $derived(
+		`${resolve(localizeHref('/login') as Path)}?next=${encodeURIComponent(localizeHref(pathAndQuery))}`
+	);
 </script>
 
 <div class="flex min-h-dvh flex-col">
@@ -52,7 +66,8 @@
 						d="M85.332 59.918h-36.004l13.185-9.383c-4.898-3.887-10.566-5.828-16.984-5.828-3.211 0-5.414.613-6.59 1.836-1.184 1.227-1.777 3.445-1.777 6.654 0 8.873 4.563 18.34 13.691 28.396l-10.391 10.521c-12.09-14.705-18.129-27.844-18.129-39.424 0-6.928 2.086-12.447 6.27-16.545 4.18-4.098 9.746-6.148 16.668-6.148 8.453 0 17.664 3.215 27.641 9.635l7.728-13.182 4.692 33.468z"
 					/>
 				</svg>
-				{m.app_name()}
+				<!-- Sotto i 400px con "Accedi" o il menu utente non c'è posto per la scritta: resta il simbolo (il link ha l'aria-label). -->
+				<span class="max-[399px]:sr-only">{m.app_name()}</span>
 			</a>
 			<nav aria-label={m.nav_main()} class="ml-auto">
 				<ul class="flex items-center gap-0.5 text-sm sm:gap-1">
@@ -90,6 +105,17 @@
 					{/each}
 				</ul>
 			</nav>
+			{#if data.user}
+				<UserMenu name={data.user.name} />
+			{:else if data.authEnabled && page.route.id !== '/login'}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() in loginHref, più la query -->
+				<a
+					class="rounded px-1.5 py-1 text-sm font-medium text-text hover:text-accent sm:px-2"
+					href={loginHref}
+					rel="nofollow">{m.nav_login()}</a
+				>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{/if}
 		</div>
 	</header>
 
