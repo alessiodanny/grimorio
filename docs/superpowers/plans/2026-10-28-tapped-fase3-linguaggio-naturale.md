@@ -247,10 +247,15 @@ export function createNlService(deps: {
   traduce lo stato in HTTP (specifica §3.1). Il servizio è un singleton creato al primo uso con `nlConfig(env)`.
 - `purgeNl(sql, now)`: cancella `nl_requests` più vecchie di 180 giorni e `nl_cache` più vecchia di 7 giorni.
 
-- [ ] **Step 1:** test che falliscono: corpo non valido → 400; ogni stato → codice HTTP e corpo giusti; `Retry-After`
+- [x] **Step 1:** test che falliscono: corpo non valido → 400; ogni stato → codice HTTP e corpo giusti; `Retry-After`
   con `limited`; pulizia ai confini dei 180 e dei 7 giorni.
-- [ ] **Step 2:** implementa. `pnpm test:int api nl-service`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(api): POST /api/nl e pulizia del registro`.
+- [x] **Step 2:** implementa. `pnpm test:int api nl-service`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(api): POST /api/nl e pulizia del registro`.
+
+> **Fatto.** `nlApi` sta in `src/lib/server/api/handlers.ts` come gli altri handler (test unitari, non tocca il
+> database); il servizio della app si crea in `src/lib/server/nl/instance.ts` (`nlService()`, `nlEnabled()`). Il limite
+> per IP della modalità ha una finestra di un'ora: gli IP restano in memoria fino a un'ora (pulizia ogni 10 minuti), da
+> dire nella pagina privacy (Task 10). Verificato sul dev server: senza chiave `404 {"status":"disabled"}`.
 
 ---
 

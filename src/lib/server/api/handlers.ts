@@ -1,5 +1,6 @@
 import type { Db } from '../db/client.ts';
 import type { SearchIndex } from '../index/build.ts';
+import type { NlResult } from '../nl/service.ts';
 import { getCardDetail } from '../pages/card.ts';
 import { autocomplete } from '../search/autocomplete.ts';
 import { search } from '../search/search.ts';
@@ -61,4 +62,43 @@ export async function healthApi(ping: () => Promise<unknown>): Promise<ApiResult
 		console.error('[health] database non raggiungibile:', err);
 		return { status: 503, body: { status: 'unavailable' }, headers };
 	}
+}
+
+const NL_HTTP: Record<NlResult['status'], number> = {
+	ok: 200,
+	unsupported: 200,
+	invalid: 200,
+	limited: 429,
+	budget: 503,
+	disabled: 404,
+	error: 502
+};
+const MAX_PHRASE = 300;
+
+/**
+ * `POST /api/nl` (spec fase 3 §3.1): `{ text, locale }` → stato della traduzione. `translate` è il
+ * servizio (`createNlService`), `ip` l'indirizzo del visitatore per il limite per IP.
+ */
+export async function nlApi(
+	translate: ((text: string, locale: 'it' | 'en', ip: string) => Promise<NlResult>) | null,
+	body: unknown,
+	ip: string
+): Promise<ApiResult> {
+	const { text, locale } = (typeof body === 'object' && body !== null ? body : {}) as Record<
+		string,
+		unknown
+	>;
+	if (typeof text !== 'string' || text.trim() === '' || text.length > MAX_PHRASE) {
+		return { status: 400, body: { error: { message: `text: 1-${MAX_PHRASE} caratteri` } } };
+	}
+	if (locale !== 'it' && locale !== 'en') {
+		return { status: 400, body: { error: { message: 'locale: it o en' } } };
+	}
+	if (!translate) return { status: NL_HTTP.disabled, body: { status: 'disabled' } };
+	const { retryAfterS, ...result } = await translate(text.trim(), locale, ip);
+	return {
+		status: NL_HTTP[result.status],
+		body: result,
+		headers: retryAfterS ? { 'Retry-After': String(retryAfterS) } : undefined
+	};
 }

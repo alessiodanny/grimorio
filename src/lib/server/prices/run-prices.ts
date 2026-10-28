@@ -17,6 +17,7 @@ import {
 	type CtMinimum,
 	type PrintingKey
 } from './cardtrader.ts';
+import { purgeNl } from '../nl/retention.ts';
 import { compactHistory } from './retention.ts';
 import { storeCardmarket, storeCardTrader } from './store.ts';
 
@@ -242,6 +243,10 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 			// once a day with the job; a failure here costs only disk space, so it is just logged
 			await compactHistory(sql, today).catch((err) =>
 				console.error(`Price history retention failed: ${messageOf(err)}`)
+			);
+			// the natural-language search log (180 days) and cache (7 days) ride the same nightly job
+			await purgeNl(sql).catch((err) =>
+				console.error(`Natural-language log retention failed: ${messageOf(err)}`)
 			);
 			if (deps.healthcheckUrl) {
 				const ok = statuses.every((s) => s === 'succeeded');
