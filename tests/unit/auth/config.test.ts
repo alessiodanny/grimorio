@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { authEnabled, authProviders, callbackUrl } from '../../../src/lib/server/auth/config.ts';
 
@@ -36,10 +38,31 @@ describe('authProviders', () => {
 			expect(ids({ TAPPED_FAKE_OAUTH: flag }), String(flag)).toEqual([]);
 	});
 
+	it('sends the fake provider back to the server that was asked', () => {
+		const fake = authProviders({ TAPPED_FAKE_OAUTH: '1' }, ORIGIN, 'http://localhost:5174').get(
+			'fake'
+		)!;
+		expect(fake.authorizationUrl('s', 'v').origin).toBe('http://localhost:5174');
+	});
+
 	it('builds callback URLs without a language prefix', () => {
 		expect(callbackUrl(ORIGIN, 'google')).toBe('https://tapped.example/auth/google/callback');
 		expect(callbackUrl('http://localhost:5173', 'discord')).toBe(
 			'http://localhost:5173/auth/discord/callback'
 		);
+	});
+});
+
+describe('deploy', () => {
+	it('never turns on the fake sign-in or the fake translator', () => {
+		const root = join(import.meta.dirname, '../../..');
+		const files = [
+			...readdirSync(join(root, 'deploy')).map((f) => join(root, 'deploy', f)),
+			...readdirSync(join(root, '.github/workflows')).map((f) => join(root, '.github/workflows', f))
+		];
+		for (const file of files) {
+			const text = readFileSync(file, 'utf8');
+			expect(text, file).not.toMatch(/TAPPED_FAKE_(OAUTH|TRANSLATOR)/);
+		}
 	});
 });

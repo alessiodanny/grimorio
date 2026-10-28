@@ -11,7 +11,7 @@ export const load: PageServerLoad = ({ url, locals }) => {
 	if (locals.user) redirect(303, next ?? `/${localeOfPath(url.pathname) ?? 'en'}`);
 	const raw = url.searchParams.get('error');
 	return {
-		providers: [...providersFor(url.origin).keys()],
+		providers: [...providersFor(url).keys()],
 		next,
 		error: LOGIN_ERRORS.includes(raw as LoginError) ? (raw as LoginError) : null
 	};

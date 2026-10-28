@@ -17,6 +17,7 @@ import type { Db } from '../../src/lib/server/db/client.ts';
 import { withTestDb, type TestDbContext } from './setup';
 
 const state = vi.hoisted(() => ({ db: null as unknown }));
+vi.mock('$app/env/public', () => ({ PUBLIC_SITE_URL: undefined }));
 vi.mock('$app/env/private', () => ({
 	GOOGLE_CLIENT_ID: undefined,
 	GOOGLE_CLIENT_SECRET: undefined,

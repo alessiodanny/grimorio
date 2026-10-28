@@ -410,3 +410,29 @@ La sezione sulla collezione si aggiunge nella tappa B.
   fuori dalla fase.
 - **Schermata di consenso Google:** con i soli scope `openid profile` non serve la verifica dell'app, ma va pubblicata
   (non in "test") per gli utenti esterni.
+
+## 14. Deviazioni accettate in implementazione (tappa A)
+
+Differenze tra questa specifica e il codice (piano della tappa A, Task 1–18). Dove contrastano con le sezioni sopra,
+vale questa.
+
+- **Origine e URL di ritorno (§4.2, §11):** `adapter-node` 6 non legge più `ORIGIN`: senza un header del protocollo
+  ogni richiesta è `https://<Host>`, che in produzione è giusto (Caddy passa l'host). Gli URL di ritorno di Google e
+  Discord si costruiscono da `PUBLIC_SITE_URL`; `ORIGIN` è uscita dal compose. Il provider finto torna sempre al server
+  che ha ricevuto la richiesta, e la sua pagina è `/auth/fake-provider` (su `/auth/fake` coprirebbe la rotta d'avvio).
+  Gli e2e passano il protocollo con `PROTOCOL_HEADER`.
+- **Collegamento (§4.4):** oltre a "provider già di un altro utente" c'è l'errore "hai già un altro account di questo
+  provider" (`provider-linked`).
+- **Prezzo (§6.5):** Cardmarket è il minimo della price guide, lo stesso numero della ricerca, non il trend.
+- **Limite di copie (§6.5):** oltre ad "any number" valgono "up to seven/nine" (Seven Dwarves, Nazgûl). In Brawl può
+  guidare un planeswalker leggendario, in Pauper Commander qualsiasi creatura; in Commander una sideboard dà "questo
+  formato non ha sideboard".
+- **Nomi nell'import (§6.3):** il nome intero di una carta vince sul nome della faccia di un'altra ("Swords to
+  Plowshares" è anche il retro di "Emeritus of Truce").
+- **Editor (§6.2):** sui telefoni la ricerca sta sopra la lista, non sotto; le carte aggiunte dalla ricerca dell'editor
+  non hanno stampa (la più economica). "Sostituisci da testo" sta in fondo all'editor.
+- **Export (§6.3):** `/deck/<id>/export?format=…`; anche `export`, come `edit`, non può essere uno slug.
+- **Sitemap (§6.6):** un solo `decks.xml` fino a 20.000 deck pubblici (i più recenti), con un avviso nel log oltre.
+- **Intestazione:** sotto i 400 px la scritta "Tapped" lascia il posto al solo simbolo, per far stare "Accedi".
+- **Privacy (§9):** con l'accesso attivo cambiano anche introduzione e descrizione della pagina ("nessun account,
+  nessun cookie" non sarebbe più vero).

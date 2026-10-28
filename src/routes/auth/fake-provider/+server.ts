@@ -9,7 +9,7 @@ const escape = (value: string) => value.replace(/[&<>"']/g, (c) => `&#${c.charCo
  * code `<id>:<name>`. Plain HTML: `/auth/*` is outside Paraglide, so the site layout has no language here.
  */
 export const GET: RequestHandler = ({ url }) => {
-	if (!providersFor(url.origin).has('fake')) error(404, 'Not found');
+	if (!providersFor(url).has('fake')) error(404, 'Not found');
 	const state = escape(url.searchParams.get('state') ?? '');
 	const html = `<!doctype html>
 <html lang="en">

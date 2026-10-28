@@ -6,5 +6,5 @@ import type { RequestHandler } from './$types';
 
 /** Back from the provider (spec fase 4 §4.2): signs in or links, then goes on. */
 export const GET: RequestHandler = async (event) => {
-	redirect(303, await completeOAuth(event, providersFor(event.url.origin), db));
+	redirect(303, await completeOAuth(event, providersFor(event.url), db));
 };

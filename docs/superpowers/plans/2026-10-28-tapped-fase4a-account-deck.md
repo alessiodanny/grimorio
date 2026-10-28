@@ -681,12 +681,20 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
   Cloud (schermata di consenso pubblicata, scope `openid profile`, URL di ritorno) e su Discord (redirect, scope
   `identify`); come rendere privato un deck dal database; cancellazione da ripetere dopo un ripristino da backup.
 
-- [ ] **Step 1:** aggiorna i file; `docker compose -f deploy/docker-compose.prod.yml config` (con un `IMAGE_TAG` di
+- [x] **Step 1:** aggiorna i file; `docker compose -f deploy/docker-compose.prod.yml config` (con un `IMAGE_TAG` di
   prova) non dà errori.
-- [ ] **Step 2:** `pnpm check && pnpm lint && pnpm test && pnpm test:int && pnpm test:e2e`. Atteso: tutto PASS.
-- [ ] **Step 3:** commit `chore(deploy): account e deck`.
+- [x] **Step 2:** `pnpm check && pnpm lint && pnpm test && pnpm test:int && pnpm test:e2e`. Atteso: tutto PASS.
+- [x] **Step 3:** commit `chore(deploy): account e deck`.
 
 ---
+
+> **Fatto, 2026-10-28. Tappa A completa.** Variabili `GOOGLE_*`/`DISCORD_*` nel compose e negli esempi di `.env`;
+> `ORIGIN` tolta dal compose (adapter-node 6 non la legge). Gli URL di ritorno OAuth si costruiscono da
+> `PUBLIC_SITE_URL`, il provider finto torna al server che ha ricevuto la richiesta. `docs/deploy.md`: app OAuth
+> su Google Cloud e Discord, prova in locale col provider finto, deck da rendere privato, cancellazione da ripetere
+> dopo un ripristino. Un test controlla che deploy e workflow non accendano mai i provider finti. Deviazioni nella
+> specifica (§14). Verifica finale: 698 unit, 218 integrazione, 22 e2e, `check` e `lint` puliti.
+
 
 ## Copertura della specifica (tappa A)
 

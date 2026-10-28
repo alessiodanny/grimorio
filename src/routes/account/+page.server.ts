@@ -15,7 +15,7 @@ type AccountError = (typeof ACCOUNT_ERRORS)[number];
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = requireUser(locals, url);
 	const linked = await linkedProviders(db, user.id);
-	const configured = [...providersFor(url.origin).keys()];
+	const configured = [...providersFor(url).keys()];
 	const raw = url.searchParams.get('error');
 	return {
 		displayName: user.displayName,

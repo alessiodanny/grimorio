@@ -19,6 +19,7 @@ const state = vi.hoisted(() => ({
 	env: { TAPPED_FAKE_OAUTH: '1' } as Record<string, string | undefined>,
 	db: null as unknown
 }));
+vi.mock('$app/env/public', () => ({ PUBLIC_SITE_URL: undefined }));
 vi.mock('$app/env/private', () => ({
 	get GOOGLE_CLIENT_ID() {
 		return state.env.GOOGLE_CLIENT_ID;

@@ -27,8 +27,15 @@ export const callbackUrl = (origin: string, provider: ProviderId) =>
 
 const set = (value: string | undefined) => (value?.trim() ? value.trim() : null);
 
-/** Providers in display order. `origin` is `ORIGIN` in production, the request origin in development. */
-export function authProviders(env: AuthEnv, origin: string): Map<ProviderId, OAuthProvider> {
+/**
+ * Providers in display order. `origin` builds the redirect URIs of Google and Discord (`PUBLIC_SITE_URL`
+ * when set); the fake provider always goes back to the server that was asked (`requestOrigin`).
+ */
+export function authProviders(
+	env: AuthEnv,
+	origin: string,
+	requestOrigin: string = origin
+): Map<ProviderId, OAuthProvider> {
 	const providers = new Map<ProviderId, OAuthProvider>();
 	const googleId = set(env.GOOGLE_CLIENT_ID);
 	const googleSecret = set(env.GOOGLE_CLIENT_SECRET);
@@ -41,7 +48,7 @@ export function authProviders(env: AuthEnv, origin: string): Map<ProviderId, OAu
 			'discord',
 			discordProvider(discordId, discordSecret, callbackUrl(origin, 'discord'))
 		);
-	if (env.TAPPED_FAKE_OAUTH === '1') providers.set('fake', fakeProvider(origin));
+	if (env.TAPPED_FAKE_OAUTH === '1') providers.set('fake', fakeProvider(requestOrigin));
 	return providers;
 }
 

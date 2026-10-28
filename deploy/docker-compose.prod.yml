@@ -29,9 +29,9 @@ services:
     environment:
       DATABASE_URL: *database-url
       PORT: '3000'
-      # adapter-node: public origin (CSRF check) and client address as set by Caddy (see deploy/Caddyfile).
-      ORIGIN: https://${SITE_DOMAIN:?set SITE_DOMAIN in deploy/.env}
-      PUBLIC_SITE_URL: https://${SITE_DOMAIN}
+      # Absolute URLs (SEO) and the OAuth redirect URIs. adapter-node 6 no longer reads ORIGIN: requests are
+      # https://<Host> (Caddy passes the Host through), which is what the CSRF check compares with.
+      PUBLIC_SITE_URL: https://${SITE_DOMAIN:?set SITE_DOMAIN in deploy/.env}
       PUBLIC_CONTACT_EMAIL: ${PUBLIC_CONTACT_EMAIL:-}
       # Optional affiliate params appended to the shop links of the card page.
       CARDMARKET_AFFILIATE_PARAMS: ${CARDMARKET_AFFILIATE_PARAMS:-}
@@ -42,6 +42,11 @@ services:
       NL_EFFORT: ${NL_EFFORT:-}
       NL_RATE_LIMIT_PER_HOUR: ${NL_RATE_LIMIT_PER_HOUR:-}
       NL_DAILY_BUDGET_USD: ${NL_DAILY_BUDGET_USD:-}
+      # Sign-in (phase 4): a provider shows up only with both its id and secret; none = no sign-in.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: '1'
       # The nightly reload builds the new index while the old one still serves (~1.7 GB heap at

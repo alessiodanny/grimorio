@@ -216,6 +216,45 @@ query, il motore la esegue. Senza chiave il sito funziona com'è.
   finestra: il riavvio del `worker` interrompe il job (la riga in `import_runs` resta `running`; il giro della notte dopo
   riparte da capo).
 
+### Accesso con Google e Discord
+
+"Accedi", i deck e la pagina account compaiono solo se c'è almeno un provider configurato; senza, il sito è quello di
+prima. Si accede solo con Google o Discord: niente password e niente email (chiediamo solo id e nome dell'account).
+
+**Google** (<https://console.cloud.google.com>):
+
+1. Crea un progetto "Tapped", poi *API e servizi → Schermata consenso OAuth*: tipo **Esterno**, nome dell'app, email di
+   assistenza, dominio `<SITE_DOMAIN>`, link alla privacy `https://<SITE_DOMAIN>/it/privacy`. Ambiti: solo **`openid`** e
+   **`profile`** (niente email). Poi **Pubblica l'app**: in modalità "test" entrano solo gli utenti di prova. Con questi
+   due ambiti Google non chiede la verifica dell'app.
+2. *Credenziali → Crea credenziali → ID client OAuth*, tipo **Applicazione web**, URI di reindirizzamento autorizzato
+   `https://<SITE_DOMAIN>/auth/google/callback` (esatto, senza `/it` o `/en`).
+3. Copia ID e segreto in `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` nel `.env` del VPS.
+
+**Discord** (<https://discord.com/developers/applications>):
+
+1. *New Application* "Tapped", poi *OAuth2*: aggiungi il redirect `https://<SITE_DOMAIN>/auth/discord/callback`.
+2. Copia *Client ID* e *Client Secret* (*Reset Secret* se serve) in `DISCORD_CLIENT_ID` e `DISCORD_CLIENT_SECRET`.
+   L'app chiede solo l'ambito `identify`; non serve un bot.
+
+Poi `docker compose -f deploy/docker-compose.prod.yml up -d` (ricrea `app`). Gli URI di ritorno si costruiscono da
+`PUBLIC_SITE_URL` (`https://<SITE_DOMAIN>`): devono coincidere carattere per carattere con quelli registrati.
+
+**Per provare in locale** senza Google e Discord: `TAPPED_FAKE_OAUTH=1 pnpm dev` aggiunge un provider finto ("Continua
+con Fake") che accetta qualunque nome. Mai in produzione: il compose non lo imposta.
+
+**Moderazione dei deck pubblici:** nomi e descrizioni sono testo semplice (link non cliccabili). Per rendere privato un
+deck inopportuno:
+
+```bash
+c="docker compose -f deploy/docker-compose.prod.yml"
+$c exec postgres psql -U tapped -d tapped -c "UPDATE decks SET visibility = 'private' WHERE id = '<id dell'URL>'"
+```
+
+La pagina risponde subito 404; la sitemap si aggiorna entro un giorno (cache).
+
+**Sessioni:** le scadute (30 giorni senza visite) le cancella il job notturno dei prezzi.
+
 ### Verifica prestazioni
 
 L'obiettivo della spec (§6.6) è **p95 < 20 ms** per ricerca lato server, cache esclusa, misurato sull'hardware di
@@ -289,6 +328,15 @@ Per **verificare** un backup senza toccare i dati in uso, ripristinalo in un dat
 `$c exec postgres createdb -U tapped prova` poi
 `$c exec -e RESTORE_DATABASE_URL=postgres://tapped:<password>@postgres:5432/prova worker /app/deploy/restore.sh`.
 Se il VPS è perso: ricrea tutto (punti 1-5), fai partire lo stack, poi ripristina come sopra invece di fare il primo import.
+
+**Account cancellati e backup:** un utente che cancella l'account sparisce subito dal database, ma resta nei backup
+fino alla loro scadenza (14 giorni, come dice la pagina privacy). Se ripristini un backup più vecchio di una
+cancellazione, ripetila a mano: chiedi all'utente l'id che trova nel file scaricato dalla pagina account (o cerca il
+suo provider) e cancella l'utente; provider, sessioni e deck se ne vanno in cascata:
+
+```bash
+$c exec postgres psql -U tapped -d tapped -c "DELETE FROM users WHERE id IN (SELECT user_id FROM accounts WHERE provider = '<google|discord>' AND provider_user_id = '<id>')"
+```
 
 ## 9. Aggiornare l'elenco degli IP di Cloudflare
 

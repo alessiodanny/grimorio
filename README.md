@@ -28,6 +28,9 @@ pnpm dev
   compares the cards found with the reference query on the local database. `--check` validates the references for
   free; any other run **spends Anthropic credit** (`--model`, `--effort`, `--limit`, `--ids`). Needs
   `ANTHROPIC_API_KEY`, which also turns the "Natural language" mode on in `pnpm dev`.
+- **Accounts and decks** - sign-in needs a Google or Discord OAuth app (`GOOGLE_*`, `DISCORD_*`, docs/deploy.md). For
+  local work, `TAPPED_FAKE_OAUTH=1 pnpm dev` adds a fake provider ("Continue with Fake") that signs in any name; the
+  dev server reads it only at start. Never set it in production.
 - `pnpm symbols:refresh` - re-downloads the official mana symbols from Scryfall into `static/symbols/`.
 - `pnpm db:generate` / `pnpm db:migrate` - create / apply Drizzle migrations (`src/lib/server/db/migrations`).
 

@@ -6,6 +6,7 @@ import {
 	GOOGLE_CLIENT_SECRET,
 	TAPPED_FAKE_OAUTH
 } from '$app/env/private';
+import { PUBLIC_SITE_URL } from '$app/env/public';
 import { authEnabled, authProviders } from './config.ts';
 import type { OAuthProvider, ProviderId } from './providers.ts';
 
@@ -18,9 +19,13 @@ const env = () => ({
 	TAPPED_FAKE_OAUTH
 });
 
-/** `origin` of the request: `ORIGIN` in production, so the redirect URIs match the registered ones. */
-export const providersFor = (origin: string): Map<ProviderId, OAuthProvider> =>
-	authProviders(env(), origin);
+/**
+ * The providers, with redirect URIs on `PUBLIC_SITE_URL` when set (production: exactly the URIs registered
+ * with Google and Discord, whatever Host header arrives), else on the origin of the request (development).
+ * The fake provider always uses the origin of the request.
+ */
+export const providersFor = (url: URL): Map<ProviderId, OAuthProvider> =>
+	authProviders(env(), PUBLIC_SITE_URL ?? url.origin, url.origin);
 
 /** Whether sign-in is on (the "Sign in" link and /login exist only then). */
 export const signInEnabled = (): boolean => authEnabled(env());
