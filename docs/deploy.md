@@ -15,9 +15,12 @@ la pubblica su GitHub Container Registry (`:<sha>` e `:latest`) e aggiorna il VP
 
 ## 1. Creare il VPS
 
-1. Crea un server con circa **8 GB di RAM** (per esempio Hetzner CX32: 4 vCPU, 8 GB), Ubuntu 24.04 LTS,
-   architettura **x86_64** (l'immagine è costruita per `linux/amd64`; per un server ARM cambia `platforms` in
-   `deploy.yml`). Aggiungi la tua chiave SSH alla creazione.
+1. Crea un server con circa **8 GB di RAM**, Ubuntu 24.04 LTS, architettura **Arm64**: Hetzner CAX21 (4 vCPU
+   Ampere, 8 GB, 80 GB di disco). L'immagine è costruita per `linux/arm64` (`platforms` in `deploy.yml`); per un
+   server x86_64 rimetti `linux/amd64` lì, il `Dockerfile` va bene per entrambe. Aggiungi la tua chiave SSH alla
+   creazione. Non serve un Volume: il database occupa circa 2,5 GB nel volume Docker `pgdata` sul disco del server
+   e i backup vanno sull'object storage. Se un giorno il disco non bastasse, si aggiunge un Volume e ci si spostano
+   i dati di Docker.
 2. Firewall del provider: apri solo `22/tcp`, `80/tcp` e `443/tcp`. Postgres non pubblica nessuna porta.
 3. Collegati come root e crea l'utente di deploy:
 

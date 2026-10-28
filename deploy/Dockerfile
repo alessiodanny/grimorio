@@ -9,8 +9,13 @@
 
 ARG NODE_IMAGE=node:24-trixie-slim
 
+# The build and prod-deps stages run on the builder's own architecture ($BUILDPLATFORM): their output
+# is plain JavaScript (no native modules among the runtime dependencies, install scripts off), the same
+# for any target. Only the runtime stage is built for the target (linux/arm64 on the VPS), so CI on an
+# x86 runner emulates just its apt-get instead of the whole install and build.
+
 # ---- build: install everything, compile Paraglide, build the SvelteKit app ---------------------
-FROM ${NODE_IMAGE} AS build
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS build
 ENV CI=true
 RUN corepack enable
 WORKDIR /app
@@ -23,7 +28,7 @@ COPY . .
 RUN pnpm paraglide && DATABASE_URL=postgres://build:build@localhost:5432/build pnpm build
 
 # ---- prod-deps: runtime node_modules only (drizzle-orm, postgres, re2js, stream-json) ----------
-FROM ${NODE_IMAGE} AS prod-deps
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS prod-deps
 ENV CI=true
 RUN corepack enable
 WORKDIR /app
