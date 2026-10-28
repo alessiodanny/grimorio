@@ -40,7 +40,7 @@ export const NL_EXAMPLES: readonly NlExample[] = [
 	ok('en', 'mythic planeswalkers from 2020 or later', 't:planeswalker r:mythic year>=2020'),
 	ok('it', 'terre non base legali in pauper', 't:land -t:basic f:pauper'),
 	ok('en', 'blue counterspells costing two', 'c:u t:instant o:"counter target spell" mv=2'),
-	ok('it', 'fulmine', 'fulmine'),
+	ok('it', 'fulmine', '!"Fulmine"'),
 	ok('en', 'the card called Lightning Bolt', '!"Lightning Bolt"'),
 	ok(
 		'en',

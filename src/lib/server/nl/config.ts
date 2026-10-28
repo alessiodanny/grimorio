@@ -1,7 +1,8 @@
 /**
  * Configuration and costs of the natural-language search (spec fase 3 §4, §6).
- * Off (null) without `ANTHROPIC_API_KEY` and `NL_MODEL`; the defaults are cautious because the
- * owner's Anthropic credit is limited.
+ * Off (null) without `ANTHROPIC_API_KEY`; the defaults are cautious because the owner's Anthropic
+ * credit is limited. Default model: Claude Haiku 5.5 at low effort, the cheapest one above the 90%
+ * threshold of the eval (plan, Task 12: 79/86 translatable, 12/12 impossible, 2026-10-28).
  */
 
 export type NlEffort = 'low' | 'medium' | 'high';
@@ -27,7 +28,12 @@ const PRICES: Readonly<Record<string, { input: number; output: number; cacheRead
 };
 const CACHE_WRITE_FACTOR = 1.25;
 
-const DEFAULTS = { effort: 'low' as NlEffort, perHour: 10, dailyBudgetUsd: 1 };
+const DEFAULTS = {
+	model: 'claude-haiku-5-5',
+	effort: 'low' as NlEffort,
+	perHour: 10,
+	dailyBudgetUsd: 1
+};
 const EFFORTS: readonly NlEffort[] = ['low', 'medium', 'high'];
 
 function positive(raw: string | undefined, fallback: number, name: string, log: Log): number {
@@ -45,8 +51,8 @@ export function nlConfig(
 	log: Log = console.error
 ): NlConfig | null {
 	const apiKey = env.ANTHROPIC_API_KEY?.trim();
-	const model = env.NL_MODEL?.trim();
-	if (!apiKey || !model) return null;
+	const model = env.NL_MODEL?.trim() || DEFAULTS.model;
+	if (!apiKey) return null;
 	if (!PRICES[model]) {
 		log(`[nl] NL_MODEL="${model}" has no known price: natural-language search stays off`);
 		return null;

@@ -29,3 +29,6 @@ project.inlang/cache/
 
 # Local tooling
 .superpowers/
+
+# Natural-language eval runs (pnpm nl:eval)
+tests/nl/results/

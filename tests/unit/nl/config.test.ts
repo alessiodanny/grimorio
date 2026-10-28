@@ -4,11 +4,11 @@ import { costUsd, nlConfig } from '../../../src/lib/server/nl/config.ts';
 const base = { ANTHROPIC_API_KEY: 'sk-test', NL_MODEL: 'claude-haiku-5-5' };
 
 describe('nlConfig', () => {
-	it('is off without the API key or the model', () => {
+	it('is off without the API key, and uses Haiku 5.5 when no model is given', () => {
 		expect(nlConfig({})).toBeNull();
-		expect(nlConfig({ ANTHROPIC_API_KEY: 'sk-test' })).toBeNull();
 		expect(nlConfig({ NL_MODEL: 'claude-haiku-5-5' })).toBeNull();
 		expect(nlConfig({ ANTHROPIC_API_KEY: '  ', NL_MODEL: 'claude-haiku-5-5' })).toBeNull();
+		expect(nlConfig({ ANTHROPIC_API_KEY: 'sk-test' })?.model).toBe('claude-haiku-5-5');
 	});
 
 	it('uses the cautious defaults', () => {

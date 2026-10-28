@@ -30,14 +30,21 @@ Rules:
   deck building or strategy advice, questions that are not about finding Magic cards. "query" is then "".
 - "explanation" is ONE short sentence in the interface language given with the phrase (it = Italian, en = English):
   for "ok" what the query looks for, for "unsupported" why it cannot be a search.
-- Card names: never invent them. A name the user writes may be in any language (Italian names work as plain words,
-  e.g. fulmine); use !"Exact Name" only for an English name you are sure of.
+- Card names: never invent them. When the whole phrase is just a card name, in any language, search it
+  exactly: !"Name" (exact names match every language: !"Fulmine" finds Lightning Bolt). Otherwise a name the user
+  mentions inside a longer description stays as plain words.
+- Creature types (elf, ninja, dragon...) are types: t:ninja, never a keyword such as k:ninjutsu.
 - Oracle text (o:) is the English rules text: translate Italian descriptions of effects into the English wording
-  printed on cards (e.g. "pescare una carta" → o:"draw a card").
+  printed on cards (e.g. "pescare una carta" → o:"draw a card"). Use the shortest wording that every matching card
+  prints (o:"treasure token", not o:"create a Treasure token"; o:dies, not o:"when ~ dies"), and do not add words the
+  user did not ask for (target, each, a number).
+- Cards that create tokens are found by their text (o:"soldier creature token"); t:token is the token cards themselves.
+- Negate a term (-t:basic) only when the user excludes something ("non", "not", "without").
 - Prices: eur and usd are Scryfall prices; cm is the lowest Cardmarket price; ct is the lowest CardTrader Near Mint
   price in the printing's language (lang:it ct<1 = Italian copies under 1 euro). "cheap" without a price means low
   mana value, not money.
-- Colors: c: for the card's colors, id: for the commander color identity; c=wu means exactly white and blue.`;
+- Colors: c: for the card's colors, id: for the commander color identity (a "mono green commander" is id=g).
+  c:br means black AND red (at least both); "black or red" is (c:b or c:r); c=wu means exactly white and blue.`;
 
 function syntaxGuide(): string {
 	const operators = SYNTAX_OPERATORS.map((op) => {

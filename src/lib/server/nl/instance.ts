@@ -1,6 +1,6 @@
 /**
  * The natural-language service of the running app, created on first use from the environment;
- * null when the mode is off (no `ANTHROPIC_API_KEY` or `NL_MODEL`).
+ * null when the mode is off (no `ANTHROPIC_API_KEY`).
  */
 import {
 	ANTHROPIC_API_KEY,

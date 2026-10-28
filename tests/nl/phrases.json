@@ -1,0 +1,786 @@
+[
+	{
+		"id": 1,
+		"lang": "it",
+		"category": "semplice",
+		"phrase": "goblin rossi",
+		"expected": "ok",
+		"query": "t:goblin c:r"
+	},
+	{
+		"id": 2,
+		"lang": "en",
+		"category": "semplice",
+		"phrase": "white angels",
+		"expected": "ok",
+		"query": "t:angel c:w"
+	},
+	{
+		"id": 3,
+		"lang": "it",
+		"category": "semplice",
+		"phrase": "zombie neri",
+		"expected": "ok",
+		"query": "t:zombie c:b"
+	},
+	{
+		"id": 4,
+		"lang": "en",
+		"category": "semplice",
+		"phrase": "blue sphinxes",
+		"expected": "ok",
+		"query": "t:sphinx c:u"
+	},
+	{
+		"id": 5,
+		"lang": "it",
+		"category": "semplice",
+		"phrase": "tutti i planeswalker verdi",
+		"expected": "ok",
+		"query": "t:planeswalker c:g"
+	},
+	{
+		"id": 6,
+		"lang": "en",
+		"category": "semplice",
+		"phrase": "equipment",
+		"expected": "ok",
+		"query": "t:equipment"
+	},
+	{
+		"id": 7,
+		"lang": "it",
+		"category": "semplice",
+		"phrase": "terre base",
+		"expected": "ok",
+		"query": "t:basic t:land"
+	},
+	{
+		"id": 8,
+		"lang": "en",
+		"category": "semplice",
+		"phrase": "vehicles",
+		"expected": "ok",
+		"query": "t:vehicle"
+	},
+	{
+		"id": 9,
+		"lang": "it",
+		"category": "semplice",
+		"phrase": "creature ninja",
+		"expected": "ok",
+		"query": "t:ninja"
+	},
+	{
+		"id": 10,
+		"lang": "en",
+		"category": "semplice",
+		"phrase": "enchantment creatures",
+		"expected": "ok",
+		"query": "t:enchantment t:creature"
+	},
+	{
+		"id": 11,
+		"lang": "it",
+		"category": "nome",
+		"phrase": "Ira di Dio",
+		"expected": "ok",
+		"query": "!\"Ira di Dio\""
+	},
+	{
+		"id": 12,
+		"lang": "it",
+		"category": "nome",
+		"phrase": "contromagia",
+		"expected": "ok",
+		"query": "contromagia"
+	},
+	{
+		"id": 13,
+		"lang": "en",
+		"category": "nome",
+		"phrase": "the card named Llanowar Elves",
+		"expected": "ok",
+		"query": "!\"Llanowar Elves\""
+	},
+	{
+		"id": 14,
+		"lang": "en",
+		"category": "nome",
+		"phrase": "Sol Ring",
+		"expected": "ok",
+		"query": "!\"Sol Ring\""
+	},
+	{
+		"id": 15,
+		"lang": "it",
+		"category": "nome",
+		"phrase": "elfi di llanowar",
+		"expected": "ok",
+		"query": "!\"Elfi di Llanowar\""
+	},
+	{
+		"id": 16,
+		"lang": "it",
+		"category": "numerica",
+		"phrase": "creature con forza 7 o più",
+		"expected": "ok",
+		"query": "t:creature pow>=7"
+	},
+	{
+		"id": 17,
+		"lang": "en",
+		"category": "numerica",
+		"phrase": "creatures with toughness exactly 1 and power at least 4",
+		"expected": "ok",
+		"query": "t:creature tou=1 pow>=4"
+	},
+	{
+		"id": 18,
+		"lang": "it",
+		"category": "numerica",
+		"phrase": "istantanei che costano esattamente 1",
+		"expected": "ok",
+		"query": "t:instant mv=1"
+	},
+	{
+		"id": 19,
+		"lang": "en",
+		"category": "numerica",
+		"phrase": "planeswalkers with starting loyalty 6 or more",
+		"expected": "ok",
+		"query": "t:planeswalker loy>=6"
+	},
+	{
+		"id": 20,
+		"lang": "it",
+		"category": "numerica",
+		"phrase": "carte uscite nel 1994",
+		"expected": "ok",
+		"query": "year=1994"
+	},
+	{
+		"id": 21,
+		"lang": "en",
+		"category": "numerica",
+		"phrase": "artifacts with mana value 0",
+		"expected": "ok",
+		"query": "t:artifact mv=0"
+	},
+	{
+		"id": 22,
+		"lang": "it",
+		"category": "numerica",
+		"phrase": "creature blu con costituzione almeno 6",
+		"expected": "ok",
+		"query": "t:creature c:u tou>=6"
+	},
+	{
+		"id": 23,
+		"lang": "en",
+		"category": "numerica",
+		"phrase": "red sorceries costing 5 or more",
+		"expected": "ok",
+		"query": "t:sorcery c:r mv>=5"
+	},
+	{
+		"id": 24,
+		"lang": "it",
+		"category": "numerica",
+		"phrase": "draghi usciti dal 2020 in poi",
+		"expected": "ok",
+		"query": "t:dragon year>=2020"
+	},
+	{
+		"id": 25,
+		"lang": "it",
+		"category": "oracle",
+		"phrase": "carte che fanno scartare una carta all'avversario",
+		"expected": "ok",
+		"query": "o:\"discards a card\""
+	},
+	{
+		"id": 26,
+		"lang": "en",
+		"category": "oracle",
+		"phrase": "cards that create treasure tokens",
+		"expected": "ok",
+		"query": "o:\"treasure token\""
+	},
+	{
+		"id": 27,
+		"lang": "it",
+		"category": "oracle",
+		"phrase": "carte che distruggono tutte le creature",
+		"expected": "ok",
+		"query": "o:\"destroy all creatures\""
+	},
+	{
+		"id": 28,
+		"lang": "en",
+		"category": "oracle",
+		"phrase": "cards that exile target creature",
+		"expected": "ok",
+		"query": "o:\"exile target creature\""
+	},
+	{
+		"id": 29,
+		"lang": "it",
+		"category": "oracle",
+		"phrase": "carte che rimettono una creatura in mano al proprietario",
+		"expected": "ok",
+		"query": "o:\"return target creature to its owner's hand\""
+	},
+	{
+		"id": 30,
+		"lang": "en",
+		"category": "oracle",
+		"phrase": "instants that counter target spell",
+		"expected": "ok",
+		"query": "t:instant o:\"counter target spell\""
+	},
+	{
+		"id": 31,
+		"lang": "it",
+		"category": "oracle",
+		"phrase": "creature che fanno pescare una carta quando muoiono",
+		"expected": "ok",
+		"query": "t:creature o:dies o:\"draw a card\""
+	},
+	{
+		"id": 32,
+		"lang": "en",
+		"category": "oracle",
+		"phrase": "cards that search your library for a basic land",
+		"expected": "ok",
+		"query": "o:\"search your library for a basic land\""
+	},
+	{
+		"id": 33,
+		"lang": "en",
+		"category": "oracle",
+		"phrase": "cards that let you draw three cards",
+		"expected": "ok",
+		"query": "o:\"draw three cards\""
+	},
+	{
+		"id": 34,
+		"lang": "it",
+		"category": "oracle",
+		"phrase": "carte che creano pedine soldato",
+		"expected": "ok",
+		"query": "o:\"soldier creature token\""
+	},
+	{
+		"id": 35,
+		"lang": "it",
+		"category": "oracle",
+		"phrase": "terre che entrano tappate",
+		"expected": "ok",
+		"query": "t:land o:\"enters tapped\""
+	},
+	{
+		"id": 36,
+		"lang": "en",
+		"category": "oracle",
+		"phrase": "auras that give flying",
+		"expected": "ok",
+		"query": "t:aura o:\"has flying\""
+	},
+	{
+		"id": 37,
+		"lang": "it",
+		"category": "oracle",
+		"phrase": "carte che fanno perdere punti vita a ogni avversario",
+		"expected": "ok",
+		"query": "o:\"each opponent loses\""
+	},
+	{
+		"id": 38,
+		"lang": "it",
+		"category": "keyword",
+		"phrase": "creature con volare e vigilanza",
+		"expected": "ok",
+		"query": "t:creature k:flying k:vigilance"
+	},
+	{
+		"id": 39,
+		"lang": "en",
+		"category": "keyword",
+		"phrase": "green creatures with trample",
+		"expected": "ok",
+		"query": "t:creature c:g k:trample"
+	},
+	{
+		"id": 40,
+		"lang": "it",
+		"category": "keyword",
+		"phrase": "creature con tocco letale",
+		"expected": "ok",
+		"query": "t:creature k:deathtouch"
+	},
+	{
+		"id": 41,
+		"lang": "en",
+		"category": "keyword",
+		"phrase": "creatures with flash and flying",
+		"expected": "ok",
+		"query": "t:creature k:flash k:flying"
+	},
+	{
+		"id": 42,
+		"lang": "it",
+		"category": "keyword",
+		"phrase": "creature nere con travolgere",
+		"expected": "ok",
+		"query": "t:creature c:b k:trample"
+	},
+	{
+		"id": 43,
+		"lang": "en",
+		"category": "keyword",
+		"phrase": "goblins with haste",
+		"expected": "ok",
+		"query": "t:goblin k:haste"
+	},
+	{
+		"id": 44,
+		"lang": "it",
+		"category": "formato",
+		"phrase": "artefatti legali in standard",
+		"expected": "ok",
+		"query": "t:artifact f:standard"
+	},
+	{
+		"id": 45,
+		"lang": "en",
+		"category": "formato",
+		"phrase": "cards banned in pioneer",
+		"expected": "ok",
+		"query": "banned:pioneer"
+	},
+	{
+		"id": 46,
+		"lang": "it",
+		"category": "formato",
+		"phrase": "carte ristrette in vintage",
+		"expected": "ok",
+		"query": "restricted:vintage"
+	},
+	{
+		"id": 47,
+		"lang": "en",
+		"category": "formato",
+		"phrase": "red creatures legal in pauper with power 3 or more",
+		"expected": "ok",
+		"query": "t:creature c:r f:pauper pow>=3"
+	},
+	{
+		"id": 48,
+		"lang": "it",
+		"category": "formato",
+		"phrase": "terre non base legali in modern",
+		"expected": "ok",
+		"query": "t:land -t:basic f:modern"
+	},
+	{
+		"id": 49,
+		"lang": "en",
+		"category": "formato",
+		"phrase": "mono green commanders",
+		"expected": "ok",
+		"query": "is:commander id=g"
+	},
+	{
+		"id": 50,
+		"lang": "it",
+		"category": "formato",
+		"phrase": "carte bandite in commander",
+		"expected": "ok",
+		"query": "banned:commander"
+	},
+	{
+		"id": 51,
+		"lang": "it",
+		"category": "formato",
+		"phrase": "artefatti che costano 2 legali in pauper",
+		"expected": "ok",
+		"query": "t:artifact mv=2 f:pauper"
+	},
+	{
+		"id": 52,
+		"lang": "it",
+		"category": "formato",
+		"phrase": "creature rosse comuni legali in pauper con costo 1",
+		"expected": "ok",
+		"query": "t:creature c:r r:common f:pauper mv=1"
+	},
+	{
+		"id": 53,
+		"lang": "it",
+		"category": "prezzi",
+		"phrase": "mitiche sotto i 50 centesimi su cardmarket",
+		"expected": "ok",
+		"query": "r:mythic cm<0.5"
+	},
+	{
+		"id": 54,
+		"lang": "en",
+		"category": "prezzi",
+		"phrase": "planeswalkers that cost more than 50 dollars",
+		"expected": "ok",
+		"query": "t:planeswalker usd>50"
+	},
+	{
+		"id": 55,
+		"lang": "it",
+		"category": "prezzi",
+		"phrase": "copie italiane di creature leggendarie sotto 1 euro su cardtrader",
+		"expected": "ok",
+		"query": "lang:it ct<1 t:legendary t:creature"
+	},
+	{
+		"id": 56,
+		"lang": "en",
+		"category": "prezzi",
+		"phrase": "rare lands under 2 euros",
+		"expected": "ok",
+		"query": "t:land r:rare eur<2"
+	},
+	{
+		"id": 57,
+		"lang": "it",
+		"category": "prezzi",
+		"phrase": "carte che costano più di 100 euro",
+		"expected": "ok",
+		"query": "eur>100"
+	},
+	{
+		"id": 58,
+		"lang": "en",
+		"category": "prezzi",
+		"phrase": "every printing of Lightning Bolt sorted by price",
+		"expected": "ok",
+		"query": "!\"Lightning Bolt\" unique:prints order:eur"
+	},
+	{
+		"id": 59,
+		"lang": "en",
+		"category": "prezzi",
+		"phrase": "mythic dragons under 5 dollars",
+		"expected": "ok",
+		"query": "t:dragon r:mythic usd<5"
+	},
+	{
+		"id": 60,
+		"lang": "it",
+		"category": "colori",
+		"phrase": "carte esattamente bianche e nere",
+		"expected": "ok",
+		"query": "c=wb"
+	},
+	{
+		"id": 61,
+		"lang": "en",
+		"category": "colori",
+		"phrase": "colorless creatures",
+		"expected": "ok",
+		"query": "t:creature c:c"
+	},
+	{
+		"id": 62,
+		"lang": "it",
+		"category": "colori",
+		"phrase": "comandanti con identità golgari",
+		"expected": "ok",
+		"query": "is:commander id=bg"
+	},
+	{
+		"id": 63,
+		"lang": "en",
+		"category": "colori",
+		"phrase": "mono-blue instants",
+		"expected": "ok",
+		"query": "t:instant c=u"
+	},
+	{
+		"id": 64,
+		"lang": "it",
+		"category": "colori",
+		"phrase": "creature leggendarie multicolore",
+		"expected": "ok",
+		"query": "t:legendary t:creature c:m"
+	},
+	{
+		"id": 65,
+		"lang": "en",
+		"category": "colori",
+		"phrase": "cards that are exactly blue and red",
+		"expected": "ok",
+		"query": "c=ur"
+	},
+	{
+		"id": 66,
+		"lang": "it",
+		"category": "colori",
+		"phrase": "incantesimi verdi o bianchi",
+		"expected": "ok",
+		"query": "t:enchantment (c:g or c:w)"
+	},
+	{
+		"id": 67,
+		"lang": "it",
+		"category": "combinata",
+		"phrase": "elfi o druidi verdi con costo 1",
+		"expected": "ok",
+		"query": "(t:elf or t:druid) c:g mv=1"
+	},
+	{
+		"id": 68,
+		"lang": "en",
+		"category": "combinata",
+		"phrase": "non-legendary creatures with flying that cost 3 or less",
+		"expected": "ok",
+		"query": "t:creature -t:legendary k:flying mv<=3"
+	},
+	{
+		"id": 69,
+		"lang": "it",
+		"category": "combinata",
+		"phrase": "angeli bianchi con legame vitale e volare",
+		"expected": "ok",
+		"query": "t:angel c:w k:lifelink k:flying"
+	},
+	{
+		"id": 70,
+		"lang": "en",
+		"category": "combinata",
+		"phrase": "artifact creatures that are not colorless",
+		"expected": "ok",
+		"query": "t:artifact t:creature -c:c"
+	},
+	{
+		"id": 71,
+		"lang": "it",
+		"category": "combinata",
+		"phrase": "stregonerie o istantanei rossi che infliggono 3 danni",
+		"expected": "ok",
+		"query": "(t:sorcery or t:instant) c:r o:\"3 damage\""
+	},
+	{
+		"id": 72,
+		"lang": "en",
+		"category": "combinata",
+		"phrase": "legendary vampires that are black or red",
+		"expected": "ok",
+		"query": "t:legendary t:vampire (c:b or c:r)"
+	},
+	{
+		"id": 73,
+		"lang": "en",
+		"category": "combinata",
+		"phrase": "white or blue instants that counter target spell",
+		"expected": "ok",
+		"query": "t:instant (c:w or c:u) o:\"counter target spell\""
+	},
+	{
+		"id": 74,
+		"lang": "it",
+		"category": "altro",
+		"phrase": "carte dell'espansione Dominaria Unita",
+		"expected": "ok",
+		"query": "s:dmu"
+	},
+	{
+		"id": 75,
+		"lang": "en",
+		"category": "altro",
+		"phrase": "cards from Kaldheim",
+		"expected": "ok",
+		"query": "s:khm"
+	},
+	{
+		"id": 76,
+		"lang": "it",
+		"category": "altro",
+		"phrase": "carte illustrate da Seb McKinnon",
+		"expected": "ok",
+		"query": "a:\"seb mckinnon\""
+	},
+	{
+		"id": 77,
+		"lang": "en",
+		"category": "altro",
+		"phrase": "lands illustrated by John Avon",
+		"expected": "ok",
+		"query": "t:land a:\"john avon\""
+	},
+	{
+		"id": 78,
+		"lang": "it",
+		"category": "altro",
+		"phrase": "mitiche stampate in giapponese",
+		"expected": "ok",
+		"query": "lang:ja r:mythic"
+	},
+	{
+		"id": 79,
+		"lang": "en",
+		"category": "altro",
+		"phrase": "cards on the reserved list",
+		"expected": "ok",
+		"query": "is:reserved"
+	},
+	{
+		"id": 80,
+		"lang": "it",
+		"category": "altro",
+		"phrase": "carte bifronte",
+		"expected": "ok",
+		"query": "is:dfc"
+	},
+	{
+		"id": 81,
+		"lang": "en",
+		"category": "altro",
+		"phrase": "split cards",
+		"expected": "ok",
+		"query": "is:split"
+	},
+	{
+		"id": 82,
+		"lang": "it",
+		"category": "altro",
+		"phrase": "creature senza abilità",
+		"expected": "ok",
+		"query": "is:vanilla"
+	},
+	{
+		"id": 83,
+		"lang": "en",
+		"category": "altro",
+		"phrase": "adventure cards",
+		"expected": "ok",
+		"query": "is:adventure"
+	},
+	{
+		"id": 84,
+		"lang": "it",
+		"category": "ordinamento",
+		"phrase": "draghi ordinati per valore di mana",
+		"expected": "ok",
+		"query": "t:dragon order:mv"
+	},
+	{
+		"id": 85,
+		"lang": "en",
+		"category": "ordinamento",
+		"phrase": "elves sorted by power, highest first",
+		"expected": "ok",
+		"query": "t:elf order:power dir:desc"
+	},
+	{
+		"id": 86,
+		"lang": "it",
+		"category": "ordinamento",
+		"phrase": "mitiche blu dalla più cara alla più economica in euro",
+		"expected": "ok",
+		"query": "r:mythic c:u order:eur dir:desc"
+	},
+	{
+		"id": 87,
+		"lang": "it",
+		"category": "impossibile",
+		"phrase": "qual è la carta più giocata in modern?",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 88,
+		"lang": "en",
+		"category": "impossibile",
+		"phrase": "what deck should I play at friday night magic?",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 89,
+		"lang": "it",
+		"category": "impossibile",
+		"phrase": "scrivimi una poesia sui draghi",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 90,
+		"lang": "en",
+		"category": "impossibile",
+		"phrase": "is Lightning Bolt better than Shock?",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 91,
+		"lang": "it",
+		"category": "impossibile",
+		"phrase": "quanto vale la mia collezione?",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 92,
+		"lang": "en",
+		"category": "impossibile",
+		"phrase": "cards that are fun to play",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 93,
+		"lang": "it",
+		"category": "impossibile",
+		"phrase": "le carte più belle esteticamente",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 94,
+		"lang": "en",
+		"category": "impossibile",
+		"phrase": "how do I win more games?",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 95,
+		"lang": "it",
+		"category": "impossibile",
+		"phrase": "creature con forza maggiore della costituzione",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 96,
+		"lang": "en",
+		"category": "impossibile",
+		"phrase": "what is the capital of France",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 97,
+		"lang": "it",
+		"category": "impossibile",
+		"phrase": "dammi un mazzo commander per principianti",
+		"expected": "unsupported",
+		"query": ""
+	},
+	{
+		"id": 98,
+		"lang": "en",
+		"category": "impossibile",
+		"phrase": "the most underrated cards of 2024",
+		"expected": "unsupported",
+		"query": ""
+	}
+]

@@ -380,13 +380,32 @@ lanciarlo, mostra al proprietario modello, numero di frasi e costo stimato e asp
   query, confronta gli insiemi di carte; stampa precisione per categoria, latenza p50/p95, costo totale e per frase;
   salva i dettagli in `tests/nl/results/<data>-<modello>.json`.
 
-- [ ] **Step 1:** scrivi il set e lo script; un test unitario valida il set (query di riferimento valide e non vuote).
-- [ ] **Step 2:** giro con **Haiku 5.5** (stima: pochi centesimi), dopo l'ok del proprietario.
-- [ ] **Step 3:** se Haiku resta sotto il 90% (specifica §7), migliora il prompt guardando gli errori e ripeti; poi,
+- [x] **Step 1:** scrivi il set e lo script; un test unitario valida il set (query di riferimento valide e non vuote).
+- [x] **Step 2:** giro con **Haiku 5.5** (stima: pochi centesimi), dopo l'ok del proprietario.
+- [x] **Step 3:** se Haiku resta sotto il 90% (specifica §7), migliora il prompt guardando gli errori e ripeti; poi,
   sempre dopo un ok, Sonnet 5.5 ed eventualmente Opus 5.5.
-- [ ] **Step 4:** annota qui i risultati (precisione per categoria, latenza, costo) e fissa il default di `NL_MODEL`
+- [x] **Step 4:** annota qui i risultati (precisione per categoria, latenza, costo) e fissa il default di `NL_MODEL`
   ed `NL_EFFORT` nel codice e in `.env.example`.
-- [ ] **Step 5:** commit `test(nl): eval della traduzione e scelta del modello`.
+- [x] **Step 5:** commit `test(nl): eval della traduzione e scelta del modello`.
+
+> **Fatto, 2026-10-28.** Set di 98 frasi (52 it, 46 en; 86 traducibili, 12 impossibili); `pnpm nl:eval --check`
+> verifica gratis che ogni query di riferimento trovi carte sull'indice reale (86/86).
+>
+> | Giro | Prompt | Traducibili | Impossibili | Latenza p50 / p95 | Costo |
+> |---|---|---|---|---|---|
+> | Haiku 5.5, effort low | `0dc2f0d57dd8` | 73/86 (84,9%) | 12/12 | 1,28 / 2,12 s | 0,0075 $ |
+> | Haiku 5.5, effort low | `bc0efb3a933c` | **79/86 (91,9%)** | **12/12** | 1,35 / 2,48 s | 0,0080 $ |
+>
+> Tra i due giri il prompt ha ricevuto regole generali sulla sintassi, ricavate dagli errori del primo (tipi di
+> creatura con `t:`, "o" tra colori, identità per i comandanti, testo oracle più breve, `t:token`, negazione solo se
+> richiesta, nomi di carta esatti con `!"…"`); nessuna frase dell'eval è entrata negli esempi. Errori rimasti:
+> formulazioni oracle più strette o larghe del riferimento (4, fino a Jaccard 0,97), "contromagia" letta come effetto,
+> "mono-blue" come `c:u`, "gains flying". Prompt in cache su 97 frasi su 98; costo per frase circa 0,00008 $.
+>
+> **Scelta:** Claude Haiku 5.5, effort `low` (il più economico sopra il 90%): è il default di `NL_MODEL`, quindi basta
+> `ANTHROPIC_API_KEY` per accendere la modalità. Sonnet e Opus non sono stati provati: non serviva. Avvertenza: le
+> regole del secondo prompt nascono dagli errori di questo set, quindi il 91,9% potrebbe essere un po' ottimista; il
+> registro (`result_count`, frasi `invalid`) dirà come va con le frasi vere.
 
 ### Task 13: Deploy e documentazione
 

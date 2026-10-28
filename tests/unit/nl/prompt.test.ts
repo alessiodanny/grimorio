@@ -37,6 +37,10 @@ describe('buildSystemPrompt', () => {
 		}
 	});
 
+	it('contains no source code (a broken template literal would swallow it)', () => {
+		expect(prompt.text).not.toMatch(/function |const |=> |\$\{/);
+	});
+
 	it('is written in English, whatever the locale of the server', () => {
 		expect(prompt.text).toContain('The type line contains the word');
 		expect(prompt.text).not.toContain('La riga del tipo');
