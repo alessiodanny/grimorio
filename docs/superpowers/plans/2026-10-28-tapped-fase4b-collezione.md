@@ -187,10 +187,15 @@ export function readRows(app: CsvApp, header: string[], rows: string[][]):
 - Memoria: misurare l'heap dell'indice prima e dopo con i dati veri (fase 2: picco ~1,7 GB); se cresce più del 5%, le
   finiture diventano una bitmask.
 
-- [ ] **Step 1:** test che falliscono (stampa solo foil, solo normale, entrambe; finiture).
-- [ ] **Step 2:** implementa; misura l'heap in locale (`deploy/measure-p95.ts` o un caricamento con
+- [x] **Step 1:** test che falliscono (stampa solo foil, solo normale, entrambe; finiture).
+- [x] **Step 2:** implementa; misura l'heap in locale (`deploy/measure-p95.ts` o un caricamento con
   `--expose-gc`). `pnpm test -- index && pnpm test:int index`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(index): prezzi foil e finiture delle stampe`.
+- [x] **Step 3:** commit `feat(index): prezzi foil e finiture delle stampe`.
+
+> **Fatto.** `cmFoil` (`low_foil` della price guide) e `ctFoil` (minimo CardTrader foil) accanto a `cm` e `ct`, che
+> non cambiano; `finishes` con un array condiviso per combinazione. Heap dell'indice sui dati veri (547.000 stampe):
+> da 644 a 664 MB, +3,1%.
+
 
 ### Task 4: Tabella della collezione
 

@@ -53,7 +53,8 @@ const PRINTING_COLUMNS = [
 	'highresImage',
 	'promoTypes',
 	'booster',
-	'flavorName'
+	'flavorName',
+	'finishes'
 ] as const satisfies readonly (keyof PrintingRow)[];
 
 /**
@@ -70,6 +71,8 @@ export type Price = {
 	usd: number | null;
 	cm?: number | null;
 	ct?: number | null;
+	cmFoil?: number | null;
+	ctFoil?: number | null;
 };
 export type PriceMap = Map<string, Price>;
 
@@ -243,12 +246,27 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		usd: price?.usd ?? null,
 		cm: price?.cm ?? null,
 		ct: price?.ct ?? null,
+		cmFoil: price?.cmFoil ?? null,
+		ctFoil: price?.ctFoil ?? null,
+		finishes: finishesOf(p.finishes),
 		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
 		promo: p.promo,
 		digital: p.digital,
 		highres: p.highresImage,
 		hidden: isHiddenPrinting(p)
 	};
+}
+
+type FinishList = IndexedPrinting['finishes'];
+const FINISH_ORDER = ['nonfoil', 'foil', 'etched'] as const;
+/** One shared array per combination: ~100 000 printings, a handful of distinct lists. */
+const finishLists = new Map<string, FinishList>();
+function finishesOf(raw: readonly string[] | null | undefined): FinishList {
+	const list = FINISH_ORDER.filter((f) => raw?.includes(f));
+	const key = list.join(',');
+	let shared = finishLists.get(key);
+	if (!shared) finishLists.set(key, (shared = Object.freeze(list)));
+	return shared;
 }
 
 const byNewest = (a: PrintingInput, b: PrintingInput) =>
@@ -449,14 +467,15 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 		// Cardmarket: one product for every language of the printing, but Scryfall puts `cardmarket_id`
 		// (almost) only on the English one: the others take it from the same set and number.
 		// The plain low, else the foil one.
-		db.execute<{ printingId: string; cm: number }>(sql`
+		db.execute<{ printingId: string; cm: number; cmFoil: number | null }>(sql`
 			WITH ids AS (
 				SELECT set_code, collector_number, min(cardmarket_id) AS id
 				FROM ${printings} WHERE cardmarket_id IS NOT NULL
 				GROUP BY set_code, collector_number
 			)
 			SELECT p.id AS "printingId",
-				(coalesce(c.low, c.low_foil) / 100.0)::float8 AS cm
+				(coalesce(c.low, c.low_foil) / 100.0)::float8 AS cm,
+				(c.low_foil / 100.0)::float8 AS "cmFoil"
 			FROM ${printings} p
 			LEFT JOIN ids ON ids.set_code = p.set_code AND ids.collector_number = p.collector_number
 			JOIN ${cardmarketPricesCurrent} c ON c.id_product = coalesce(p.cardmarket_id, ids.id)`),
@@ -467,7 +486,10 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 				ct: sql<number>`(coalesce(
 					min(${cardtraderPricesCurrent.min}) FILTER (WHERE NOT ${cardtraderPricesCurrent.foil}),
 					min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil})
-				) / 100.0)::float8`
+				) / 100.0)::float8`,
+				ctFoil: sql<
+					number | null
+				>`(min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil}) / 100.0)::float8`
 			})
 			.from(cardtraderPricesCurrent)
 			.groupBy(cardtraderPricesCurrent.printingId)
@@ -481,7 +503,9 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 		if (!price) prices.set(id, (price = { eur: null, usd: null }));
 		return price;
 	};
-	for (const row of cmRows) entry(row.printingId).cm = row.cm;
-	for (const row of ctRows) entry(row.printingId).ct = row.ct;
+	for (const row of cmRows)
+		Object.assign(entry(row.printingId), { cm: row.cm, cmFoil: row.cmFoil });
+	for (const row of ctRows)
+		Object.assign(entry(row.printingId), { ct: row.ct, ctFoil: row.ctFoil });
 	return buildIndex(oracles, printingRows, prices);
 }

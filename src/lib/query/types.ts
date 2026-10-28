@@ -21,6 +21,11 @@ export interface IndexedPrinting {
 	cm: number | null;
 	/** Minimo CardTrader in condizione NM o migliore, nella lingua di questa stampa. */
 	ct: number | null;
+	/** Gli stessi prezzi della sola versione foil (fase 4: valore della collezione). */
+	cmFoil: number | null;
+	ctFoil: number | null;
+	/** Finiture in cui la stampa esiste (`finishes` di Scryfall). */
+	finishes: readonly ('nonfoil' | 'foil' | 'etched')[];
 	image: ImageRef | null;
 	promo: boolean;
 	digital: boolean;

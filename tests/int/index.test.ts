@@ -90,6 +90,15 @@ describe('loadIndex', () => {
 			for (const { printing_id, min } of ct) {
 				expect(all.find((p) => p.id === printing_id)!.ct).toBe(min / 100);
 			}
+
+			// phase 4: the foil prices on their own (the fake price guide has no foil low)
+			const foil = await ctx.sql<{ printing_id: string; min: number }[]>`
+				SELECT printing_id::text, min FROM cardtrader_prices_current WHERE foil AND min IS NOT NULL LIMIT 5`;
+			expect(foil.length).toBeGreaterThan(0);
+			for (const { printing_id, min } of foil)
+				expect(all.find((p) => p.id === printing_id)!.ctFoil).toBe(min / 100);
+			expect(all.every((p) => p.cmFoil === null)).toBe(true);
+			expect(all.some((p) => p.finishes.includes('foil'))).toBe(true);
 		});
 	});
 

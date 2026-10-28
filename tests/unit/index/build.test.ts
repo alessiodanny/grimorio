@@ -508,3 +508,31 @@ describe('produced mana', () => {
 		]);
 	});
 });
+
+describe('finishes and foil prices', () => {
+	it('keeps the finishes of each printing, sharing the lists', () => {
+		const bolt = build('Lightning Bolt');
+		for (const p of bolt.printings) expect(p.finishes.length).toBeGreaterThan(0);
+		const lists = new Set(build('Lightning Bolt').printings.map((p) => p.finishes));
+		expect(lists.size).toBeLessThanOrEqual(3);
+	});
+
+	it('takes the foil prices apart from the plain ones', () => {
+		const printings = printingsOf('Sol Ring');
+		const [first] = printings;
+		const prices = new Map([
+			[first.id, { eur: null, usd: null, cm: 1, ct: 2, cmFoil: 3, ctFoil: 4 }]
+		]);
+		const card = buildIndex([oracleOf('Sol Ring')], printings, prices).cards[0];
+		expect(card.printings.find((p) => p.id === first.id)).toMatchObject({
+			cm: 1,
+			ct: 2,
+			cmFoil: 3,
+			ctFoil: 4
+		});
+		expect(card.printings.find((p) => p.id !== first.id)).toMatchObject({
+			cmFoil: null,
+			ctFoil: null
+		});
+	});
+});
