@@ -30,13 +30,14 @@ function event(path: string, acceptLanguage?: string) {
 	return {
 		url: new URL(path, 'http://localhost'),
 		request: new Request('http://localhost' + path, { headers }),
-		setHeaders: () => {}
+		setHeaders: () => {},
+		locals: { user: null, sessionId: null }
 	} as Parameters<typeof load>[0];
 }
 
-function redirectOf(fn: () => unknown): { status: number; location: string } {
+async function redirectOf(fn: () => unknown): Promise<{ status: number; location: string }> {
 	try {
-		fn();
+		await fn();
 	} catch (e) {
 		if (isRedirect(e)) return e;
 		throw e;
@@ -45,31 +46,31 @@ function redirectOf(fn: () => unknown): { status: number; location: string } {
 }
 
 describe('/ → /it | /en', () => {
-	it('reindirizza con 302 secondo Accept-Language', () => {
-		expect(redirectOf(() => load(event('/', 'it-IT,it;q=0.9')))).toEqual({
+	it('reindirizza con 302 secondo Accept-Language', async () => {
+		expect(await redirectOf(() => load(event('/', 'it-IT,it;q=0.9')))).toEqual({
 			status: 302,
 			location: '/it'
 		});
-		expect(redirectOf(() => load(event('/', 'en-GB')))).toEqual({
+		expect(await redirectOf(() => load(event('/', 'en-GB')))).toEqual({
 			status: 302,
 			location: '/en'
 		});
 	});
 
-	it('senza Accept-Language o con lingua non supportata va a /en', () => {
-		expect(redirectOf(() => load(event('/'))).location).toBe('/en');
-		expect(redirectOf(() => load(event('/', 'de'))).location).toBe('/en');
+	it('senza Accept-Language o con lingua non supportata va a /en', async () => {
+		expect((await redirectOf(() => load(event('/')))).location).toBe('/en');
+		expect((await redirectOf(() => load(event('/', 'de')))).location).toBe('/en');
 	});
 
-	it('non reindirizza la home localizzata: senza indice mostra il caricamento, senza carta', () => {
-		expect(load(event('/it', 'en'))).toEqual({ loading: true, card: null });
-		expect(load(event('/en', 'it'))).toEqual({ loading: true, card: null });
+	it('non reindirizza la home localizzata: senza indice mostra il caricamento, senza carta', async () => {
+		expect(await load(event('/it', 'en'))).toEqual({ loading: true, card: null, shortcuts: null });
+		expect(await load(event('/en', 'it'))).toEqual({ loading: true, card: null, shortcuts: null });
 	});
 
-	it('la home non si conserva in cache (la carta cambia a ogni richiesta)', () => {
+	it('la home non si conserva in cache (la carta cambia a ogni richiesta)', async () => {
 		const headers: Record<string, string>[] = [];
 		const e = { ...event('/it'), setHeaders: (h: Record<string, string>) => headers.push(h) };
-		load(e as Parameters<typeof load>[0]);
+		await load(e as Parameters<typeof load>[0]);
 		expect(headers).toEqual([{ 'cache-control': 'no-store' }]);
 	});
 });

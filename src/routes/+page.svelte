@@ -40,6 +40,19 @@
 	];
 
 	const href = (path: string) => resolve(localized(path));
+	const loginHref = $derived(`${href('/login')}?next=${encodeURIComponent(localized('/'))}`);
+	const euro = $derived(new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }));
+	/** Cosa fa Tapped oltre alla ricerca: deck e collezione solo se l'accesso è attivo, le frasi solo con la chiave. */
+	const features = $derived([
+		{ title: m.home_feature_prices_title, text: m.home_feature_prices_text },
+		...(data.nlEnabled ? [{ title: m.home_feature_nl_title, text: m.home_feature_nl_text }] : []),
+		...(data.authEnabled
+			? [
+					{ title: m.home_feature_decks_title, text: m.home_feature_decks_text },
+					{ title: m.home_feature_collection_title, text: m.home_feature_collection_text }
+				]
+			: [])
+	]);
 
 	function submit(next: string) {
 		void goto(href(next ? searchPath(next) : '/search'));
@@ -140,4 +153,81 @@
 			</p>
 		</section>
 	</div>
+
+	{#if data.shortcuts}
+		<!-- Fase 4: chi è entrato trova subito i suoi deck e la collezione. -->
+		<section aria-labelledby="home-mine" class="grid gap-6 md:grid-cols-2">
+			<h2 id="home-mine" class="sr-only">{m.home_your_decks()}</h2>
+			<div class="rounded-lg border border-border p-4">
+				<h3 class="text-sm text-text-2 uppercase">{m.home_your_decks()}</h3>
+				{#if data.shortcuts.decks.length}
+					<ul class="mt-2 space-y-1">
+						{#each data.shortcuts.decks as deck (deck.id)}
+							<li>
+								<a class="hover:text-accent" href={href(`/deck/${deck.id}/${deck.slug}`)}
+									>{deck.name}</a
+								>
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="mt-2 text-sm text-text-2">{m.home_no_decks()}</p>
+				{/if}
+				<p class="mt-3 flex gap-4 text-sm">
+					<a class="text-accent underline underline-offset-2" href={href('/decks')}
+						>{m.home_all_decks()}</a
+					>
+					<a class="text-accent underline underline-offset-2" href={href('/decks/import')}
+						>{m.decks_import()}</a
+					>
+				</p>
+			</div>
+			<div class="rounded-lg border border-border p-4">
+				<h3 class="text-sm text-text-2 uppercase">{m.home_your_collection()}</h3>
+				<p class="mt-2">
+					{#if data.shortcuts.collection}
+						{m.home_collection_summary({
+							copies: data.shortcuts.collection.copies,
+							value: euro.format(data.shortcuts.collection.cm)
+						})}
+					{:else}
+						<span class="text-sm text-text-2">{m.home_collection_empty()}</span>
+					{/if}
+				</p>
+				<p class="mt-3 flex gap-4 text-sm">
+					<a class="text-accent underline underline-offset-2" href={href('/collection')}
+						>{m.home_open()}</a
+					>
+					<a class="text-accent underline underline-offset-2" href={href('/collection/import')}
+						>{m.collection_import()}</a
+					>
+				</p>
+			</div>
+		</section>
+	{:else}
+		<!-- Per chi arriva la prima volta: cosa fa Tapped oltre alla ricerca. -->
+		<section aria-labelledby="home-features">
+			<h2 id="home-features" class="mb-3 text-sm text-text-2 uppercase">
+				{m.home_features_title()}
+			</h2>
+			<ul class="grid gap-3 sm:grid-cols-2">
+				{#each features as feature (feature.title)}
+					<li class="rounded-lg border border-border px-4 py-3">
+						<h3 class="font-semibold">{feature.title()}</h3>
+						<p class="mt-1 text-sm text-text-2">{feature.text()}</p>
+					</li>
+				{/each}
+			</ul>
+			{#if data.authEnabled}
+				<p class="mt-4 text-center">
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() in href(), più la query -->
+					<a
+						class="inline-block rounded border border-accent px-4 py-2 text-sm font-medium text-accent hover:bg-accent-ink"
+						href={loginHref}>{m.home_signin_cta()}</a
+					>
+					<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				</p>
+			{/if}
+		</section>
+	{/if}
 </div>

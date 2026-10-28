@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { pickRandomCard } from '../../src/lib/server/pages/home.ts';
+import { signIn } from '../../src/lib/server/auth/users.ts';
+import { setItem } from '../../src/lib/server/collection/repo.ts';
+import type { Db } from '../../src/lib/server/db/client.ts';
+import { createDeck } from '../../src/lib/server/deck/repo.ts';
+import { homeShortcuts, pickRandomCard } from '../../src/lib/server/pages/home.ts';
 import { useSeededDb } from './seed';
 
 const seeded = useSeededDb();
@@ -29,5 +33,43 @@ describe('pickRandomCard', () => {
 		// when nothing qualifies there is no card
 		expect(pickRandomCard({ ...index, cards: unfit })).toBeNull();
 		expect(pickRandomCard({ ...index, cards: [] })).toBeNull();
+	});
+});
+
+describe('homeShortcuts', () => {
+	it('lists the last decks and the collection of the user only', async () => {
+		const { ctx, index } = seeded();
+		const db = ctx.db as Db;
+		const r = await signIn(db, 'fake', { id: 'home-alice', name: 'Alice' }, null, 'Player');
+		const other = await signIn(db, 'fake', { id: 'home-bob', name: 'Bob' }, null, 'Player');
+		if (!('userId' in r) || !('userId' in other)) throw new Error('no user');
+		try {
+			expect(await homeShortcuts(db, index, r.userId)).toEqual({ decks: [], collection: null });
+			for (const name of ['One', 'Two', 'Three', 'Four', 'Five'])
+				await createDeck(db, r.userId, { name });
+			await createDeck(db, other.userId, { name: 'Not hers' });
+			const ring = index.cards.find((c) => c.name === 'Sol Ring')!;
+			await setItem(db, r.userId, {
+				oracleId: ring.oracleId,
+				printingId: ring.printings[0].id,
+				cardName: ring.name,
+				finish: ring.printings[0].finishes[0],
+				lang: 'en',
+				condition: 'NM',
+				quantity: 3
+			});
+			const shortcuts = await homeShortcuts(db, index, r.userId);
+			expect(shortcuts.decks.map((d) => [d.name, d.slug])).toEqual([
+				['Five', 'five'],
+				['Four', 'four'],
+				['Three', 'three'],
+				['Two', 'two']
+			]);
+			expect(shortcuts.collection).toMatchObject({ copies: 3 });
+			// without the index (still loading) the copies are there, the value is not yet
+			expect((await homeShortcuts(db, null, r.userId)).collection).toEqual({ copies: 3, cm: 0 });
+		} finally {
+			await ctx.sql`DELETE FROM users`;
+		}
 	});
 });

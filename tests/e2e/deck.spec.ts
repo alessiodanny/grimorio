@@ -29,7 +29,7 @@ async function newDeckInEditor(page: Page): Promise<string> {
 
 test('accesso dall’intestazione e uscita', async ({ page }) => {
 	await open(page, '/it/sets');
-	await page.getByRole('link', { name: 'Accedi' }).click();
+	await page.getByRole('link', { name: 'Accedi', exact: true }).click();
 	await page.getByRole('link', { name: 'Continua con Fake' }).click();
 	await page.locator('input[name=code]').fill(`${uniqueId('ann')}:Ann`);
 	await page.getByRole('button', { name: 'Sign in' }).click();
@@ -38,7 +38,7 @@ test('accesso dall’intestazione e uscita', async ({ page }) => {
 	await expect(menu).toHaveAttribute('aria-label', 'Menu di Ann');
 	await menu.click();
 	await page.getByRole('button', { name: 'Esci' }).click();
-	await expect(page.getByRole('link', { name: 'Accedi' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Accedi', exact: true })).toBeVisible();
 });
 
 test('un deck dalla ricerca dell’editor e dai risultati', async ({ page }) => {
