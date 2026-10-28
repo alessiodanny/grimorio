@@ -84,6 +84,48 @@ describe('getPrintingPrices', () => {
 		});
 	});
 
+	it('hides an out-of-scale Cardmarket low, and keeps trend and average', async () => {
+		await withTestDb(async (ctx) => {
+			const index = await seed(ctx);
+			const ajani = {
+				low: 500000,
+				trend: 0,
+				avg30: null,
+				lowFoil: 500000,
+				trendFoil: 21220,
+				avg30Foil: 21711
+			};
+			await runPrices({
+				db: ctx.db,
+				sql: ctx.sql,
+				sources: {
+					cardmarket: createFakeCardmarket({
+						714707: ajani,
+						688401: { lowFoil: 1400, trendFoil: 1200 }
+					}),
+					cardtrader: createFakeCardTrader()
+				},
+				today: '2026-10-26'
+			});
+
+			const sld = (await getCardByPrinting(ctx.db, index, 'sld', '722', 'en'))!;
+			expect((await getPrintingPrices(ctx.db, sld.printing)).cardmarket).toEqual({
+				low: null,
+				trend: 0,
+				avg30: null,
+				lowFoil: null,
+				trendFoil: 212.2,
+				avg30Foil: 217.11,
+				date: '2026-10-26'
+			});
+			const dmr = (await getCardByPrinting(ctx.db, index, 'dmr', '215', 'en'))!;
+			expect((await getPrintingPrices(ctx.db, dmr.printing)).cardmarket).toMatchObject({
+				low: fakeCardmarketLow(688401) / 100,
+				lowFoil: 14
+			});
+		});
+	});
+
 	it('is empty for a printing without prices or before the first price job', async () => {
 		await withTestDb(async (ctx) => {
 			const index = await seed(ctx);

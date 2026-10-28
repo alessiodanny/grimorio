@@ -304,3 +304,31 @@ contrastano con le sezioni sopra, vale questa.
 - **Connessioni al database:** `max_lifetime` di postgres.js è disattivato. Di default chiude le connessioni dopo 30–60
   minuti, anche quella riservata al lock del job: al primo giro reale (95 minuti) lo sblocco del lock ha mandato in crash
   il processo.
+- **Minimi fuori scala (§6.1, §7.1, misurato il 2026-10-28):** il minimo di Cardmarket è il singolo annuncio più
+  economico, e a volte è assurdo: Ajani Goldmane SLD 745 aveva `low` = `low_foil` = 5.000 € con `trend` 0 e
+  `trend_foil` 212 €, e un deck che la conteneva sembrava valere 10.000 €. Sui 126.318 prodotti della price guide, il
+  rapporto fra minimo e riferimento (il trend, 0 = nessuna vendita, altrimenti la media a 30 giorni) è:
+
+  | rapporto          | `low`   | `low_foil` |
+  | ----------------- | ------- | ---------- |
+  | ≤ 1×              | 106.257 | 67.013     |
+  | 1–2×              | 3.783   | 3.015      |
+  | 2–3×              | 371     | 328        |
+  | 3–5×              | 246     | 276        |
+  | 5–10×             | 155     | 202        |
+  | 10–20×            | 81      | 91         |
+  | 20–50×            | 85      | 74         |
+  | > 50×             | 91      | 121        |
+  | senza riferimento | 13.747  | 1.784      |
+
+  Non c'è uno stacco netto, ma sotto 5× ci sono soprattutto carte poco scambiate (Summer Magic, 30th Anniversary) con
+  un minimo plausibile; sopra 5× annunci da migliaia di euro per carte da decine (Mana Vault SLD 796★ a 100.000 € con
+  trend 700 €, Springleaf Drum BRR 118z a 10.000 € con trend 1,26 €). I `low` senza riferimento sono quasi tutti
+  prodotti solo foil, dove `low` = `low_foil`; i `low_foil` senza riferimento sono quasi tutti stampe solo normali con
+  annunci foil fantasma (Gruul Signet C16 a 1.000 € con trend normale 0,41 €).
+  **Regola** (`lowReferences`, `isOutlierLow`, `credibleLow` in `src/lib/server/prices/cardmarket.ts`): un minimo più
+  di **5 volte** il riferimento della sua finitura (senza vendite di quella finitura, quello dell'altra) è fuori scala.
+  Nell'indice (`cm`, `cmFoil`, quindi ricerca, deck e collezione) vale il riferimento; nella pagina carta il minimo non
+  si mostra, perché trend e media sono accanto. Senza nessun riferimento il minimo resta com'è (Volcanic Island di
+  Summer Magic a 15.000 € è plausibile). Sulle stampe con prezzi, la regola tocca 339 minimi normali su 99.497 e 534
+  foil su 63.630; ne restano senza giudizio 348 e 202.
