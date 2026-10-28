@@ -1,4 +1,5 @@
 import {
+	bigserial,
 	boolean,
 	date,
 	index,
@@ -170,6 +171,55 @@ export const cardtraderBlueprints = pgTable('cardtrader_blueprints', {
 	version: text('version'),
 	cardMarketIds: integer('card_market_ids').array().notNull().default([])
 });
+
+/** Stati di una traduzione in linguaggio naturale (spec fase 3 §3.1). */
+export type NlStatus =
+	'ok' | 'unsupported' | 'invalid' | 'limited' | 'budget' | 'disabled' | 'error';
+
+/**
+ * Registro della ricerca in linguaggio naturale (spec fase 3 §5.1): una riga per frase, anche dalla
+ * cache. Nessun IP né altro dato del visitatore. Si conserva 180 giorni.
+ */
+export const nlRequests = pgTable(
+	'nl_requests',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		text: text('text').notNull(),
+		locale: text('locale').notNull(),
+		status: text('status').$type<NlStatus>().notNull(),
+		query: text('query'),
+		cached: boolean('cached').notNull(),
+		model: text('model'),
+		promptVersion: text('prompt_version'),
+		attempts: smallint('attempts').notNull().default(0),
+		inputTokens: integer('input_tokens').notNull().default(0),
+		cacheReadTokens: integer('cache_read_tokens').notNull().default(0),
+		cacheWriteTokens: integer('cache_write_tokens').notNull().default(0),
+		outputTokens: integer('output_tokens').notNull().default(0),
+		costUsd: numeric('cost_usd', { precision: 10, scale: 6, mode: 'number' }).notNull().default(0),
+		latencyMs: integer('latency_ms').notNull().default(0),
+		resultCount: integer('result_count')
+	},
+	(t) => [index('nl_requests_created_at_idx').on(t.createdAt)]
+);
+
+/** Traduzioni già fatte (spec fase 3 §5.2), valide 7 giorni; solo `ok` e `unsupported`. */
+export const nlCache = pgTable(
+	'nl_cache',
+	{
+		normalizedText: text('normalized_text').notNull(),
+		locale: text('locale').notNull(),
+		model: text('model').notNull(),
+		promptVersion: text('prompt_version').notNull(),
+		status: text('status').$type<'ok' | 'unsupported'>().notNull(),
+		query: text('query').notNull(),
+		explanation: text('explanation').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		hits: integer('hits').notNull().default(0)
+	},
+	(t) => [primaryKey({ columns: [t.normalizedText, t.locale, t.model, t.promptVersion] })]
+);
 
 export type OracleCardRow = typeof oracleCards.$inferSelect;
 export type NewOracleCard = typeof oracleCards.$inferInsert;

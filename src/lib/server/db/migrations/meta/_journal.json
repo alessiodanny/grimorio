@@ -43,6 +43,13 @@
 			"when": 1793108066805,
 			"tag": "0005_price_history",
 			"breakpoints": true
+		},
+		{
+			"idx": 6,
+			"version": "7",
+			"when": 1793180421437,
+			"tag": "0006_nl",
+			"breakpoints": true
 		}
 	]
 }

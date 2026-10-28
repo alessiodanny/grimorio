@@ -112,9 +112,11 @@ export function costUsd(model: string, usage: Usage): number;   // modello scono
 - Colonne esattamente come la specifica §5.1–5.2. Indici: `nl_requests(created_at)` (spesa del giorno, pulizia),
   `nl_cache` PK `(normalized_text, locale, model, prompt_version)`.
 
-- [ ] **Step 1:** test d'integrazione che falliscono: colonne, PK, indici.
-- [ ] **Step 2:** schema e migrazione. `pnpm test:int nl-schema`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(db): registro e cache della ricerca in linguaggio naturale`.
+- [x] **Step 1:** test d'integrazione che falliscono: colonne, PK, indici.
+- [x] **Step 2:** schema e migrazione. `pnpm test:int nl-schema`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(db): registro e cache della ricerca in linguaggio naturale`.
+
+> **Fatto.** Migrazione `0006_nl.sql` generata da drizzle-kit; il tipo `NlStatus` sta in `tables.ts`.
 
 ---
 
