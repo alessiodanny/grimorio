@@ -143,6 +143,17 @@ test('una pagina inesistente è un 404 nella lingua della pagina', async ({ page
 	}
 });
 
+test('le parentesi quadre nell’indirizzo non rompono la pagina', async ({ page }) => {
+	// I browser lasciano [ e ] così come sono nella query; gli scanner chiedono percorsi come /[slug].
+	const search = await page.goto('/it/search?q=o:[bolt]');
+	expect(search?.status()).toBe(200);
+	await expect(
+		page.getByRole('navigation', { name: 'Lingua' }).getByRole('link', { name: 'English' })
+	).toHaveAttribute('href', '/en/search?q=o:%5Bbolt%5D');
+
+	expect((await page.goto('/it/[slug]'))?.status()).toBe(404);
+});
+
 test('il selettore lingua porta alla stessa pagina in inglese', async ({ page }) => {
 	await open(page, '/it/search?q=t%3Acreature');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'it');

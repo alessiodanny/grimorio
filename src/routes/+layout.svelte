@@ -5,7 +5,7 @@
 	import { page } from '$app/state';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref, locales, type Locale } from '#lib/paraglide/runtime.js';
-	import { localized } from '#lib/ui/localized.ts';
+	import { localized, pathOf } from '#lib/ui/localized.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import { provideAccent } from '#lib/ui/accent-store.svelte.ts';
 	import AccentStyle from '#lib/ui/AccentStyle.svelte';
@@ -36,7 +36,7 @@
 	});
 	const locale = $derived(getLocale());
 	const languageNames = { it: m.language_it, en: m.language_en };
-	const pathAndQuery = $derived(page.url.pathname + page.url.search);
+	const pathAndQuery = $derived(pathOf(page.url));
 	/**
 	 * Link alla stessa pagina nelle altre lingue (la query resta). Ricaricano la pagina (`data-sveltekit-reload`):
 	 * la lingua viene dall'URL e i messaggi compilati non sono reattivi, quindi una navigazione lato client

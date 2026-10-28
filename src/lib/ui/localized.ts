@@ -8,3 +8,11 @@ import { localizeHref } from '#lib/paraglide/runtime.js';
  */
 export const localized = (href: string, options?: Parameters<typeof localizeHref>[1]) =>
 	localizeHref(href, options) as '/';
+
+/**
+ * The address of a page (path and query) ready for `localized()`, with `[` and `]` percent-encoded: same
+ * address, but `resolve()` reads `[name]` as a route parameter and throws. Browsers leave the brackets as
+ * they are in a query (`?q=o:[bolt]`), and scanners ask for paths like `/[slug]`.
+ */
+export const pathOf = (url: { pathname: string; search: string }) =>
+	(url.pathname + url.search).replaceAll('[', '%5B').replaceAll(']', '%5D');
