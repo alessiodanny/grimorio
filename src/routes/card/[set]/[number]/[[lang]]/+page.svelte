@@ -1,9 +1,11 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { localized } from '#lib/ui/localized.ts';
+	import AddToDeck from '#lib/ui/AddToDeck.svelte';
 	import CardImage from '#lib/ui/CardImage.svelte';
 	import {
 		allPrintingsPath,
@@ -110,6 +112,14 @@
 				<p class="mt-1 text-text-2">
 					{displayType(detail)}{#if pt}<span class="ml-2 text-text">{pt}</span>{/if}
 				</p>
+				{#if page.data.user}
+					<!-- la stampa che si sta guardando diventa quella della riga del deck (fase 4 §6.2) -->
+					<div class="mt-3">
+						<AddToDeck
+							card={{ oracleId: detail.oracleId, name: detail.name, printingId: printing.id }}
+						/>
+					</div>
+				{/if}
 			</header>
 
 			<section class="space-y-4">

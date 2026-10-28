@@ -599,11 +599,19 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
   toast con il link al deck. Dalla scheda carta passa la stampa che si sta guardando.
 - Accessibile da tastiera (menu con frecce ed Esc, come gli altri menu del sito); non sposta il layout dei risultati.
 
-- [ ] **Step 1:** implementa; prova a mano in tutte e tre le viste dei risultati e nella scheda carta.
-- [ ] **Step 2:** `pnpm check && pnpm lint && pnpm test`. Atteso: puliti.
-- [ ] **Step 3:** commit `feat(deck): aggiungi a un deck dalla ricerca e dalla scheda carta`.
+- [x] **Step 1:** implementa; prova a mano in tutte e tre le viste dei risultati e nella scheda carta.
+- [x] **Step 2:** `pnpm check && pnpm lint && pnpm test`. Atteso: puliti.
+- [x] **Step 3:** commit `feat(deck): aggiungi a un deck dalla ricerca e dalla scheda carta`.
 
 ---
+
+> **Fatto.** `AddToDeck` è un `<details>` (Esc e clic fuori lo chiudono) che carica i deck recenti al primo
+> clic; "Nuovo deck" crea il deck e ci aggiunge la carta. Sta sull'immagine nella griglia, in fondo alla riga nella
+> vista a testo e, nella vista divisa, sopra l'anteprima (le righe lì sono opzioni di un listbox, niente pulsanti
+> dentro); nella scheda carta passa la stampa che si sta guardando. Sui telefoni il menu è un pannello in fondo allo
+> schermo; la lista della vista a testo non ha più `overflow-hidden` (tagliava il menu), gli angoli li arrotondano la
+> prima e l'ultima riga. Provato nel browser: griglia, testo, scheda carta con stampa, nuovo deck.
+
 
 ## Milestone F — Chiusura
 

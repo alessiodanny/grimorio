@@ -518,5 +518,10 @@
 	"editor_replace_heading": "Sostituisci da testo",
 	"editor_replace_help": "Le carte del deck vengono sostituite da quelle della lista; nome, formato e descrizione restano.",
 	"editor_replaced": "Carte sostituite.",
-	"editor_empty": "Il deck è vuoto: cerca una carta e premi + per aggiungerla."
+	"editor_empty": "Il deck è vuoto: cerca una carta e premi + per aggiungerla.",
+	"add_to_deck": "Aggiungi a un deck",
+	"add_to_deck_label": "Aggiungi {name} a un deck",
+	"add_to_deck_new": "Nuovo deck",
+	"add_to_deck_loading": "Caricamento…",
+	"add_to_deck_done": "{name}: una copia aggiunta a «{deck}»."
 }

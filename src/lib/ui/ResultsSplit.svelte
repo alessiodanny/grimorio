@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { MediaQuery } from 'svelte/reactivity';
 	import * as m from '#lib/paraglide/messages.js';
+	import AddToDeck from './AddToDeck.svelte';
 	import CardPreview from './CardPreview.svelte';
 	import ManaCost from './ManaCost.svelte';
 	import { powerToughness, rowDomId, shortType, type ResultRow } from './results.ts';
@@ -63,6 +65,11 @@
 		class="hidden self-start min-[900px]:sticky min-[900px]:top-4 min-[900px]:block"
 	>
 		{#key selected.printingId}
+			{#if page.data.user}
+				<div class="mb-3 flex justify-end">
+					<AddToDeck card={{ oracleId: selected.oracleId, name: selected.name }} />
+				</div>
+			{/if}
 			<CardPreview row={selected} href={href(selected)} />
 		{/key}
 	</aside>

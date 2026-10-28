@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import AddToDeck from './AddToDeck.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import { rowDomId, smallImage, type ResultRow } from './results.ts';
 
@@ -21,7 +23,7 @@
 >
 	{#each results as row (row.printingId)}
 		{@const current = row.printingId === selectedId}
-		<li>
+		<li class="relative">
 			<!-- eslint-disable svelte/no-navigation-without-resolve -- `href` arriva già risolto dalla pagina -->
 			<a
 				id={rowDomId(row)}
@@ -49,6 +51,11 @@
 				</div>
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{#if page.data.user}
+				<div class="absolute top-1.5 right-1.5">
+					<AddToDeck card={{ oracleId: row.oracleId, name: row.name }} compact />
+				</div>
+			{/if}
 		</li>
 	{/each}
 </ul>

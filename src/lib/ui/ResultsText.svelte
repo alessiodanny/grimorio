@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import AddToDeck from './AddToDeck.svelte';
 	import * as m from '#lib/paraglide/messages.js';
 	import ManaCost from './ManaCost.svelte';
 	import RulesText from './RulesText.svelte';
@@ -29,7 +31,7 @@
 
 <ul
 	aria-label={m.results_list()}
-	class="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface"
+	class="divide-y divide-border rounded-xl border border-border bg-surface"
 >
 	{#each results as row (row.printingId)}
 		{@const current = row.printingId === selectedId}
@@ -37,7 +39,7 @@
 		<li
 			id={rowDomId(row)}
 			aria-current={current ? 'true' : undefined}
-			class="border-l-2 border-transparent px-4 py-3 aria-[current=true]:border-accent aria-[current=true]:bg-accent-ink"
+			class="border-l-2 border-transparent px-4 py-3 first:rounded-t-xl last:rounded-b-xl aria-[current=true]:border-accent aria-[current=true]:bg-accent-ink"
 		>
 			<div class="flex flex-wrap items-baseline gap-x-3">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- `href` arriva già risolto dalla pagina -->
@@ -51,6 +53,9 @@
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				<ManaCost cost={row.manaCost} />
 				<span class="ml-auto text-xs text-text-2 uppercase">{row.set} {row.cn}</span>
+				{#if page.data.user}
+					<AddToDeck card={{ oracleId: row.oracleId, name: row.name }} compact />
+				{/if}
 			</div>
 			<p class="text-sm text-text-2">
 				{row.typeLine}{#if pt}<span class="ml-2 text-text">{pt}</span>{/if}

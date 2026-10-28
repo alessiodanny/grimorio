@@ -518,5 +518,10 @@
 	"editor_replace_heading": "Replace from text",
 	"editor_replace_help": "The cards of the deck are replaced by those of the list; name, format and description stay.",
 	"editor_replaced": "Cards replaced.",
-	"editor_empty": "The deck is empty: search for a card and press + to add it."
+	"editor_empty": "The deck is empty: search for a card and press + to add it.",
+	"add_to_deck": "Add to a deck",
+	"add_to_deck_label": "Add {name} to a deck",
+	"add_to_deck_new": "New deck",
+	"add_to_deck_loading": "Loading…",
+	"add_to_deck_done": "{name}: one copy added to “{deck}”."
 }
