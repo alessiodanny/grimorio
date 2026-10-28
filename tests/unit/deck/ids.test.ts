@@ -25,5 +25,6 @@ describe('deckSlug', () => {
 		expect(deckSlug('!!!')).toBe('deck');
 		expect(deckSlug('稲妻')).toBe('deck');
 		expect(deckSlug('Edit')).toBe('deck');
+		expect(deckSlug('EXPORT')).toBe('deck');
 	});
 });

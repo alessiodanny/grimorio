@@ -512,11 +512,20 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
 - SEO: `SeoHead` con titolo, descrizione (formato, numero di carte, comandante), canonico, `og:image` (copertina di
   §6.6); privato → `noindex`.
 
-- [ ] **Step 1:** test che falliscono: load di `/decks` senza sessione → redirect; pagina pubblica senza sessione con
+- [x] **Step 1:** test che falliscono: load di `/decks` senza sessione → redirect; pagina pubblica senza sessione con
   dati e senza `private`; privata altrui 404; slug sbagliato 301; export `.txt`; azione di import con anteprima e
   creazione; messaggi di legalità per ogni codice in entrambe le lingue.
-- [ ] **Step 2:** implementa; prova a mano mobile e desktop. `pnpm test:int deck-pages && pnpm check`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(deck): pagine dei deck, import e vista pubblica`.
+- [x] **Step 2:** implementa; prova a mano mobile e desktop. `pnpm test:int deck-pages && pnpm check`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(deck): pagine dei deck, import e vista pubblica`.
+
+> **Fatto.** Pagine `/decks`, `/decks/import` (anteprima e creazione come form action, senza JavaScript),
+> `/deck/<id>/<slug>` e l'export `/deck/<id>/export?format=` (anche `export` è uno slug riservato). Statistiche e
+> legalità si calcolano nel componente con `src/lib/deck/`, come farà l'editor; il raggruppamento per tipo sta in
+> `src/lib/deck/groups.ts`, i nomi dei formati in `format-names.ts`. "Nuovo deck" e "Copia" aprono per ora la vista:
+> l'editor arriva col Task 13 (anche "Modifica" punta lì). Provando un import vero è uscito un caso reale: "Swords to
+> Plowshares" è anche il retro di "Emeritus of Truce", quindi il nome intero di una carta ora vince sul nome di una
+> faccia (`names.ts`). In Commander un deck con sideboard dice "questo formato non ha sideboard".
+
 
 ### Task 12: Sitemap dei deck pubblici
 
@@ -529,12 +538,17 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
   decrescente, al massimo `SITEMAP_CHUNK_SIZE` (oltre: blocchi `decks-N.xml`, solo se serve: per ora un blocco e un
   avviso nel log oltre il limite). L'indice della sitemap lo elenca solo se c'è almeno un deck pubblico.
 
-- [ ] **Step 1:** test che falliscono: deck pubblico presente, privato assente, deck di un utente cancellato assente,
+- [x] **Step 1:** test che falliscono: deck pubblico presente, privato assente, deck di un utente cancellato assente,
   indice con e senza deck.
-- [ ] **Step 2:** implementa. `pnpm test:int sitemap`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(seo): sitemap dei deck pubblici`.
+- [x] **Step 2:** implementa. `pnpm test:int sitemap`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(seo): sitemap dei deck pubblici`.
 
 ---
+
+> **Fatto.** `decks.xml` (fino a `SITEMAP_CHUNK_SIZE` deck, con `lastmod`; oltre, un avviso nel log) e
+> l'indice che lo elenca solo se c'è almeno un deck pubblico. Committato insieme al Task 11: i test delle pagine e
+> della sitemap stanno nello stesso file.
+
 
 ## Milestone E — Editor
 

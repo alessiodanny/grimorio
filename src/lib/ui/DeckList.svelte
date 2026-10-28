@@ -1,0 +1,129 @@
+<script lang="ts" generics="E extends DeckEntry">
+	import type { Snippet } from 'svelte';
+	import { resolve } from '$app/paths';
+	import * as m from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { groupDeck, type GroupKey } from '#lib/deck/groups.ts';
+	import type { Board, DeckEntry } from '#lib/deck/types.ts';
+	import { localized } from './localized.ts';
+	import ManaCost from './ManaCost.svelte';
+	import { cardPath, smallImage } from './results.ts';
+
+	/**
+	 * Le carte di un deck per riquadro e tipo (fase 4 §6.4), a righe o a immagini. `actions` aggiunge
+	 * controlli a ogni riga (l'editor); senza, la lista è in sola lettura.
+	 */
+	let {
+		entries,
+		view = 'list',
+		actions
+	}: { entries: E[]; view?: 'list' | 'images'; actions?: Snippet<[E]> } = $props();
+
+	const BOARD_LABELS: Record<Board, () => string> = {
+		commander: m.board_commander,
+		main: m.board_main,
+		side: m.board_side,
+		maybe: m.board_maybe
+	};
+	const GROUP_LABELS: Record<GroupKey, () => string> = {
+		creature: m.type_creature,
+		planeswalker: m.type_planeswalker,
+		battle: m.type_battle,
+		artifact: m.type_artifact,
+		enchantment: m.type_enchantment,
+		instant: m.type_instant,
+		sorcery: m.type_sorcery,
+		land: m.type_land,
+		other: m.type_other
+	};
+	const boards = $derived(groupDeck(entries));
+	const euro = $derived(new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }));
+	const href = (e: E) => (e.card?.printing ? resolve(localized(cardPath(e.card.printing))) : null);
+</script>
+
+{#each boards as board (board.board)}
+	<section class="mt-6 first:mt-0" aria-label={BOARD_LABELS[board.board]()}>
+		<h2 class="border-b border-border pb-1 text-lg font-semibold">
+			{BOARD_LABELS[board.board]()}
+			<span class="text-sm font-normal text-text-2">({board.count})</span>
+		</h2>
+		{#if view === 'list'}
+			<div class="mt-2 gap-x-8 sm:columns-2">
+				{#each board.groups as group (group.key)}
+					<div class="mb-4 break-inside-avoid">
+						<h3 class="text-sm font-semibold text-text-2">
+							{GROUP_LABELS[group.key]()} ({group.count})
+						</h3>
+						<ul class="mt-1">
+							{#each group.rows as row (row.board + row.cardName)}
+								{@const link = href(row)}
+								<li class="group relative flex items-center gap-2 py-0.5 text-sm">
+									<span class="w-7 shrink-0 text-right text-text-2 tabular-nums"
+										>{row.quantity}</span
+									>
+									{#if link}
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() in href() -->
+										<a class="min-w-0 truncate hover:text-accent" href={link}>{row.card?.name}</a>
+									{:else}
+										<span class="min-w-0 truncate text-text-2"
+											>{row.card?.name ?? `${row.cardName} (${m.deck_unknown_card()})`}</span
+										>
+									{/if}
+									<span class="ml-auto shrink-0"><ManaCost cost={row.card?.manaCost} /></span>
+									<span class="w-16 shrink-0 text-right text-xs text-text-2 tabular-nums">
+										{row.card?.priceCm != null ? euro.format(row.card.priceCm) : ''}
+									</span>
+									{@render actions?.(row)}
+									{#if row.card?.image}
+										<!-- Anteprima al passaggio del mouse (solo con un puntatore preciso). -->
+										<img
+											src={smallImage(row.card.image)}
+											alt=""
+											loading="lazy"
+											width="146"
+											height="204"
+											class="pointer-events-none absolute top-0 left-10 z-10 hidden w-36 rounded-[4.5%] shadow-lg pointer-fine:group-hover:block"
+										/>
+									{/if}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/each}
+			</div>
+		{:else}
+			<ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3">
+				{#each board.groups.flatMap((g) => g.rows) as row (row.board + row.cardName)}
+					{@const link = href(row)}
+					<li class="relative">
+						{#if row.card?.image}
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() in href() -->
+							<a href={link}>
+								<img
+									src={row.card.image}
+									alt={row.card.name}
+									loading="lazy"
+									width="488"
+									height="680"
+									class="h-auto w-full rounded-[4.5%] bg-surface"
+								/>
+							</a>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						{:else}
+							<div
+								class="flex aspect-[488/680] items-center justify-center rounded-[4.5%] bg-surface p-2 text-center text-sm text-text-2"
+							>
+								{row.card?.name ?? row.cardName}
+							</div>
+						{/if}
+						<span
+							class="absolute top-2 left-2 rounded bg-bg/85 px-1.5 text-sm font-semibold tabular-nums"
+							>×{row.quantity}</span
+						>
+						{#if actions}<div class="mt-1">{@render actions(row)}</div>{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+{/each}

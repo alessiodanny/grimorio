@@ -6,6 +6,7 @@ import { buildMiniIndex } from '../search/mini-index.ts';
 const index = buildMiniIndex();
 const resolve = (text: string) => resolveNames(index, parseDeckText(text).lines);
 const nameOf = (oracleId: string) => index.byOracleId.get(oracleId)!.name;
+const oracle = (name: string) => index.cards.find((c) => c.name === name)!.oracleId;
 
 describe('nameKey', () => {
 	it('ignores case, accents and how the split is written', () => {
@@ -50,6 +51,25 @@ describe('resolveNames', () => {
 		);
 		expect(resolved.map((r) => r.printingId)).toEqual([fdc.id, null, null]);
 		expect(warnings).toEqual([{ line: 2, code: 'printing-not-found', name: 'Lightning Bolt' }]);
+	});
+
+	it('prefers a full card name to a face of another card', () => {
+		// Fire // Ice has a face "Fire": a made-up card named "Fire" must win over it
+		const fire = {
+			...index.byOracleId.get(oracle('Lightning Bolt'))!,
+			oracleId: 'fire-card',
+			name: 'Fire'
+		};
+		const withFire = {
+			...index,
+			cards: [...index.cards, { ...fire, faces: [{ ...fire.faces[0], name: 'Fire' }] }]
+		};
+		const { resolved, warnings } = resolveNames(withFire, parseDeckText('1 Fire').lines);
+		expect(resolved[0].oracleId).toBe('fire-card');
+		expect(warnings).toEqual([]);
+		expect(resolveNames(index, parseDeckText('1 Fire').lines).resolved[0].cardName).toBe(
+			'Fire // Ice'
+		);
 	});
 
 	it('falls back to tokens and other extras when no playable card has the name', () => {

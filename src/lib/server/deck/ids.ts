@@ -17,7 +17,10 @@ export function newDeckId(): string {
 
 const SLUG_MAX = 60;
 
-/** The deck name as a URL segment: ASCII, lowercase, dashes. Never `edit` (that is the editor). */
+/** Segments of the deck routes next to the slug: `/deck/<id>/edit`, `/deck/<id>/export`. */
+const RESERVED = new Set(['edit', 'export']);
+
+/** The deck name as a URL segment: ASCII, lowercase, dashes; never one of the other deck routes. */
 export function deckSlug(name: string): string {
 	const slug = name
 		.normalize('NFKD')
@@ -27,5 +30,5 @@ export function deckSlug(name: string): string {
 		.replace(/^-+|-+$/g, '')
 		.slice(0, SLUG_MAX)
 		.replace(/-+$/, '');
-	return slug === '' || slug === 'edit' ? 'deck' : slug;
+	return slug === '' || RESERVED.has(slug) ? 'deck' : slug;
 }

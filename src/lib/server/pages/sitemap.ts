@@ -39,8 +39,11 @@ const PREFIX: Record<Locale, string> = {
 	en: localizeHref('/', { locale: 'en' })
 };
 
-/** Un `<url>` per lingua, ciascuno con i link `hreflang` a tutte le lingue (e `x-default` = inglese). */
-function urlEntries(origin: string, path: string): string {
+/**
+ * Un `<url>` per lingua, ciascuno con i link `hreflang` a tutte le lingue (e `x-default` = inglese);
+ * `lastmod` (data ISO) solo dove la conosciamo (i deck).
+ */
+function urlEntries(origin: string, path: string, lastmod?: string): string {
 	const href = (locale: Locale) => `${origin}${PREFIX[locale]}${path}`;
 	const alternates = [
 		...LOCALES.map(
@@ -49,8 +52,9 @@ function urlEntries(origin: string, path: string): string {
 		),
 		`<xhtml:link rel="alternate" hreflang="x-default" href="${escapeXml(href('en'))}"/>`
 	].join('');
+	const modified = lastmod ? `<lastmod>${lastmod}</lastmod>` : '';
 	return LOCALES.map(
-		(locale) => `<url><loc>${escapeXml(href(locale))}</loc>${alternates}</url>`
+		(locale) => `<url><loc>${escapeXml(href(locale))}</loc>${modified}${alternates}</url>`
 	).join('\n');
 }
 
@@ -68,15 +72,17 @@ export function cardChunkCount(index: SearchIndex, chunkSize: number = SITEMAP_C
 	return Math.max(1, Math.ceil(cardPaths(index).length / chunkSize));
 }
 
-/** `/sitemap.xml`: l'indice dei file di carte e di quello delle espansioni. */
+/** `/sitemap.xml`: l'indice dei file di carte, di quello delle espansioni e, se ce ne sono, dei deck pubblici. */
 export function renderSitemapIndex(
 	origin: string,
 	index: SearchIndex,
-	chunkSize: number = SITEMAP_CHUNK_SIZE
+	chunkSize: number = SITEMAP_CHUNK_SIZE,
+	hasDecks = false
 ): string {
 	const files = [
 		...Array.from({ length: cardChunkCount(index, chunkSize) }, (_, n) => `cards-${n}.xml`),
-		'sets.xml'
+		'sets.xml',
+		...(hasDecks ? ['decks.xml'] : [])
 	];
 	const entries = files
 		.map((file) => `<sitemap><loc>${escapeXml(`${origin}/sitemap/${file}`)}</loc></sitemap>`)
@@ -105,6 +111,27 @@ export function renderCardsSitemap(
 export function renderSetsSitemap(origin: string, codes: readonly string[]): string {
 	const paths = ['/sets', ...codes.map((code) => `/sets/${encodeURIComponent(code)}`)];
 	return urlset(paths.map((path) => urlEntries(origin, path)).join('\n'));
+}
+
+/** Deck pubblici per `decks.xml` (fase 4 §6.6): uno solo file, al massimo `SITEMAP_CHUNK_SIZE`. */
+export const DECKS_SITEMAP_MAX = SITEMAP_CHUNK_SIZE;
+
+/** `decks.xml`: i deck pubblici, i più recenti per primi, con la data dell'ultima modifica. */
+export function renderDecksSitemap(
+	origin: string,
+	decks: ReadonlyArray<{ id: string; slug: string; updatedAt: Date }>
+): string {
+	return urlset(
+		decks
+			.map((d) =>
+				urlEntries(
+					origin,
+					`/deck/${d.id}/${encodeURIComponent(d.slug)}`,
+					d.updatedAt.toISOString().slice(0, 10)
+				)
+			)
+			.join('\n')
+	);
 }
 
 const CACHE_CONTROL = 'public, max-age=86400';
