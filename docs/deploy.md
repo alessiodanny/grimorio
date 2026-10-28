@@ -113,6 +113,7 @@ Variabili da impostare (l'elenco completo, commentato, è in `deploy/.env.exampl
 - `CARDTRADER_TOKEN`: il token dell'API CardTrader (vedi "Prezzi" sotto). Facoltativo: senza, il job dei prezzi salta
   CardTrader e il sito usa solo i prezzi Cardmarket e Scryfall.
 - `PRICES_HEALTHCHECK_URL`, `CARDMARKET_AFFILIATE_PARAMS`, `CARDTRADER_AFFILIATE_PARAMS`: facoltative, vedi "Prezzi".
+- `ANTHROPIC_API_KEY` e le `NL_*`: facoltative, vedi "Ricerca in linguaggio naturale".
 - `S3_*`: bucket e chiavi dell'object storage per i backup (R2, Backblaze B2, Hetzner Object Storage, Wasabi...).
   Crea il bucket a mano e usa una chiave limitata a quel bucket.
 
@@ -184,6 +185,33 @@ viene salvata e i prezzi del giorno prima restano.
   che diventano `rel="sponsored"`. Vuote, i link sono normali.
 - **Storico:** ogni cambiamento resta 12 mesi, poi un valore a settimana; la compattazione gira con il job. Il primo
   giorno occupa circa 40 MB, i successivi solo i prezzi cambiati.
+### Ricerca in linguaggio naturale
+
+L'interruttore "Sintassi / Linguaggio naturale" compare solo se c'è `ANTHROPIC_API_KEY`: Claude traduce la frase in una
+query, il motore la esegue. Senza chiave il sito funziona com'è.
+
+1. Crea una **chiave API dedicata a Tapped** nella console Anthropic e mettila in `ANTHROPIC_API_KEY` nel `.env` del VPS,
+   poi `docker compose -f deploy/docker-compose.prod.yml up -d` (ricrea `app`).
+2. Imposta anche un **limite di spesa** sull'account o sul workspace nella console Anthropic: è l'ultima rete di
+   sicurezza se il codice sbagliasse i conti.
+3. Valori di default (lasciare vuote le variabili per usarli): modello `claude-haiku-5-5` con effort `low` (scelto con
+   l'eval: 79/86 frasi traducibili giuste, 12/12 impossibili riconosciute, circa 0,00008 $ a frase), 10 traduzioni
+   nuove l'ora per IP (`NL_RATE_LIMIT_PER_HOUR`), **1 $ al giorno** (`NL_DAILY_BUDGET_USD`): raggiunto il tetto la
+   modalità si ferma fino alla mezzanotte UTC e la ricerca normale continua. Le frasi già tradotte (cache di 7 giorni)
+   non costano e non contano nel limite.
+4. Per cambiare modello: `NL_MODEL=claude-sonnet-5-5` (o `claude-opus-5-5`) e `up -d`. Prima conviene misurarlo in
+   locale con `pnpm nl:eval --model <id>` (spende credito: qualche centesimo con Haiku, di più con gli altri).
+5. Spesa e qualità si leggono dal registro (le frasi restano 180 giorni, senza IP):
+
+   ```bash
+   c="docker compose -f deploy/docker-compose.prod.yml"
+   $c exec postgres psql -U tapped -d tapped -c "SELECT date_trunc('day', created_at) AS giorno, count(*), sum(cost_usd) FROM nl_requests GROUP BY 1 ORDER BY 1 DESC LIMIT 14"
+   # frasi da guardare: query rifiutate dal parser o che non trovano nulla
+   $c exec postgres psql -U tapped -d tapped -c "SELECT created_at, text, status, query, result_count FROM nl_requests WHERE status IN ('invalid','error') OR result_count = 0 ORDER BY id DESC LIMIT 30"
+   ```
+
+   Sono la base per migliorare il prompt (`src/lib/server/nl/prompt.ts`, `examples.ts`) e il set dell'eval.
+
 - **Finestra notturna:** fra le 03:30 e le 06:45 UTC girano backup, import e prezzi. Evita di fare deploy in quella
   finestra: il riavvio del `worker` interrompe il job (la riga in `import_runs` resta `running`; il giro della notte dopo
   riparte da capo).

@@ -418,10 +418,14 @@ lanciarlo, mostra al proprietario modello, numero di frasi e costo stimato e asp
   nl_requests GROUP BY 1 ORDER BY 1 DESC`).
 - README: `pnpm nl:eval` (e che costa).
 
-- [ ] **Step 1:** aggiorna i file; `docker compose -f deploy/docker-compose.prod.yml config` (con un `IMAGE_TAG` di
+- [x] **Step 1:** aggiorna i file; `docker compose -f deploy/docker-compose.prod.yml config` (con un `IMAGE_TAG` di
   prova) non dà errori.
-- [ ] **Step 2:** `pnpm check && pnpm lint && pnpm test && pnpm test:int && pnpm test:e2e`. Atteso: tutto PASS.
-- [ ] **Step 3:** commit `chore(deploy): ricerca in linguaggio naturale`.
+- [x] **Step 2:** `pnpm check && pnpm lint && pnpm test && pnpm test:int && pnpm test:e2e`. Atteso: tutto PASS.
+- [x] **Step 3:** commit `chore(deploy): ricerca in linguaggio naturale`.
+
+> **Fatto, 2026-10-28. Fase 3 completa.** Verifica finale: 618 unit, 137 integrazione, 18 e2e, `check` e `lint`
+> puliti. Un primo giro dei test d'integrazione è andato in timeout con la macchina a carico 28 (un dev server
+> incastrato al 100% di CPU): fermato quello, 137/137.
 
 ---
 

@@ -210,3 +210,25 @@ La pagina privacy aggiunge una sezione **Ricerca in linguaggio naturale**:
   toast.
 - Il costo per ricerca dipende dalla lunghezza del prompt di sistema e dalla quota servita dalla cache: si misura con
   l'eval e poi dal registro.
+
+## 14. Deviazioni accettate in implementazione
+
+Differenze tra questa specifica e il codice (piano, Task 1–13). Dove contrastano con le sezioni sopra, vale questa.
+
+- **Modello (§2, §7, §11):** l'eval ha scelto **Claude Haiku 5.5, effort `low`** (79/86 frasi traducibili, 12/12
+  impossibili, circa 0,00008 $ a frase): è il default, quindi la modalità si accende con la sola `ANTHROPIC_API_KEY`;
+  `NL_MODEL` serve solo per cambiarlo.
+- **Secondo tentativo (§4):** è una nuova richiesta di un solo turno con la query rifiutata e l'errore del parser, non la
+  continuazione della conversazione: rimandare una risposta senza i suoi blocchi di ragionamento modificherebbe la
+  cronologia, che questi modelli possono rifiutare.
+- **Registro (§5.1):** si registrano solo le traduzioni (anche dalla cache); `limited`, `budget` e `disabled` no.
+- **IP in memoria (§6, §9):** il limite della modalità ha una finestra di un'ora, quindi l'IP resta in memoria fino a
+  un'ora (pulizia ogni 10 minuti); la pagina privacy lo dice.
+- **Riquadro (§8):** la spiegazione compare solo se la query dell'URL è ancora quella tradotta; una nuova ricerca con
+  la sintassi toglie `ai` dall'URL. In modalità naturale pallini colore e pannello filtri sono nascosti, perché
+  scrivono sintassi.
+- **Prompt (§4):** oltre a guida ed esempi contiene regole sulla sintassi ricavate dagli errori del primo giro
+  dell'eval (tipi con `t:`, "o" tra colori, identità dei comandanti, testo oracle breve, negazione solo se chiesta, nomi
+  esatti con `!"…"`).
+- **Test e2e (§10):** il traduttore finto sta in `src/lib/server/nl/fake-translator.ts` e si attiva solo con
+  `TAPPED_FAKE_TRANSLATOR=1`, che il deploy non imposta mai.

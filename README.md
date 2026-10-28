@@ -24,6 +24,10 @@ pnpm dev
 - `pnpm run prices` - the nightly price job (`node worker/prices.ts`): the Cardmarket price guide (public, ~26 MB) and,
   with `CARDTRADER_TOKEN` (account currency EUR), the CardTrader marketplace (~10 GB, 20-95 minutes). Without the token
   CardTrader is skipped. `pnpm seed:fixtures` also loads made-up prices for the mini fixtures.
+- `pnpm nl:eval` - eval of the natural-language search (`tests/nl/phrases.json`): translates every phrase with Claude and
+  compares the cards found with the reference query on the local database. `--check` validates the references for
+  free; any other run **spends Anthropic credit** (`--model`, `--effort`, `--limit`, `--ids`). Needs
+  `ANTHROPIC_API_KEY`, which also turns the "Natural language" mode on in `pnpm dev`.
 - `pnpm symbols:refresh` - re-downloads the official mana symbols from Scryfall into `static/symbols/`.
 - `pnpm db:generate` / `pnpm db:migrate` - create / apply Drizzle migrations (`src/lib/server/db/migrations`).
 

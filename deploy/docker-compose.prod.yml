@@ -36,6 +36,12 @@ services:
       # Optional affiliate params appended to the shop links of the card page.
       CARDMARKET_AFFILIATE_PARAMS: ${CARDMARKET_AFFILIATE_PARAMS:-}
       CARDTRADER_AFFILIATE_PARAMS: ${CARDTRADER_AFFILIATE_PARAMS:-}
+      # Natural-language search (phase 3): off without the key; defaults in src/lib/server/nl/config.ts.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      NL_MODEL: ${NL_MODEL:-}
+      NL_EFFORT: ${NL_EFFORT:-}
+      NL_RATE_LIMIT_PER_HOUR: ${NL_RATE_LIMIT_PER_HOUR:-}
+      NL_DAILY_BUDGET_USD: ${NL_DAILY_BUDGET_USD:-}
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: '1'
       # The nightly reload builds the new index while the old one still serves (~1.7 GB heap at
