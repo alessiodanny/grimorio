@@ -54,6 +54,9 @@ export RCLONE_CONFIG_TAPPED_SECRET_ACCESS_KEY="$S3_SECRET_ACCESS_KEY"
 export RCLONE_CONFIG_TAPPED_REGION="${S3_REGION:-auto}"
 # The bucket already exists: don't try to create it (keys scoped to one bucket can't).
 export RCLONE_CONFIG_TAPPED_NO_CHECK_BUCKET=true
+# Skip the HEAD rclone sends after an upload: on R2 it carries `?versionId=`, which answers 501 Not
+# Implemented and makes every first attempt fail (the object was already there). The `lsf` below checks it.
+export RCLONE_CONFIG_TAPPED_NO_HEAD=true
 
 name="tapped-$(date -u +%Y%m%dT%H%M%SZ).dump"
 tmp="$(mktemp "${TMPDIR:-/tmp}/${name}.XXXXXX")"
