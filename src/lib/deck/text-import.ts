@@ -16,6 +16,8 @@ export interface ParsedLine {
 	/** Set code (lowercase) and collector number, when the line has them (Arena, Moxfield). */
 	set?: string;
 	cn?: string;
+	/** `*F*` (foil) or `*E*` (etched) after the number, as Moxfield writes them; the collection uses it. */
+	finish?: 'foil' | 'etched';
 }
 
 export interface LineError {
@@ -46,9 +48,9 @@ function header(line: string): { board: Board | null } | undefined {
 	return undefined;
 }
 
-// "4 Name", "4x Name", "1 Name (M10) 146", "1 Name (2X2) 12 *F*", "SB: 2 Name"
+// "4 Name", "4x Name", "1 Name (M10) 146", "1 Name (2X2) 12 *F*" (Moxfield: *F* foil, *E* etched), "SB: 2 Name"
 const CARD_RE =
-	/^(?:(\d+)\s*x?\s+)?(.+?)(?:\s+\(([A-Za-z0-9]{2,8})\)(?:\s+([^\s()*]+))?)?(?:\s+\*[A-Z]+\*)*$/;
+	/^(?:(\d+)\s*x?\s+)?(.+?)(?:\s+\(([A-Za-z0-9]{2,8})\)(?:\s+([^\s()*]+))?)?((?:\s+\*[A-Z]+\*)*)$/;
 
 export function parseDeckText(text: string): { lines: ParsedLine[]; errors: LineError[] } {
 	const rows = text.replace(/\r\n?/g, '\n').split('\n');
@@ -104,7 +106,12 @@ export function parseDeckText(text: string): { lines: ParsedLine[]; errors: Line
 			quantity,
 			name: match[2].trim(),
 			...(match[3] ? { set: match[3].toLowerCase() } : {}),
-			...(match[4] ? { cn: match[4] } : {})
+			...(match[4] ? { cn: match[4] } : {}),
+			...(/\*E\*/.test(match[5])
+				? { finish: 'etched' as const }
+				: /\*F\*/.test(match[5])
+					? { finish: 'foil' as const }
+					: {})
 		});
 	});
 	return { lines, errors };

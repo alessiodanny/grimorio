@@ -83,8 +83,13 @@ src/lib/ui/MissingCards.svelte        "Mancano N carte" nella vista e nell'edito
   con l'elenco da verificare appena arriva un file vero:
   - ManaBox: `Name,Set code,Set name,Collector number,Foil,Rarity,Quantity,ManaBox ID,Scryfall ID,Purchase price,
     Misprint,Altered,Condition,Language,Purchase price currency`;
-  - Moxfield: `Count,Tradelist Count,Name,Edition,Condition,Language,Foil,Tags,Last Modified,Collector Number,Alter,
-    Proxy,Purchase Price`;
+  - Moxfield: **non esporta un CSV** (verificato dal proprietario il 2026-10-28) ma una lista di testo, quella dei deck:
+    `1 Impact Tremors (FDN) 717 *F*` (`*F*` foil, `*E*` etched). Il file d'esempio vero è
+    `tests/fixtures/collection/moxfield.txt` (100 righe): sui dati completi del 2026-10-28 tutte e 100 trovano carta e
+    stampa esatta, comprese The List (`PLST BFZ-164`), le promo con lettera (`4p`, `76s`, `114d`) e i nomi con una sola
+    barra (`Drowner of Truth / Drowned Jungle`). Le colonne CSV `Count,Tradelist Count,Name,Edition,Condition,
+    Language,Foil,Tags,Last Modified,Collector Number,Alter,Proxy,Purchase Price` restano solo per l'export verso
+    Moxfield, che le importa;
   - Deckbox: `Count,Tradelist Count,Name,Edition,Edition Code,Card Number,Condition,Language,Foil,Signed,Artist Proof,
     Altered Art,Misprint,Promo,Textless,My Price` (le colonne extra dipendono dalle scelte nell'export);
   - Dragon Shield: prima riga `sep=,`, poi `Folder Name,Quantity,Trade Quantity,Card Name,Set Code,Set Name,
@@ -95,9 +100,14 @@ src/lib/ui/MissingCards.svelte        "Mancano N carte" nella vista e nell'edito
   BOM, riga `sep=X`, delimitatore `,` o `;` (scelto dalla prima riga), righe vuote saltate, righe con colonne in meno
   completate con stringhe vuote. Niente librerie.
 
+- **Liste di testo:** l'import della collezione accetta anche una lista come quella dei deck (Moxfield, Arena, lista
+  semplice): `parseDeckText` legge già set, numero e ora `*F*`/`*E*`; lingua inglese e Near Mint, i riquadri si
+  ignorano (tutto va in collezione). Il formato si riconosce dal contenuto: se la prima riga non vuota è una riga di
+  carta (`<quantità> <nome>`), è una lista; altrimenti CSV.
+
 - [ ] **Step 1:** chiedi i file al proprietario; prepara le fixture e il README.
-- [ ] **Step 2:** test del parser che falliscono (casi sopra, un campo con virgola e virgolette, `\r\n`).
-- [ ] **Step 3:** implementa. `pnpm test -- collection`. Atteso: PASS.
+- [x] **Step 2:** test del parser che falliscono (casi sopra, un campo con virgola e virgolette, `\r\n`).
+- [x] **Step 3:** implementa. `pnpm test -- collection`. Atteso: PASS.
 - [ ] **Step 4:** commit `feat(collection): file d'esempio e parser CSV`.
 
 ### Task 2: Riconoscimento dei formati
@@ -111,7 +121,7 @@ src/lib/ui/MissingCards.svelte        "Mancano N carte" nella vista e nell'edito
 ```ts
 export type Finish = 'nonfoil' | 'foil' | 'etched';
 export type Condition = 'M' | 'NM' | 'SP' | 'MP' | 'PL' | 'PO';
-export type CsvApp = 'tapped' | 'manabox' | 'moxfield' | 'archidekt' | 'deckbox' | 'dragonshield' | 'generic';
+export type CsvApp = 'tapped' | 'manabox' | 'moxfield' | 'archidekt' | 'deckbox' | 'dragonshield' | 'generic' | 'text';
 export interface CollectionRowInput {
 	line: number;                 // riga del file (1 = intestazione)
 	quantity: number;
@@ -139,8 +149,10 @@ export function readRows(app: CsvApp, header: string[], rows: string[][]):
   `normal`, vuoto → nonfoil). Valore sconosciuto: default (inglese, NM, nonfoil) e un avviso sulla riga.
 - Quantità non intera, zero o oltre 9999: errore di riga `quantity`.
 
+- Il formato `text` passa da `parseDeckText` (Task 1) e diventa `CollectionRowInput` con nome, set, numero e finitura.
+
 - [ ] **Step 1:** test che falliscono, uno per fixture (app riconosciuta, righe lette come atteso) più colonne in ordine
-  diverso, intestazione sconosciuta, valori sconosciuti con avviso, `generic`.
+  diverso, intestazione sconosciuta, valori sconosciuti con avviso, `generic`, una lista di testo (`moxfield.txt`).
 - [ ] **Step 2:** implementa. `pnpm test -- collection`. Atteso: PASS.
 - [ ] **Step 3:** commit `feat(collection): riconoscimento dei CSV delle app`.
 

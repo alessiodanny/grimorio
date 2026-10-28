@@ -65,6 +65,18 @@ describe('parseDeckText', () => {
 		]);
 	});
 
+	it('reads the foil and etched markers of Moxfield', () => {
+		const { lines } = parseDeckText(
+			"1 Impact Tremors (FDN) 717 *F*\n1 Sol Ring (CMM) 400 *E*\n1 Ugin's Binding (PMH3) 76s *F*\n1 Brood Monitor (PLST) BFZ-164"
+		);
+		expect(lines.map((l) => [l.name, l.set, l.cn, l.finish ?? null])).toEqual([
+			['Impact Tremors', 'fdn', '717', 'foil'],
+			['Sol Ring', 'cmm', '400', 'etched'],
+			["Ugin's Binding", 'pmh3', '76s', 'foil'],
+			['Brood Monitor', 'plst', 'BFZ-164', null]
+		]);
+	});
+
 	it('puts the companion in the sideboard', () => {
 		expect(brief('Companion\n1 Lurrus of the Dream-Den\nDeck\n4 Ornithopter')).toEqual([
 			['side', 1, 'Lurrus of the Dream-Den', null, null],

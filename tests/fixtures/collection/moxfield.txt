@@ -1,0 +1,100 @@
+1 Azlask, the Swelling Scourge (M3C) 9
+1 Abstruse Appropriation (MH3) 177
+1 Adarkar Wastes (BLC) 291
+1 All Is Dust (FDC) 9
+1 Anointed Procession (AKH) 2
+1 Arcane Signet (TMC) 57
+1 Ashnod's Altar (BRR) 4
+1 Atreus, Impulsive Son (SLD) 2212
+1 Awakening Zone (SOC) 262
+1 Blisterpod (BFZ) 163
+1 Blood Artist (EMA) 81
+1 Bonders' Enclave (FDC) 297
+1 Brood Birthing (ROE) 138
+1 Brood Monitor (PLST) BFZ-164
+1 Brushland (FIC) 377
+1 Cascading Cataracts (AKH) 240
+1 Catacomb Sifter (BFZ) 201
+1 Caves of Koilos (FRC) 66
+1 Chromatic Lantern (FRC) 54
+1 Command Tower (TMC) 63
+1 Corpsehatch (PLST) DDP-50
+1 Drowner of Truth / Drowned Jungle (MH3) 253
+1 Echoes of Eternity (PMH3) 4p
+1 Eldrazi Confluence (M3C) 32
+1 Eldrazi Monument (PLST) CMA-216
+1 Eldrazi Repurposer (MH3) 150
+1 Eldrazi Skyspawner (BFZ) 58
+1 Eldrazi Temple (MM2) 240
+1 Eldritch Immunity (M3C) 33
+1 Emrakul's Hatcher (PLST) DDP-59
+1 Emrakul's Messenger (MH3) 61
+1 Eye of Ugin (SPG) 159
+1 Eyeless Watcher (BFZ) 166
+1 Ezuri, Claw of Progress (C15) 44
+1 Forest (UST) 216
+1 Forsaken Monument (FDC) 258
+1 From Beyond (BFZ) 167
+1 Glaring Fleshraker (MH3) 7
+1 Glimpse the Impossible (MH3) 124
+1 Growth Spasm (ROE) 186
+1 Idol of False Gods (MH3) 210
+1 Idol of Oblivion (PLST) BLC-277
+1 Impact Tremors (FDN) 717 *F*
+1 Island (UST) 213
+1 Karn's Bastion (NCC) 410
+1 Karplusan Forest (M3C) 351
+1 Kozilek's Command (MH3) 11
+1 Kozilek's Predator (2XM) 173
+1 Kozilek's Unsealing (MH3) 65
+1 Kratos, Stoic Father (SLD) 2213
+1 Llanowar Wastes (C20) 286
+1 Malevolent Rumble (MH3) 161
+1 Meren of Clan Nel Toth (C15) 49
+1 Minthara, Merciless Soul (CLB) 286
+1 Moldervine Reclamation (M20) 214
+1 Mountain (UST) 215
+1 Nest Invader (PC2) 69
+1 Otharri, Suns' Glory (ONC) 3
+1 Parallel Lives (ISD) 199
+1 Pawn of Ulamog (PLST) ROE-122
+1 Phyrexian Altar (INV) 306
+1 Pitiless Plunderer (PLST) RIX-81
+1 Plains (UST) 212
+1 Propagator Drone (MH3) 167
+1 Rapacious One (CMM) 249
+1 Renewed Solidarity (DRC) 7
+1 Ruins of Oran-Rief (OGW) 176
+1 Sanctum of Ugin (BFZ) 242
+1 Secluded Courtyard (LCC) 350
+1 Second Harvest (INR) 417
+1 Shivan Reef (DDU) 70
+1 Shrine of the Forsaken Gods (MKC) 292
+1 Skullclamp (DST) 140
+1 Smothering Abomination (SOC) 226
+1 Sol Ring (NCC) 379
+1 Spawn-Gang Commander (MH3) 140
+1 Spawning Bed (BFZ) 248
+1 Sulfurous Springs (FRC) 85
+1 Swamp (UST) 214
+1 Talisman of Dominance (FRC) 62
+1 Talisman of Resilience (M3C) 314
+1 Talisman of Unity (MRD) 257
+1 Thran Dynamo (BLC) 290
+1 Three Tree City (PBLB) 260p
+1 Tomb of the Spirit Dragon (M3C) 397
+1 Tranquil Landscape (MH3) 231
+1 Twisted Landscape (MH3) 232
+1 Ugin, the Ineffable (M3C) 160
+1 Ugin's Binding (PMH3) 76s *F*
+1 Ugin's Labyrinth (PMH3) 233p
+1 Ulalek, Fused Atrocity (M3C) 4
+1 Underground River (FRC) 87
+1 Unfathomable Truths (MH3) 77
+1 Urza's Mine (CHR) 114d
+1 Urza's Power Plant (8ED) 329
+1 Urza's Tower (8ED) 330
+1 Void Shatter (OGW) 49
+1 Writhing Chrysalis (MH3) 208
+1 Yavimaya Coast (M3C) 410
+1 Zulaport Cutthroat (A25) 117
