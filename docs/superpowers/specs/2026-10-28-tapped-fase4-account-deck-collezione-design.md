@@ -436,3 +436,27 @@ vale questa.
 - **Intestazione:** sotto i 400 px la scritta "Tapped" lascia il posto al solo simbolo, per far stare "Accedi".
 - **Privacy (§9):** con l'accesso attivo cambiano anche introduzione e descrizione della pagina ("nessun account,
   nessun cookie" non sarebbe più vero).
+
+## 15. Deviazioni accettate in implementazione (tappa B)
+
+Differenze tra questa specifica e il codice (piano della tappa B, Task 1–14). Dove contrastano con le sezioni sopra,
+vale questa.
+
+- **Formati d'import (§7.3):** Moxfield non esporta un CSV ma una lista di testo (`1 Nome (SET) numero *F*`): l'import
+  della collezione accetta quindi anche le liste di testo (finitura da `*F*`/`*E*`, inglese, Near Mint). Archidekt e
+  Deckbox, negli export veri ricevuti, danno CSV di deck: senza intestazione (`quantità,nome`) e `Count,Name,Section`.
+  Le colonne si riconoscono per alias, non per intestazioni fisse; ManaBox e Dragon Shield hanno file d'esempio
+  scritti a mano, da verificare su un export reale. Un CSV con colonne sconosciute dà un solo errore con le sue
+  colonne.
+- **Import dei deck (§6.3):** accetta anche i CSV di Archidekt e Deckbox; `Section` decide il riquadro.
+- **Stampa indovinata:** con il solo nome si prende la stampa cartacea più recente **con la finitura della riga** (una
+  carta normale non finisce su un Secret Lair solo foil), con un avviso.
+- **Valore (§7.2):** Cardmarket è il minimo della price guide, come in §14; i prezzi foil valgono anche per etched. Il
+  prezzo CardTrader di una riga non foil è quello della fase 2 ("normale, altrimenti foil").
+- **Quantità oltre 9999 (§5.2):** un import che sommerebbe oltre il limite tronca a 9999 invece di rifiutare.
+- **Carte mancanti (§7.4):** le terre base non mancano mai; i link d'acquisto sono ricerche per nome (le mancanti
+  valgono in qualsiasi stampa). Nell'editor le copie possedute arrivano anche per le carte appena aggiunte, con la
+  risposta dell'API.
+- **Collezione nella pagina (§7.1):** i totali sono sempre quelli dell'intera collezione, anche con un filtro; il
+  filtro usa la sintassi della fase 1 su carta e stampa di ogni riga, 100 righe per pagina.
+- **Deploy (§11):** `BODY_SIZE_LIMIT: 11M` all'`app` per i file da 10 MB.

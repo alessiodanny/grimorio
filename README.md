@@ -31,6 +31,8 @@ pnpm dev
 - **Accounts and decks** - sign-in needs a Google or Discord OAuth app (`GOOGLE_*`, `DISCORD_*`, docs/deploy.md). For
   local work, `TAPPED_FAKE_OAUTH=1 pnpm dev` adds a fake provider ("Continue with Fake") that signs in any name; the
   dev server reads it only at start. Never set it in production.
+- **Collection imports** - real exports of other apps live in `tests/fixtures/collection/` (see its README); add one
+  there before supporting a new format.
 - `pnpm symbols:refresh` - re-downloads the official mana symbols from Scryfall into `static/symbols/`.
 - `pnpm db:generate` / `pnpm db:migrate` - create / apply Drizzle migrations (`src/lib/server/db/migrations`).
 

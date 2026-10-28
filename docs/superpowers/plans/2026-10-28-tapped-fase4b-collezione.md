@@ -480,12 +480,20 @@ export function missingCards(entries: DeckEntry[], owned: Record<string, number>
 - Modify: `deploy/docker-compose.prod.yml` (`BODY_SIZE_LIMIT: 11M` all'`app`), `tests/e2e/global-setup.ts` (lo
   stesso), `docs/deploy.md`, `README.md`, specifica (§14 con le deviazioni della tappa B)
 
-- [ ] **Step 1:** aggiorna i file; `docker compose -f deploy/docker-compose.prod.yml config` (con un `IMAGE_TAG` di
+- [x] **Step 1:** aggiorna i file; `docker compose -f deploy/docker-compose.prod.yml config` (con un `IMAGE_TAG` di
   prova) non dà errori.
-- [ ] **Step 2:** `pnpm check && pnpm lint && pnpm test && pnpm test:int && pnpm test:e2e`. Atteso: tutto PASS.
-- [ ] **Step 3:** commit `chore(deploy): collezione`.
+- [x] **Step 2:** `pnpm check && pnpm lint && pnpm test && pnpm test:int && pnpm test:e2e`. Atteso: tutto PASS.
+- [x] **Step 3:** commit `chore(deploy): collezione`.
 
 ---
+
+> **Fatto, 2026-10-28. Tappa B completa (e con lei la fase 4).** `BODY_SIZE_LIMIT: 11M` nel compose e negli e2e
+> (un e2e prova un file da ~700 KB e uno da 11 MB, e che senza `Origin` il controllo CSRF di SvelteKit rifiuta
+> l'upload). `docs/deploy.md` e README aggiornati; deviazioni nella specifica (§15). Nella verifica finale un e2e dei
+> deck falliva a volte: l'editor contava una modifica come "in salvataggio" solo quando la richiesta partiva, quindi
+> mostrava "Salvato" con modifiche ancora in coda. Ora conta dal clic. Verifica: 744 unit, 249 integrazione, 24 e2e
+> (tre giri di fila), `check` e `lint` puliti.
+
 
 ## Copertura della specifica (tappa B)
 

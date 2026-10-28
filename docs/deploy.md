@@ -255,6 +255,11 @@ La pagina risponde subito 404; la sitemap si aggiorna entro un giorno (cache).
 
 **Sessioni:** le scadute (30 giorni senza visite) le cancella il job notturno dei prezzi.
 
+**Collezione:** si importa da file CSV (ManaBox, Archidekt, Deckbox, Dragon Shield, il nostro export o un CSV con
+quantità e nome) o da liste di testo (Moxfield) fino a 10 MB: per questo l'`app` ha `BODY_SIZE_LIMIT: 11M` (il
+default di adapter-node è 512 KB). I file si leggono in memoria e si scartano. Limiti per utente: 100.000 righe di
+collezione, 30 import l'ora (insieme a quelli dei deck).
+
 ### Verifica prestazioni
 
 L'obiettivo della spec (§6.6) è **p95 < 20 ms** per ricerca lato server, cache esclusa, misurato sull'hardware di

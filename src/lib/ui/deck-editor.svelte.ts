@@ -105,8 +105,10 @@ export class DeckEditor {
 		// plain copies (not `$state.snapshot`, which returns the same objects outside the browser)
 		const before = this.rows.filter((r) => r.oracleId === oracleId).map((r) => ({ ...r }));
 		change();
+		// counted from the click, not from when the request leaves the queue: "Saved" must not show
+		// while changes are still waiting their turn
+		this.saving++;
 		return this.#enqueue(oracleId, async () => {
-			this.saving++;
 			try {
 				let response: Response;
 				try {

@@ -104,6 +104,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 			// adapter-node 6 non legge ORIGIN: senza un header del protocollo ogni richiesta è https. Il server
 			// di prova è http, e Playwright manda questo header a ogni richiesta (playwright.config.ts).
 			PROTOCOL_HEADER: 'x-e2e-proto',
+			// come in produzione: import della collezione fino a 10 MB (il default è 512K)
+			BODY_SIZE_LIMIT: '11M',
 			HOST: '127.0.0.1',
 			PORT: String(port),
 			// natural-language search on, with the fake translator: no network, no real key ever used

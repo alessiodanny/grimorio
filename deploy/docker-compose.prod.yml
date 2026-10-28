@@ -47,6 +47,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      # Collection imports up to 10 MB (phase 4); adapter-node's default is 512K.
+      BODY_SIZE_LIMIT: 11M
       ADDRESS_HEADER: X-Forwarded-For
       XFF_DEPTH: '1'
       # The nightly reload builds the new index while the old one still serves (~1.7 GB heap at

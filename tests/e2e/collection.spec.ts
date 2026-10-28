@@ -72,3 +72,27 @@ test('collezione: import, ricerca, scheda carta, risultati, carte mancanti, svuo
 	await page.getByRole('button', { name: 'Svuota la collezione' }).click();
 	await expect(page.getByText(/La collezione è vuota/)).toBeVisible();
 });
+
+test('un file sopra i 512 KB passa (BODY_SIZE_LIMIT), uno sopra i 10 MB no', async ({
+	page,
+	baseURL
+}) => {
+	await signIn(page, '/it/collection/import');
+	// `Origin` come lo manda un browser: SvelteKit rifiuta i form multipart da un'altra origine (CSRF)
+	const send = (text: string) =>
+		page.request.post('/api/me/collection/import', {
+			headers: { origin: baseURL! },
+			multipart: { file: { name: 'big.csv', mimeType: 'text/csv', buffer: Buffer.from(text) } }
+		});
+	// ~700 KB: oltre il limite di default di adapter-node, sotto il nostro
+	const big = 'Quantity,Name\n' + '1,Lightning Bolt\n'.repeat(42_000);
+	const ok = await send(big);
+	expect(ok.status()).toBe(200);
+	expect(await ok.json()).toMatchObject({ status: 'preview', preview: { rows: 1, copies: 9999 } });
+	expect((await send('x'.repeat(11 * 1024 * 1024))).status()).toBe(413);
+	// e senza `Origin` la richiesta non arriva nemmeno alla route
+	const forged = await page.request.post('/api/me/collection/import', {
+		multipart: { file: { name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from('1,Sol Ring') } }
+	});
+	expect(forged.status()).toBe(403);
+});

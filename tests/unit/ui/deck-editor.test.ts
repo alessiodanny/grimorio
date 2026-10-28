@@ -128,11 +128,14 @@ describe('DeckEditor', () => {
 		const { e } = editor([row(bolt, 4)], fake);
 		const first = e.setQuantity('main', bolt.oracleId, 3);
 		const second = e.setQuantity('main', bolt.oracleId, 2);
+		// both count as unsaved from the click, the queued one too
+		expect(e.saving).toBe(2);
 		await Promise.resolve();
 		expect(fake.calls).toHaveLength(1); // the second waits for the first
 		await fake.releaseAll();
 		await Promise.all([first, second]);
 		expect(fake.calls.map((c) => (c.body as { quantity: number }).quantity)).toEqual([3, 2]);
+		expect(e.saving).toBe(0);
 		expect(e.row('main', bolt.oracleId)?.quantity).toBe(2);
 	});
 
