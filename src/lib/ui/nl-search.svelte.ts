@@ -45,9 +45,12 @@ export class NlSearch {
 	pending = $state(false);
 	#controller: AbortController | undefined;
 	#toasts: ToastStore;
+	#onquery: ((query: string, phrase: string) => void) | undefined;
 
-	constructor(toasts: ToastStore) {
+	/** `onquery`: chi usa la query tradotta (l'editor dei deck) invece di aprire la pagina risultati. */
+	constructor(toasts: ToastStore, onquery?: (query: string, phrase: string) => void) {
 		this.#toasts = toasts;
+		this.#onquery = onquery;
 	}
 
 	cancel(): void {
@@ -87,7 +90,8 @@ export class NlSearch {
 			this.#toasts.show(message, { kind });
 		switch (body.status) {
 			case 'ok':
-				await goto(resolve(localized(nlSearchPath(body.query ?? '', phrase))));
+				if (this.#onquery) this.#onquery(body.query ?? '', phrase);
+				else await goto(resolve(localized(nlSearchPath(body.query ?? '', phrase))));
 				break;
 			case 'unsupported':
 				show(body.explanation || m.nl_unsupported());

@@ -571,11 +571,20 @@ export function listDecks(db: Db, userId: string): Promise<DeckSummary[]>;
 - Campi del deck (nome, formato, visibilità, descrizione) salvati con `PATCH` alla perdita del focus; "Elimina deck"
   con conferma.
 
-- [ ] **Step 1:** test unitari dello stato che falliscono: aggiunta, quantità, spostamento, rollback su errore, coda
+- [x] **Step 1:** test unitari dello stato che falliscono: aggiunta, quantità, spostamento, rollback su errore, coda
   per riga, statistiche aggiornate (con `fetch` finto).
-- [ ] **Step 2:** implementa; prova a mano con il provider finto: deck Commander e deck da 60, mobile e desktop.
+- [x] **Step 2:** implementa; prova a mano con il provider finto: deck Commander e deck da 60, mobile e desktop.
   `pnpm test -- ui && pnpm check && pnpm lint`. Atteso: puliti.
-- [ ] **Step 3:** commit `feat(deck): editor`.
+- [x] **Step 3:** commit `feat(deck): editor`.
+
+> **Fatto.** Lo stato (`DeckEditor`) applica subito ogni modifica e la salva; in caso di errore tornano indietro
+> solo le righe di quella carta (copie esplicite, non `$state.snapshot`, che fuori dal browser restituisce gli stessi
+> oggetti). Le carte appena aggiunte restano "in attesa" (escluse dalle statistiche) finché il server non manda i
+> loro dati. `NlSearch` accetta un `onquery`: nell'editor la frase tradotta diventa la query della ricerca. Dal
+> browser: la ricerca è sopra la lista su telefono (sotto, come da specifica, costringeva a scorrere tutto il deck);
+> nell'editor la lista è a una colonna e, sotto `sm`, costo e prezzo lasciano spazio al nome. "Sostituisci da testo"
+> sta in fondo all'editor. "Nuovo deck" apre l'editor.
+
 
 ### Task 14: "Aggiungi a un deck" da ricerca e scheda carta
 

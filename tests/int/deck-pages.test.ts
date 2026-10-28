@@ -27,6 +27,7 @@ vi.mock('#lib/server/db/index.ts', () => ({
 const decksPage = await import('../../src/routes/decks/+page.server.ts');
 const importPage = await import('../../src/routes/decks/import/+page.server.ts');
 const deckView = await import('../../src/routes/deck/[id]/[[slug]]/+page.server.ts');
+const editorPage = await import('../../src/routes/deck/[id]/edit/+page.server.ts');
 const exportRoute = await import('../../src/routes/deck/[id]/export/+server.ts');
 const decksSitemap = await import('../../src/routes/sitemap/decks.xml/+server.ts');
 const sitemapIndex = await import('../../src/routes/sitemap.xml/+server.ts');
@@ -130,12 +131,12 @@ describe('/decks', () => {
 		});
 	});
 
-	it('creates a new deck and opens it', async () => {
+	it('creates a new deck and opens the editor', async () => {
 		const alice = await user('alice');
 		const { redirect } = await outcome(() =>
 			decksPage.actions.create(event('/en/decks', alice) as never)
 		);
-		expect(redirect).toMatch(/^\/en\/deck\/[0-9A-Za-z]{10}\/new-deck$/);
+		expect(redirect).toMatch(/^\/en\/deck\/[0-9A-Za-z]{10}\/edit$/);
 	});
 });
 
@@ -285,6 +286,27 @@ describe('/deck/[id]/[[slug]]', () => {
 		);
 		expect(await get(null, 'arena')).toEqual({ error: 404 });
 		expect(await get(alice, 'pdf')).toEqual({ error: 404 });
+	});
+});
+
+describe('/deck/[id]/edit', () => {
+	it('opens for the owner only, with fields, rows and formats', async () => {
+		const alice = await user('alice');
+		const bob = await user('bob');
+		const deck = await burn(alice);
+		const at = (viewer: SessionUser | null) =>
+			outcome(() =>
+				editorPage.load(event(`/it/deck/${deck.id}/edit`, viewer, { id: deck.id }) as never)
+			);
+		expect((await at(alice)).value).toMatchObject({
+			loading: false,
+			id: deck.id,
+			slug: 'mono-red-burn',
+			fields: { name: 'Mono Red Burn', format: 'modern', visibility: 'public' }
+		});
+		expect(((await at(alice)).value as { rows: unknown[] }).rows).toHaveLength(3);
+		expect(await at(bob)).toEqual({ error: 404 }); // public, but not hers to edit
+		expect((await at(null)).redirect).toMatch(/^\/it\/login\?next=/);
 	});
 });
 

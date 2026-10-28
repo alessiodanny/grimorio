@@ -16,8 +16,15 @@
 	let {
 		entries,
 		view = 'list',
+		columns = true,
 		actions
-	}: { entries: E[]; view?: 'list' | 'images'; actions?: Snippet<[E]> } = $props();
+	}: {
+		entries: E[];
+		view?: 'list' | 'images';
+		/** Due colonne da `sm` in su; l'editor ne usa una, perché ogni riga ha i suoi controlli. */
+		columns?: boolean;
+		actions?: Snippet<[E]>;
+	} = $props();
 
 	const BOARD_LABELS: Record<Board, () => string> = {
 		commander: m.board_commander,
@@ -48,7 +55,7 @@
 			<span class="text-sm font-normal text-text-2">({board.count})</span>
 		</h2>
 		{#if view === 'list'}
-			<div class="mt-2 gap-x-8 sm:columns-2">
+			<div class="mt-2 gap-x-8" class:sm:columns-2={columns}>
 				{#each board.groups as group (group.key)}
 					<div class="mb-4 break-inside-avoid">
 						<h3 class="text-sm font-semibold text-text-2">
@@ -69,8 +76,14 @@
 											>{row.card?.name ?? `${row.cardName} (${m.deck_unknown_card()})`}</span
 										>
 									{/if}
-									<span class="ml-auto shrink-0"><ManaCost cost={row.card?.manaCost} /></span>
-									<span class="w-16 shrink-0 text-right text-xs text-text-2 tabular-nums">
+									<!-- Con i controlli dell'editor, sui telefoni costo e prezzo lasciano spazio al nome. -->
+									<span class="ml-auto shrink-0" class:max-sm:hidden={actions}
+										><ManaCost cost={row.card?.manaCost} /></span
+									>
+									<span
+										class="w-16 shrink-0 text-right text-xs text-text-2 tabular-nums"
+										class:max-sm:hidden={actions}
+									>
 										{row.card?.priceCm != null ? euro.format(row.card.priceCm) : ''}
 									</span>
 									{@render actions?.(row)}
