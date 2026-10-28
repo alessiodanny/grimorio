@@ -37,6 +37,11 @@ export type Pairing =
 export interface DeckCardFacts {
 	oracleId: string;
 	name: string;
+	/**
+	 * Name in text exports, as MTG Arena and MTGO write it: the front face of double-faced and adventure
+	 * cards, the full name of split cards (`Fire // Ice`).
+	 */
+	exportName: string;
 	manaCost: string;
 	/** Symbols of the mana cost, as the index counts them: `{R: 2, '1': 1, 'G/U': 1}`. */
 	manaSymbols: Record<string, number>;
@@ -75,4 +80,6 @@ export interface DeckEntry {
 	quantity: number;
 	cardName: string;
 	card: DeckCardFacts | null;
+	/** Printing chosen for the row; null or missing: none (the cheapest for the price). */
+	printingId?: string | null;
 }

@@ -7,6 +7,7 @@ export function card(name: string, over: Partial<DeckCardFacts> = {}): DeckCardF
 	return {
 		oracleId: `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`,
 		name,
+		exportName: name,
 		manaCost: '{1}',
 		manaSymbols: { '1': 1 },
 		cmc: 1,

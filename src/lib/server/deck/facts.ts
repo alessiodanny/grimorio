@@ -21,6 +21,9 @@ const IDENTITY_BITS: Array<[string, number]> = [
 	['G', G]
 ];
 
+/** Layouts whose cards both halves name in Arena and MTGO lists (`Fire // Ice`). */
+const SPLIT_LAYOUTS = new Set(['split', 'aftermath']);
+
 const NUMBER_WORDS: Record<string, number> = {
 	two: 2,
 	three: 3,
@@ -92,6 +95,7 @@ export function factsOf(card: IndexedCard, printingId: string | null): DeckCardF
 	return {
 		oracleId: card.oracleId,
 		name: card.name,
+		exportName: SPLIT_LAYOUTS.has(card.layout) ? card.name : front.name,
 		manaCost: card.manaCost,
 		manaSymbols: card.manaSymbols,
 		cmc: card.cmc,

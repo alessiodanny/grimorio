@@ -425,13 +425,20 @@ export function resolveNames(index: SearchIndex, lines: ParsedLine[]): {
   Tra più carte con lo stesso nome vince quella non extra (§13 della specifica); `ambiguous` negli avvisi.
 - Export come la tabella di §6.3; Arena usa set e numero solo con la stampa.
 
-- [ ] **Step 1:** test che falliscono: un esempio reale per formato (Arena da MTG Arena, MTGO, lista con intestazioni
+- [x] **Step 1:** test che falliscono: un esempio reale per formato (Arena da MTG Arena, MTGO, lista con intestazioni
   Moxfield), `SB:`, righe non valide con numero di riga, nomi (`Delver of Secrets`, `Fire // Ice`, `Fulmine`,
   maiuscole e accenti, flavor name), set e numero esistenti e non, andata e ritorno in ciascun formato.
-- [ ] **Step 2:** implementa. `pnpm test -- deck`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(deck): import ed export in testo`.
+- [x] **Step 2:** implementa. `pnpm test -- deck`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(deck): import ed export in testo`.
 
 ---
+
+> **Fatto.** `DeckCardFacts` ha `exportName` (faccia anteriore delle carte a due facce e delle avventure, nome
+> intero delle split e aftermath, come scrivono Arena e MTGO) e `DeckEntry` un `printingId` facoltativo: l'export
+> Arena mette set e numero solo per la stampa scelta. L'import salta il blocco `About` di Arena, accetta righe senza
+> quantità (1 copia) e intestazioni come `MAINBOARD (8):`; `resolveNames` restituisce anche `cardName`. In MTGO il
+> comandante torna nel main: il formato non ha intestazioni.
+
 
 ## Milestone D — Deck sul server
 
