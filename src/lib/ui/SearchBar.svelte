@@ -12,8 +12,20 @@
 	let {
 		value = $bindable(),
 		autofocus = false,
+		natural = false,
+		busy = false,
+		oncancel,
 		onsubmit
-	}: { value: string; autofocus?: boolean; onsubmit: (q: string) => void } = $props();
+	}: {
+		value: string;
+		autofocus?: boolean;
+		/** Linguaggio naturale (fase 3): niente colori, suggerimenti né messaggi della sintassi. */
+		natural?: boolean;
+		/** Una frase è in traduzione: la barra lo dice e offre "Annulla" (`oncancel`). */
+		busy?: boolean;
+		oncancel?: () => void;
+		onsubmit: (q: string) => void;
+	} = $props();
 
 	const DEBOUNCE_MS = 120;
 	const MAX_SUGGESTIONS = 10;
@@ -33,8 +45,8 @@
 	let mode: SuggestKind = 'name';
 	let range = { start: 0, end: 0 };
 
-	const spans = $derived(highlight(value));
-	const diag = $derived(diagnostics(value));
+	const spans = $derived(natural ? [] : highlight(value));
+	const diag = $derived(natural ? { error: null, warnings: [] } : diagnostics(value));
 	const hasMessages = $derived(diag.error !== null || diag.warnings.length > 0);
 	const open = $derived(focused && !dismissed && suggestions.length > 0);
 
@@ -66,6 +78,7 @@
 
 	/** Ricalcola i suggerimenti per il testo e il caret attuali. */
 	function refresh() {
+		if (natural) return;
 		dismissed = false;
 		cancelPending();
 		const found = suggestAt(value, input?.selectionStart ?? value.length);
@@ -181,20 +194,23 @@
 				bind:value
 				type="text"
 				role="combobox"
-				aria-label={m.search_label()}
+				aria-label={natural ? m.nl_label() : m.search_label()}
 				aria-autocomplete="list"
 				aria-expanded={open}
 				aria-controls={listId}
 				aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
 				aria-describedby={hasMessages ? messagesId : undefined}
 				aria-invalid={diag.error !== null}
-				placeholder={m.search_placeholder()}
+				placeholder={natural ? m.nl_placeholder() : m.search_placeholder()}
+				readonly={busy}
 				autocomplete="off"
 				autocapitalize="off"
 				autocorrect="off"
 				spellcheck="false"
 				enterkeyhint="search"
-				class="relative h-12 w-full rounded-xl bg-transparent px-4 py-3 font-mono text-base leading-6 text-transparent caret-text outline-none selection:bg-accent/30 placeholder:text-text-2"
+				class="relative h-12 w-full rounded-xl bg-transparent px-4 py-3 text-base leading-6 caret-text outline-none selection:bg-accent/30 placeholder:text-text-2 {natural
+					? 'text-text'
+					: 'font-mono text-transparent'}"
 				oninput={refresh}
 				onkeydown={onKeydown}
 				onfocus={() => (focused = true)}
@@ -234,6 +250,17 @@
 	</div>
 
 	<button type="submit" class="sr-only">{m.search_submit()}</button>
+
+	{#if busy}
+		<p class="mt-2 flex items-center gap-3 text-sm text-text-2" role="status">
+			<span>{m.nl_busy()}</span>
+			{#if oncancel}
+				<button type="button" class="text-text underline hover:text-accent" onclick={oncancel}
+					>{m.nl_cancel()}</button
+				>
+			{/if}
+		</p>
+	{/if}
 
 	{#if hasMessages}
 		<ul id={messagesId} class="mt-2 space-y-1 text-sm">

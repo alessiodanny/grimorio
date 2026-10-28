@@ -11,5 +11,7 @@ import type { PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ url, setHeaders }) => {
 	const data = loadResults(getIndex(), url.searchParams);
 	if (data.state === 'loading') setHeaders({ 'cache-control': 'no-store' });
-	return data;
+	// frase in linguaggio naturale da cui viene `q` (fase 3): non cambia la ricerca
+	const ai = url.searchParams.get('ai')?.trim().slice(0, 300) || null;
+	return { ...data, ai };
 };

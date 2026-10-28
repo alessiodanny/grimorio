@@ -295,9 +295,16 @@ export function createNlService(deps: {
   "Annulla" (`AbortController`). Con `ok` → `goto('/search?q=…&ai=…')`; con gli altri stati → toast (specifica §3,
   punto 5). La modalità si ricorda in `localStorage` (`tapped.searchMode`).
 
-- [ ] **Step 1:** implementa; verifica nel browser con il traduttore finto (variabile solo di sviluppo, Task 11).
-- [ ] **Step 2:** `pnpm check && pnpm test`. Atteso: PASS.
-- [ ] **Step 3:** commit `feat(ui): modalità linguaggio naturale nella barra di ricerca`.
+- [x] **Step 1:** implementa; verifica nel browser con il traduttore finto (variabile solo di sviluppo, Task 11).
+- [x] **Step 2:** `pnpm check && pnpm test`. Atteso: PASS.
+- [x] **Step 3:** commit `feat(ui): modalità linguaggio naturale nella barra di ricerca`.
+
+> **Fatto.** La logica di invio sta in `NlSearch` (`src/lib/ui/nl-search.svelte.ts`), usata da home e risultati;
+> `SearchBar` ha `natural`, `busy` e `oncancel`; `nlEnabled` arriva da `src/routes/+layout.server.ts`. In modalità
+> naturale pallini e pannello filtri sono nascosti (scrivono sintassi) e, dopo una traduzione, la barra mostra la frase
+> (`ai`) invece della query. Verificato nel browser con Claude Haiku vero: "draghi rossi volanti con forza almeno 5" →
+> `t:dragon c:r k:flying pow>=5` (60 risultati); "quali sono le carte più forti di sempre?" → toast, nessuna navigazione,
+> Esc lo chiude. **Da fare:** il controllo grafico del toast a 375 e 1280 px (il pannello del browser era nascosto).
 
 ### Task 9: Riquadro nella pagina risultati
 

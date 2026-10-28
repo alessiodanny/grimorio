@@ -319,5 +319,18 @@
 	"preview_from": "da",
 	"footer_prices_credit": "Prezzi da",
 	"footer_and": "e",
-	"toast_close": "Chiudi l'avviso"
+	"toast_close": "Chiudi l'avviso",
+	"nl_mode_label": "Modalità di ricerca",
+	"nl_mode_syntax": "Sintassi",
+	"nl_mode_natural": "Linguaggio naturale",
+	"nl_label": "Descrivi le carte che cerchi",
+	"nl_placeholder": "Descrivi le carte che cerchi, es. elfi verdi che costano poco…",
+	"nl_busy": "Traduco la frase…",
+	"nl_cancel": "Annulla",
+	"nl_unsupported": "Questa frase non si può tradurre in una ricerca.",
+	"nl_invalid": "Non sono riuscito a tradurre la frase in una ricerca valida ({query}).",
+	"nl_limited": "Hai fatto molte ricerche in linguaggio naturale: riprova tra {minutes} minuti, o usa la sintassi.",
+	"nl_budget": "La ricerca in linguaggio naturale è in pausa fino a domani; la ricerca con la sintassi funziona.",
+	"nl_disabled": "La ricerca in linguaggio naturale non è disponibile.",
+	"nl_error": "La ricerca in linguaggio naturale non risponde: riprova più tardi o usa la sintassi."
 }

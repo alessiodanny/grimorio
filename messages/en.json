@@ -319,5 +319,18 @@
 	"preview_from": "from",
 	"footer_prices_credit": "Prices from",
 	"footer_and": "and",
-	"toast_close": "Close the notice"
+	"toast_close": "Close the notice",
+	"nl_mode_label": "Search mode",
+	"nl_mode_syntax": "Syntax",
+	"nl_mode_natural": "Natural language",
+	"nl_label": "Describe the cards you are looking for",
+	"nl_placeholder": "Describe the cards you want, e.g. cheap green elves…",
+	"nl_busy": "Translating your phrase…",
+	"nl_cancel": "Cancel",
+	"nl_unsupported": "This phrase cannot be turned into a search.",
+	"nl_invalid": "I could not turn the phrase into a valid search ({query}).",
+	"nl_limited": "You made many natural-language searches: try again in {minutes} minutes, or use the syntax.",
+	"nl_budget": "Natural-language search is paused until tomorrow; syntax search works.",
+	"nl_disabled": "Natural-language search is not available.",
+	"nl_error": "Natural-language search is not answering: try again later or use the syntax."
 }
