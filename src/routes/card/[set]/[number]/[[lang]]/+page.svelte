@@ -19,6 +19,7 @@
 		rarityKey
 	} from '#lib/ui/card-page.ts';
 	import ManaCost from '#lib/ui/ManaCost.svelte';
+	import PriceChart from '#lib/ui/PriceChart.svelte';
 	import PriceTable from '#lib/ui/PriceTable.svelte';
 	import RulesText from '#lib/ui/RulesText.svelte';
 	import { powerToughness, cardPath, type LegalStatus } from '#lib/ui/results.ts';
@@ -211,6 +212,11 @@
 			<section aria-labelledby="prices-heading">
 				<h2 id="prices-heading" class="mb-2 text-lg font-semibold">{m.prices_heading()}</h2>
 				<PriceTable prices={data.prices} lang={printing.lang} {locale} />
+			</section>
+
+			<section aria-labelledby="history-heading">
+				<h2 id="history-heading" class="mb-2 text-lg font-semibold">{m.history_heading()}</h2>
+				<PriceChart history={data.history} lang={printing.lang} {locale} />
 			</section>
 
 			<section aria-labelledby="links-heading">

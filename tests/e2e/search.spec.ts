@@ -246,6 +246,29 @@ test('la pagina carta mostra i prezzi Cardmarket e CardTrader', async ({ page })
 	);
 });
 
+test("la pagina carta mostra l'andamento del prezzo, con i dati in tabella", async ({ page }) => {
+	await open(page, '/it/card/fdc/163');
+	const history = page.getByRole('region', { name: 'Andamento del prezzo' });
+	// the e2e prices are a single day: no trend yet
+	await expect(history.getByTestId('price-trend')).toHaveText(
+		'La tendenza compare con almeno 7 giorni di storico.'
+	);
+	const legend = history.getByRole('listitem');
+	await expect(legend.filter({ hasText: 'Cardmarket, trend' })).toBeVisible();
+	await expect(legend.filter({ hasText: 'CardTrader, minimo Near Mint (EN)' })).toBeVisible();
+	await expect(history.getByRole('slider')).toHaveAttribute(
+		'aria-valuetext',
+		/Cardmarket, trend: .*€/
+	);
+	await history.getByRole('button', { name: '30 giorni' }).click();
+	await expect(history.getByRole('button', { name: '30 giorni' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await history.getByText('Mostra i dati').click();
+	await expect(history.getByRole('table').getByRole('row')).toHaveCount(2);
+});
+
 test('senza copie Near Mint CardTrader dice "Nessuna offerta"', async ({ page }) => {
 	await open(page, '/it/card/clb/781');
 	const prices = page.getByRole('region', { name: 'Prezzi' });

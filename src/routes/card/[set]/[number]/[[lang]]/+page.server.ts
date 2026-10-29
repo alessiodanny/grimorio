@@ -5,6 +5,7 @@ import { itemsOfOracle } from '#lib/server/collection/repo.ts';
 import { db } from '#lib/server/db/index.ts';
 import { getIndex } from '#lib/server/index/holder.ts';
 import { getCardByPrinting, getPrintingPrices } from '#lib/server/pages/card.ts';
+import { getPriceHistory } from '#lib/server/pages/price-history.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { shopLinks } from '#lib/server/prices/links.ts';
 import { printingRows } from '#lib/ui/card-page.ts';
@@ -24,7 +25,10 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, locals }) 
 	}
 	const detail = await getCardByPrinting(db, index, params.set, params.number, params.lang ?? 'en');
 	if (!detail) error(404, 'Not found');
-	const prices = await getPrintingPrices(db, detail.printing);
+	const [prices, history] = await Promise.all([
+		getPrintingPrices(db, detail.printing),
+		getPriceHistory(db, detail.printing)
+	]);
 	// Le stampe viaggiano ridotte alle righe della tabella: per le carte molto ristampate sarebbero megabyte.
 	const { printings, ...card } = detail;
 	return {
@@ -32,6 +36,7 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, locals }) 
 		detail: card,
 		printings: printingRows(printings, detail.printing.id),
 		prices,
+		history,
 		shop: shopLinks(
 			{
 				cardmarketId: detail.printing.cardmarketId,
