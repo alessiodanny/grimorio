@@ -102,7 +102,12 @@ export const actions: Actions = {
 			filters
 		);
 		if (outcome.status === 'ok') return { fields, outcome };
-		const status = outcome.status === 'limited' ? 429 : outcome.status === 'loading' ? 503 : 400;
+		const status =
+			outcome.status === 'limited'
+				? 429
+				: outcome.status === 'loading' || outcome.status === 'no-offers'
+					? 503
+					: 400;
 		return fail(status, { fields, outcome });
 	}
 };

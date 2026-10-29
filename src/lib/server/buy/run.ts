@@ -91,7 +91,9 @@ export type BuyOutcome =
 	| { status: 'too-long' }
 	| { status: 'too-many'; cards: number; copies: number }
 	| { status: 'limited'; retryAfterS: number }
-	| { status: 'loading' };
+	| { status: 'loading' }
+	/** No offer saved yet: the first price run with offers has not happened. */
+	| { status: 'no-offers' };
 
 export interface WantedCard {
 	oracleId: string;
@@ -218,6 +220,11 @@ export async function runBuy(
 	}
 	const allowed = limiter.check(`buy:${deps.ip}`, deps.now ?? Date.now());
 	if (!allowed.ok) return { status: 'limited', retryAfterS: allowed.retryAfterS };
+	// otherwise every card would look "not found with these filters"
+	const [{ any }] = await sql<
+		{ any: boolean }[]
+	>`SELECT EXISTS (SELECT 1 FROM cardtrader_offers) AS any`;
+	if (!any) return { status: 'no-offers' };
 
 	const candidates = await loadCandidates(
 		sql,

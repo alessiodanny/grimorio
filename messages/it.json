@@ -664,6 +664,7 @@
 	"buy_error_too_many": "Al massimo {cards} carte diverse e {copies} copie per lista.",
 	"buy_error_limited": "Troppe richieste: riprova tra qualche minuto.",
 	"buy_error_loading": "I dati delle carte si stanno caricando: riprova tra poco.",
+	"buy_error_no_offers": "Le offerte dei venditori CardTrader non ci sono ancora: arrivano con l'aggiornamento notturno dei prezzi. Riprova domani.",
 	"buy_deck_link": "Compra queste carte",
 	"buy_deck_link_missing": "Compra le carte che mancano",
 	"home_feature_buy_title": "Compra al prezzo migliore",

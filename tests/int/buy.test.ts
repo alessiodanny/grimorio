@@ -182,6 +182,26 @@ describe('runBuy', () => {
 		});
 	});
 
+	it('senza offerte salvate lo dice, invece di non trovare nessuna carta', async () => {
+		const { ctx } = seeded();
+		const rollback = new Error('rollback');
+		let outcome: unknown;
+		await ctx.sql
+			.begin(async (tx) => {
+				await tx`DELETE FROM cardtrader_offers`;
+				outcome = await runBuy(
+					deps({ sql: tx as unknown as typeof ctx.sql }),
+					`1 ${a.name}`,
+					filters()
+				);
+				throw rollback;
+			})
+			.catch((e) => {
+				if (e !== rollback) throw e;
+			});
+		expect(outcome).toEqual({ status: 'no-offers' });
+	});
+
 	it('al massimo 20 ottimizzazioni per IP ogni 10 minuti', async () => {
 		const same = deps({ now: 1_000 });
 		for (let i = 0; i < BUY_LIMITS.perWindow; i++) {

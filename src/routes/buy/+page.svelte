@@ -19,7 +19,8 @@
 		'too-long': m.buy_error_too_long,
 		'too-many': () => m.buy_error_too_many(data.limits),
 		limited: m.buy_error_limited,
-		loading: m.buy_error_loading
+		loading: m.buy_error_loading,
+		'no-offers': m.buy_error_no_offers
 	};
 	const input = 'rounded border border-border bg-bg px-3 py-1.5 text-text';
 	const label = 'flex flex-col gap-1 text-sm';
