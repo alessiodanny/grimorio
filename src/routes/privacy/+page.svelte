@@ -34,6 +34,11 @@
 		{
 			heading: m.privacy_storage_heading,
 			text: m.privacy_storage
+		},
+		// fase 8: chiunque può scrivere, anche senza account
+		{
+			heading: m.privacy_feedback_heading,
+			text: m.privacy_feedback
 		}
 	];
 

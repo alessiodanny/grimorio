@@ -65,6 +65,11 @@ export const variables = defineEnvVars({
 		schema: (value) => value?.trim() || undefined,
 		description: 'Tests only: "1" enables the fake sign-in provider.'
 	},
+	// Proposte (fase 8): gli account del proprietario, `provider:id` separati da virgole; vedi src/lib/server/auth/admin.ts.
+	ADMIN_ACCOUNTS: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Sign-in accounts of the site owner, as provider:id separated by commas.'
+	},
 	PUBLIC_CONTACT_EMAIL: {
 		public: true,
 		// Facoltativa: senza, la pagina privacy non mostra il contatto.

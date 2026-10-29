@@ -4,7 +4,15 @@
  */
 import { and, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { accounts, collectionItems, deckCards, decks, printings, users } from '../db/schema.ts';
+import {
+	accounts,
+	collectionItems,
+	deckCards,
+	decks,
+	feedback,
+	printings,
+	users
+} from '../db/schema.ts';
 import type { ProviderId, ProviderIdentity } from './providers.ts';
 import type { SessionUser } from './session.ts';
 
@@ -144,6 +152,15 @@ export interface UserExport {
 		addedAt: string;
 		updatedAt: string;
 	}>;
+	/** Phase 8: the suggestions and reports sent while signed in. */
+	feedback: Array<{
+		createdAt: string;
+		kind: string;
+		message: string;
+		contact: string | null;
+		page: string | null;
+		status: string;
+	}>;
 }
 
 export async function exportUser(
@@ -192,6 +209,11 @@ export async function exportUser(
 		.leftJoin(printings, eq(printings.id, collectionItems.printingId))
 		.where(eq(collectionItems.userId, userId))
 		.orderBy(collectionItems.cardName, collectionItems.id);
+	const feedbackRows = await db
+		.select()
+		.from(feedback)
+		.where(eq(feedback.userId, userId))
+		.orderBy(feedback.createdAt, feedback.id);
 	return {
 		version: 1,
 		exportedAt: now.toISOString(),
@@ -234,11 +256,19 @@ export async function exportUser(
 			quantity: i.quantity,
 			addedAt: i.addedAt.toISOString(),
 			updatedAt: i.updatedAt.toISOString()
+		})),
+		feedback: feedbackRows.map((f) => ({
+			createdAt: f.createdAt.toISOString(),
+			kind: f.kind,
+			message: f.message,
+			contact: f.contact,
+			page: f.page,
+			status: f.status
 		}))
 	};
 }
 
-/** Deletes the user and, in cascade, providers, sessions, decks and collection (§8). Immediate. */
+/** Deletes the user and, in cascade, providers, sessions, decks, collection and feedback (§8). Immediate. */
 export async function deleteUser(db: Db, userId: string): Promise<void> {
 	await db.delete(users).where(eq(users.id, userId));
 }

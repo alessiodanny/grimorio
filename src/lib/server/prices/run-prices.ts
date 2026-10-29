@@ -18,6 +18,7 @@ import {
 	type PrintingKey
 } from './cardtrader.ts';
 import { purgeSessions } from '../auth/session.ts';
+import { purgeFeedback } from '../feedback/repo.ts';
 import { purgeNl } from '../nl/retention.ts';
 import { abandonOffers, finishOffers, refreshShipping, startOffers } from './offers-store.ts';
 import { compactHistory } from './retention.ts';
@@ -264,6 +265,10 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 			// the natural-language search log (180 days) and cache (7 days) ride the same nightly job
 			await purgeNl(sql).catch((err) =>
 				console.error(`Natural-language log retention failed: ${messageOf(err)}`)
+			);
+			// suggestions and reports (phase 8): 12 months
+			await purgeFeedback(sql).catch((err) =>
+				console.error(`Feedback retention failed: ${messageOf(err)}`)
 			);
 			// expired sessions (phase 4): the others go on first use
 			await purgeSessions(sql).catch((err) =>

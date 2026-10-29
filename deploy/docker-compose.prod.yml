@@ -36,6 +36,8 @@ services:
       # Optional affiliate params appended to the shop links of the card page.
       CARDMARKET_AFFILIATE_PARAMS: ${CARDMARKET_AFFILIATE_PARAMS:-}
       CARDTRADER_AFFILIATE_PARAMS: ${CARDTRADER_AFFILIATE_PARAMS:-}
+      # Owner's sign-in accounts (phase 8, suggestions page): provider:id separated by commas.
+      ADMIN_ACCOUNTS: ${ADMIN_ACCOUNTS:-}
       # Natural-language search (phase 3): off without the key; defaults in src/lib/server/nl/config.ts.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       NL_MODEL: ${NL_MODEL:-}

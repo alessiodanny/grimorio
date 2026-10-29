@@ -22,7 +22,8 @@ vi.mock('$app/env/private', () => ({
 	DISCORD_CLIENT_SECRET: undefined,
 	TAPPED_FAKE_OAUTH: '1',
 	CARDMARKET_AFFILIATE_PARAMS: undefined,
-	CARDTRADER_AFFILIATE_PARAMS: undefined
+	CARDTRADER_AFFILIATE_PARAMS: undefined,
+	ADMIN_ACCOUNTS: undefined
 }));
 vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({
@@ -32,7 +33,7 @@ vi.mock('#lib/server/db/index.ts', () => ({
 }));
 
 const ROUTES_DIR = join(import.meta.dirname, '../../src/routes');
-const DIRS = ['account', 'decks', 'deck', 'collection', 'api/me'];
+const DIRS = ['account', 'decks', 'deck', 'collection', 'api/me', 'feedback', 'admin'];
 
 /** Route files of accounts and decks, relative to src/routes. */
 function routeFiles(): string[] {
@@ -88,6 +89,35 @@ const TABLE: Row[] = [
 		path: () => '/it/account/export',
 		expect: own
 	},
+	// fase 8: anyone may write; the owner's page is a 404 for everyone not in ADMIN_ACCOUNTS (unset here)
+	{
+		file: 'feedback/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/feedback',
+		expect: { anon: 'ok', owner: 'ok', other: 'ok' }
+	},
+	{
+		file: 'feedback/+page.server.ts',
+		handler: 'actions.default',
+		method: 'POST',
+		path: () => '/it/feedback',
+		form: { kind: 'idea', message: '' },
+		expect: { anon: 400, owner: 400, other: 400 }
+	},
+	{
+		file: 'admin/feedback/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/admin/feedback',
+		expect: { anon: 404, owner: 404, other: 404 }
+	},
+	...(['status', 'delete'].map((action) => ({
+		file: 'admin/feedback/+page.server.ts',
+		handler: `actions.${action}`,
+		method: 'POST',
+		path: () => '/it/admin/feedback',
+		form: { id: '1', status: 'done' },
+		expect: { anon: 404, owner: 404, other: 404 }
+	})) as Row[]),
 	{ file: 'decks/+page.server.ts', handler: 'load', path: () => '/it/decks', expect: own },
 	{
 		file: 'decks/+page.server.ts',

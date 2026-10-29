@@ -276,6 +276,22 @@ quantità e nome) o da liste di testo (Moxfield) fino a 10 MB: per questo l'`app
 default di adapter-node è 512 KB). I file si leggono in memoria e si scartano. Limiti per utente: 100.000 righe di
 collezione, 30 import l'ora (insieme a quelli dei deck).
 
+### Proposte e segnalazioni
+
+Chiunque può scrivere da `/feedback` (link «Proponi un'idea» nel footer); le proposte restano nel database e le
+legge il proprietario su `/admin/feedback`, che per tutti gli altri risponde 404. Il proprietario è l'account di
+accesso indicato in `ADMIN_ACCOUNTS` (`deploy/.env`), nella forma `provider:id`, più d'uno separati da virgole.
+L'id è quello del provider, non l'id dell'utente di Tapped; dopo il primo accesso si legge così:
+
+```sh
+docker compose -f deploy/docker-compose.prod.yml exec postgres \
+  sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT a.provider, a.provider_user_id, u.display_name FROM accounts a JOIN users u ON u.id = a.user_id"'
+```
+
+Poi `ADMIN_ACCOUNTS=google:<id>` in `deploy/.env` e `docker compose -f deploy/docker-compose.prod.yml up -d app`. Dalla
+pagina Account compare il link alla pagina riservata. Limite: 5 invii per IP all'ora (in memoria); le proposte più
+vecchie di 12 mesi le cancella il job notturno dei prezzi.
+
 ### Verifica prestazioni
 
 L'obiettivo della spec (§6.6) è **p95 < 20 ms** per ricerca lato server, cache esclusa, misurato sull'hardware di

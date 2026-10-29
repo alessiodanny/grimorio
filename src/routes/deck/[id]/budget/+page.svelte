@@ -8,7 +8,8 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import BudgetSwap from '#lib/ui/BudgetSwap.svelte';
 	import { legalityMessage } from '#lib/ui/legality-message.ts';
-	import { localized } from '#lib/ui/localized.ts';
+	import { page } from '$app/state';
+	import { localized, pathOf } from '#lib/ui/localized.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -72,6 +73,10 @@
 	const proposedRows = $derived((view?.rows ?? []).filter((r) => r.proposed !== null));
 	const otherRows = $derived((view?.rows ?? []).filter((r) => r.proposed === null));
 
+	/** fase 8: «Qualcosa non torna? Segnalalo». */
+	const reportHref = $derived(
+		`${resolve(localized('/feedback'))}?kind=problem&from=${encodeURIComponent(pathOf(page.url))}`
+	);
 	const input = 'rounded border border-border bg-bg px-3 py-1.5 text-text';
 	const label = 'flex flex-col gap-1 text-sm';
 	const button =
@@ -228,6 +233,10 @@
 				<li>{m.budget_note_prices()}</li>
 				{#if view.owned}<li>{m.budget_note_owned()}</li>{/if}
 				{#if view.noPrice}<li>{m.budget_no_price({ count: view.noPrice })}</li>{/if}
+				<li>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() in reportHref, più la query -->
+					<a class="underline hover:text-accent" href={reportHref}>{m.feedback_report_link()}</a>
+				</li>
 			</ul>
 		{/if}
 	</article>

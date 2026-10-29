@@ -122,6 +122,14 @@
 		</form>
 	</section>
 
+	{#if data.admin}
+		<p class="mt-8">
+			<a class="{button} inline-block" href={resolve(localized('/admin/feedback'))}
+				>{m.admin_feedback_title()}</a
+			>
+		</p>
+	{/if}
+
 	<section class="mt-8" aria-labelledby="data-heading">
 		<h2 id="data-heading" class="text-lg font-semibold">{m.account_data_heading()}</h2>
 		<p class="mt-1 text-sm text-text-2">{m.account_data_help()}</p>

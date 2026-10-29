@@ -411,6 +411,41 @@ export type NewDeck = typeof decks.$inferInsert;
 export type DeckCardRow = typeof deckCards.$inferSelect;
 export type NewDeckCard = typeof deckCards.$inferInsert;
 
+export type FeedbackKind = 'idea' | 'problem' | 'other';
+export type FeedbackStatus = 'new' | 'read' | 'done';
+
+/**
+ * Proposte e segnalazioni (spec fase 8 §3): anche senza account; nessun indirizzo IP. Cancellate con
+ * l'account e, comunque, dopo 12 mesi.
+ */
+export const feedback = pgTable(
+	'feedback',
+	{
+		id: serial('id').primaryKey(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		kind: text('kind').$type<FeedbackKind>().notNull(),
+		message: text('message').notNull(),
+		contact: text('contact'),
+		page: text('page'),
+		locale: text('locale').notNull(),
+		userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+		status: text('status').$type<FeedbackStatus>().notNull().default('new')
+	},
+	(t) => [
+		index('feedback_created_at_idx').on(t.createdAt),
+		check('feedback_kind', sql`${t.kind} IN ('idea', 'problem', 'other')`),
+		check('feedback_status', sql`${t.status} IN ('new', 'read', 'done')`),
+		check('feedback_locale', sql`${t.locale} IN ('it', 'en')`),
+		check('feedback_message_len', sql`char_length(${t.message}) BETWEEN 1 AND 2000`),
+		check('feedback_contact_len', sql`char_length(${t.contact}) <= 200`),
+		check(
+			'feedback_page',
+			sql`char_length(${t.page}) <= 300 AND ${t.page} LIKE '/%' AND ${t.page} NOT LIKE '//%'`
+		)
+	]
+);
+export type FeedbackRow = typeof feedback.$inferSelect;
+
 export type OracleCardRow = typeof oracleCards.$inferSelect;
 export type NewOracleCard = typeof oracleCards.$inferInsert;
 export type PrintingRow = typeof printings.$inferSelect;

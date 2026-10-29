@@ -1,4 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
+import { ADMIN_ACCOUNTS } from '$app/env/private';
+import { isAdmin, parseAdminAccounts } from '#lib/server/auth/admin.ts';
 import { requireUser } from '#lib/server/auth/guard.ts';
 import { deleteSessionCookie } from '#lib/server/auth/handle.ts';
 import { providersFor } from '#lib/server/auth/instance.ts';
@@ -21,7 +23,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		displayName: user.displayName,
 		linked: linked.map((l) => ({ provider: l.provider, linkedAt: l.linkedAt.toISOString() })),
 		linkable: configured.filter((p) => !linked.some((l) => l.provider === p)),
-		error: ACCOUNT_ERRORS.includes(raw as AccountError) ? (raw as AccountError) : null
+		error: ACCOUNT_ERRORS.includes(raw as AccountError) ? (raw as AccountError) : null,
+		// fase 8: il proprietario raggiunge da qui la pagina riservata
+		admin: await isAdmin(db, user.id, parseAdminAccounts(ADMIN_ACCOUNTS))
 	};
 };
 

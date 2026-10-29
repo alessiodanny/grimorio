@@ -113,7 +113,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 			NL_MODEL: 'claude-haiku-5-5',
 			TAPPED_FAKE_TRANSLATOR: '1',
 			// sign-in with the fake provider (phase 4): no Google or Discord in the tests
-			TAPPED_FAKE_OAUTH: '1'
+			TAPPED_FAKE_OAUTH: '1',
+			// the owner of the suggestions page (phase 8): a fake account the tests sign in with
+			ADMIN_ACCOUNTS: 'fake:e2e-admin'
 		};
 
 		if (process.env.PW_SKIP_BUILD !== '1') {

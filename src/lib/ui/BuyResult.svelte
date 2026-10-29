@@ -1,7 +1,10 @@
 <script lang="ts">
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import type { BuyResult } from '#lib/server/buy/run.ts';
+	import { localized, pathOf } from './localized.ts';
 
 	/**
 	 * The cart of the purchase optimizer (spec fase 5 §8): summary, comparisons, one parcel per seller with
@@ -19,6 +22,10 @@
 	);
 	const CONDITION = ['M', 'NM', 'SP', 'MP', 'PL', 'PO'];
 	const best = $derived(result.best);
+	/** fase 8: «Qualcosa non torna? Segnalalo», con il tipo «problema» e la pagina di partenza. */
+	const reportHref = $derived(
+		`${resolve(localized('/feedback'))}?kind=problem&from=${encodeURIComponent(pathOf(page.url))}`
+	);
 	const saving = $derived(result.naive.total - best.total);
 </script>
 
@@ -169,5 +176,9 @@
 		{#if result.noShipping > 0}
 			<li>{m.buy_note_no_shipping({ count: result.noShipping })}</li>
 		{/if}
+		<li>
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() in reportHref, più la query -->
+			<a class="underline hover:text-accent" href={reportHref}>{m.feedback_report_link()}</a>
+		</li>
 	</ul>
 </section>
