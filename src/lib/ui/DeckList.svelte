@@ -62,6 +62,25 @@
 		!isBasicLand(e.card) &&
 		(owned[e.card.oracleId] ?? 0) < (needed[e.card.oracleId] ?? 0);
 	const euro = $derived(new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }));
+
+	/**
+	 * Anteprima al passaggio del mouse: una sola immagine fissa, fuori dalle colonne. Assoluta dentro la
+	 * riga, nelle colonne CSS il browser la spezzava come il resto e, sull'ultima riga di una colonna,
+	 * ribilanciava le colonne e allungava la lista. Vicino al fondo dello schermo si apre verso l'alto.
+	 */
+	const PREVIEW = { width: 144, height: 201, left: 40, margin: 8 };
+	let preview = $state<{ src: string; top: number; left: number } | null>(null);
+	function showPreview(event: PointerEvent, image: string | null | undefined) {
+		if (event.pointerType !== 'mouse' || !image) return;
+		const row = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		const below = row.top + PREVIEW.height + PREVIEW.margin <= innerHeight;
+		preview = {
+			src: smallImage(image),
+			top: below ? row.top : Math.max(PREVIEW.margin, row.bottom - PREVIEW.height),
+			left: row.left + PREVIEW.left
+		};
+	}
+	const hidePreview = () => (preview = null);
 	const href = (e: E) => (e.card?.printing ? resolve(localized(cardPath(e.card.printing))) : null);
 </script>
 
@@ -81,7 +100,11 @@
 						<ul class="mt-1">
 							{#each group.rows as row (row.board + row.cardName)}
 								{@const link = href(row)}
-								<li class="group relative flex items-center gap-2 py-0.5 text-sm">
+								<li
+									class="flex items-center gap-2 py-0.5 text-sm"
+									onpointerenter={(e) => showPreview(e, row.card?.image)}
+									onpointerleave={hidePreview}
+								>
 									<span class="w-7 shrink-0 text-right text-text-2 tabular-nums"
 										>{row.quantity}</span
 									>
@@ -112,17 +135,6 @@
 										{row.card?.priceCm != null ? euro.format(row.card.priceCm) : ''}
 									</span>
 									{@render actions?.(row)}
-									{#if row.card?.image}
-										<!-- Anteprima al passaggio del mouse (solo con un puntatore preciso). -->
-										<img
-											src={smallImage(row.card.image)}
-											alt=""
-											loading="lazy"
-											width="146"
-											height="204"
-											class="pointer-events-none absolute top-0 left-10 z-10 hidden w-36 rounded-[4.5%] shadow-lg pointer-fine:group-hover:block"
-										/>
-									{/if}
 								</li>
 							{/each}
 						</ul>
@@ -165,3 +177,16 @@
 		{/if}
 	</section>
 {/each}
+
+<svelte:window onscroll={hidePreview} />
+{#if preview}
+	<img
+		src={preview.src}
+		alt=""
+		width="146"
+		height="204"
+		style:top="{preview.top}px"
+		style:left="{preview.left}px"
+		class="pointer-events-none fixed z-10 w-36 rounded-[4.5%] shadow-lg"
+	/>
+{/if}
