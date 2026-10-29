@@ -34,9 +34,11 @@ export function toCents(euro: number | null | undefined): number | null {
 }
 
 /**
- * Il minimo è il singolo annuncio più economico: a volte è fuori scala (Ajani Goldmane SLD 745, il
- * 2026-10-28: 5.000 € con un trend foil di 212 €). Oltre `LOW_MAX_RATIO` volte il riferimento non è
- * più un prezzo (spec fase 2, «Minimi fuori scala»).
+ * Il minimo è il singolo annuncio più economico, in qualunque lingua e condizione: a volte è fuori
+ * scala, in alto (Ajani Goldmane SLD 745, il 2026-10-28: 5.000 € con un trend foil di 212 €) o in
+ * basso (Counterspell 5ED, il 2026-10-29: 0,03 € con un trend di 1,43 €). Oltre `LOW_MAX_RATIO` volte
+ * il riferimento, o sotto la sua `LOW_MAX_RATIO`-esima parte, non è più un prezzo (spec fase 2,
+ * «Minimi fuori scala»).
  */
 export const LOW_MAX_RATIO = 5;
 
@@ -57,7 +59,9 @@ export function lowReferences(p: Omit<CardmarketPrice, 'idProduct'>): {
 }
 
 export const isOutlierLow = (low: number | null, reference: number | null) =>
-	low !== null && reference !== null && low > LOW_MAX_RATIO * reference;
+	low !== null &&
+	reference !== null &&
+	(low > LOW_MAX_RATIO * reference || low * LOW_MAX_RATIO < reference);
 
 /** Il minimo, o il riferimento quando il minimo è fuori scala. */
 export const credibleLow = (low: number | null, reference: number | null) =>

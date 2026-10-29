@@ -82,10 +82,20 @@ describe('isOutlierLow and credibleLow', () => {
 		expect(credibleLow(500000, 21220)).toBe(21220);
 	});
 
-	it('keep a low up to 5 times the reference, or with no reference', () => {
+	it('drop a low under a fifth of the reference for the reference', () => {
+		// 5ED 77 Counterspell on 2026-10-29: one 3-cent listing, trend 1.43 €
+		expect(isOutlierLow(3, 143)).toBe(true);
+		expect(credibleLow(3, 143)).toBe(143);
+		expect(isOutlierLow(19, 100)).toBe(true);
+	});
+
+	it('keep a low within 5 times the reference either way, or with no reference', () => {
 		expect(isOutlierLow(500, 100)).toBe(false);
 		expect(credibleLow(500, 100)).toBe(500);
 		expect(credibleLow(80, 100)).toBe(80);
+		expect(credibleLow(20, 100)).toBe(20);
+		// bulk: a 2-cent low with a 6-cent trend is a real price
+		expect(credibleLow(2, 6)).toBe(2);
 		expect(credibleLow(1500000, null)).toBe(1500000);
 		expect(credibleLow(null, 100)).toBeNull();
 	});

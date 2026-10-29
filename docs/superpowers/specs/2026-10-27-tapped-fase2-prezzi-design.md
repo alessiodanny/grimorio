@@ -332,3 +332,22 @@ contrastano con le sezioni sopra, vale questa.
   si mostra, perché trend e media sono accanto. Senza nessun riferimento il minimo resta com'è (Volcanic Island di
   Summer Magic a 15.000 € è plausibile). Sulle stampe con prezzi, la regola tocca 339 minimi normali su 99.497 e 534
   foil su 63.630; ne restano senza giudizio 348 e 202.
+  **Anche in basso (2026-10-29).** Il minimo è l'annuncio più economico in qualunque lingua e condizione, e Cardmarket
+  non scende sotto 0,02 €: con il prezzo più basso tra le stampe, i deck in produzione mostravano quasi ogni carta a
+  0,02–0,03 € (Counterspell 5ED: minimo 0,03 €, trend 1,43 €). Sul listino del 2026-10-29, rapporto riferimento/minimo
+  per i minimi sotto il riferimento:
+
+  | Riferimento / minimo | `low`  | `low_foil` |
+  | -------------------- | ------ | ---------- |
+  | 1–2×                 | 30.359 | 22.619     |
+  | 2–3×                 | 18.238 | 11.763     |
+  | 3–5×                 | 23.524 | 12.126     |
+  | 5–10×                | 28.439 | 12.691     |
+  | 10–20×               | 11.560 | 5.489      |
+  | 20–50×               | 2.192  | 962        |
+  | > 50×                | 217    | 90         |
+
+  Nemmeno qui c'è uno stacco: la regola diventa simmetrica con lo stesso rapporto, e un minimo sotto un **quinto** del
+  riferimento è fuori scala come uno oltre il quintuplo. Tocca 39.480 minimi normali su 123.831 giudicati e 18.412 foil
+  su 72.470 (su tutti i prodotti del listino). Le carte da pochi centesimi restano com'erano: un minimo di 0,02 € con un
+  trend di 0,06 € è un prezzo vero.
