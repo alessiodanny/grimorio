@@ -1,6 +1,6 @@
 # Tapped fase 6 — Piano di implementazione: versione budget di un deck
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** dato un deck e un tetto di spesa, proporre sostituzioni più economiche e simili, con motivazioni; l'utente
 sceglie, vede prima/dopo e salva un nuovo deck legale.
@@ -84,5 +84,5 @@ pulsante sul deck
   Foil, Teferi's Protection → Teferi's Reproach, Watery Grave → terre blu-nere (con «entra tappata»).
 - Modello: 33.197 carte, ~0,8 s alla prima richiesta, ~32 MB in più. Deck da 99 carte costose a cinque colori (il
   caso peggiore): 537 ms sul Mac di sviluppo.
-- Verifiche: `check`, `lint`, 823 unit, 270 int, 29 e2e.
+- Verifiche: `check`, `lint`, 823 unit, 272 int, 29 e2e.
 
