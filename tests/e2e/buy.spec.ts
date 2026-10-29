@@ -48,6 +48,7 @@ test('dal deck: la pagina parte con la lista del deck', async ({ page }) => {
 	await page.locator('input[name=code]').fill(`${id}:Cid`);
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await page.waitForURL('**/it/decks/import');
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
 	await page.getByLabel('Nome').fill('Burn');
 	await page.getByLabel('Lista').fill('4 Lightning Bolt\n20 Mountain');
 	await page.getByRole('button', { name: 'Crea il deck' }).click();
