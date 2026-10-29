@@ -38,13 +38,19 @@ const PATTERNS: Record<Role, RegExp[]> = {
 	],
 	counter: [/\bcounter target\b/],
 	draw: [new RegExp(String.raw`\bdraws? (?:a|an|${NUMBER}) (?:additional )?cards?\b`)],
-	tutor: [/search (?:your|their) library for (?:(?!\bland\b)[^.\n])*\bcard/],
+	tutor: [
+		/search (?:your|their) library for (?:(?!\b(?:land|plains|island|swamp|mountain|forest)\b)[^.\n])*\bcard/
+	],
 	ramp: [
-		/search your library for (?:[^.\n])*\bland/,
+		/search your library for (?:[^.\n])*\b(?:land|plains|island|swamp|mountain|forest)\b/,
 		/put (?:a|an|up to \w+) (?:basic )?lands? cards? (?:from your hand )?onto the battlefield/,
 		/you may play (?:an )?additional lands?/
 	],
-	mana: [/\badd (?:an amount of )?\{/, new RegExp(String.raw`\badd ${NUMBER} mana\b`), /\btreasure tokens?\b/],
+	mana: [
+		/\badd (?:an amount of )?\{/,
+		new RegExp(String.raw`\badd ${NUMBER} mana\b`),
+		/\btreasure tokens?\b/
+	],
 	wipe: [
 		/\b(?:destroy|exile) all (?:other )?(?:[a-z-]+ )*?(?:creatures|permanents)/,
 		/\ball (?:other )?creatures get -/,
@@ -72,7 +78,7 @@ const PATTERNS: Record<Role, RegExp[]> = {
 		/\bphases? out\b/
 	],
 	pump: [
-		/\b(?:target creature|creatures you control|each creature you control) gets? \+(?:\d+|x)\/\+/
+		/\b(?:target creature|creatures you control|each creature you control)\b[^.\n]*?\bgets? \+(?:\d+|x)\/\+/
 	],
 	counters: [/\+1\/\+1 counters?\b/],
 	sacrifice: [/\bsacrifice (?:a|another) (?:creature|artifact|permanent)\b/],

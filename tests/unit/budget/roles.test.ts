@@ -83,6 +83,24 @@ describe('rolesOf', () => {
 				)
 			)
 		).toEqual(['ramp']);
+		// fetch lands name the land types, not the word "land"
+		expect(
+			rolesOf(
+				text(
+					'{T}, Pay 1 life, Sacrifice Verdant Catacombs: Search your library for a Swamp or Forest card, put it onto the battlefield, then shuffle.'
+				)
+			)
+		).toEqual(['ramp']);
 		expect(rolesOf(text('Flying'))).toEqual([]);
+	});
+
+	it('finds an overrun with other words in between', () => {
+		expect(
+			rolesOf(
+				text(
+					'When Craterhoof Behemoth enters, creatures you control gain trample and get +X/+X until end of turn, where X is the number of creatures you control.'
+				)
+			)
+		).toEqual(['pump']);
 	});
 });
