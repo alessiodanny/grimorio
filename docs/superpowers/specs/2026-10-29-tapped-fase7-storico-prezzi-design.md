@@ -60,7 +60,7 @@ Il prodotto Cardmarket della stampa è il suo `cardmarket_id`, come nella tabell
 | `src/lib/prices/history.ts` | Puro: `valueAt`, campionamento per giorno, tendenza (§3, §4) |
 | `src/lib/server/pages/price-history.ts` | Legge gli storici di una stampa (§3) |
 | `src/lib/ui/PriceChart.svelte` | Grafico, controlli, tooltip, tabella (§5) |
-| Pagina carta | Sezione «Andamento del prezzo» sotto i prezzi |
+| Pagina carta | Sezione «Andamento del prezzo» sopra la tabella dei prezzi (richiesta del proprietario) |
 
 ## 7. Fuori ambito
 
