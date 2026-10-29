@@ -65,9 +65,7 @@ const PATTERNS: Record<Role, RegExp[]> = {
 		/\breturn (?:up to (?:one|two) )?target (?:[a-z-]+ )*?(?:creature|permanent|spell|artifact|enchantment)s? to (?:its|their) owner(?:'s|s') hands?/,
 		/\breturn all (?:[a-z-]+ )*?(?:creatures|permanents) to their owners' hands/
 	],
-	discard: [
-		/\b(?:target|each) (?:player|opponent)s? (?:reveals (?:their|his or her) hand and )?discards?\b/
-	],
+	discard: [/\b(?:target|each|that) (?:player|opponent)s? discards?\b/],
 	tokens: [/\bcreates? (?:[^.\n]*?)\btokens?\b/],
 	lifegain: [new RegExp(String.raw`\bgains? ${NUMBER} life\b`), /\bgain life equal\b/],
 	recursion: [

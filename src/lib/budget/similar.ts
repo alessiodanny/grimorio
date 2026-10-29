@@ -149,23 +149,29 @@ function sharedRoles(a: Role[], b: Role[]): Role[] {
 	return a.filter((r) => b.includes(r));
 }
 
-/** Score (§5.2) and reasons (§5.4) of an alternative that passed the filters. */
-export function compare(original: BudgetCard, alt: BudgetCard): Alternative {
+/** The score without the text (§5.2): cheap, so the cosine is computed only when it can matter. */
+function baseScore(original: BudgetCard, alt: BudgetCard): number {
 	const w = SIMILARITY.weights;
-	const text = cosine(original.vector, alt.vector);
 	const shared = sharedRoles(original.roles, alt.roles);
 	const union = new Set([...original.roles, ...alt.roles]).size;
 	const roles = union === 0 ? 1 : shared.length / union;
 	const sameTypes =
 		original.types.length === alt.types.length &&
 		original.types.every((t) => alt.types.includes(t));
-	const delta = alt.card.cmc - original.card.cmc;
-	const score =
-		w.text * text +
+	return (
 		w.roles * roles +
 		w.types * (sameTypes ? 1 : 0.5) +
 		w.popularity * alt.popularity -
-		w.cmc * (original.land ? 0 : Math.abs(delta));
+		w.cmc * (original.land ? 0 : Math.abs(alt.card.cmc - original.card.cmc))
+	);
+}
+
+/** Score (§5.2) and reasons (§5.4) of an alternative that passed the filters. */
+export function compare(original: BudgetCard, alt: BudgetCard): Alternative {
+	const text = cosine(original.vector, alt.vector);
+	const score = SIMILARITY.weights.text * text + baseScore(original, alt);
+	const shared = sharedRoles(original.roles, alt.roles);
+	const delta = alt.card.cmc - original.card.cmc;
 
 	const reasons: Reason[] = [];
 	if (text >= SIMILARITY.sameEffect) reasons.push({ code: 'same-effect' });
@@ -201,12 +207,19 @@ export function alternatives(
 ): Alternative[] {
 	if (original.price === null) return [];
 	const found: Alternative[] = [];
+	const byScore = (a: Alternative, b: Alternative) =>
+		b.score - a.score || a.alt.card.name.localeCompare(b.alt.card.name);
 	for (const alt of model.cards) {
 		if (!cheaper(original, alt) || !allowedInDeck(original, alt, ctx)) continue;
 		if (original.roles.length && !sharedRoles(original.roles, alt.roles).length) continue;
+		// even with the very same text it would not make the list
+		const bar = found.length >= limit ? found[limit - 1].score : SIMILARITY.minScore;
+		if (baseScore(original, alt) + SIMILARITY.weights.text < bar) continue;
 		const result = compare(original, alt);
-		if (result.score >= SIMILARITY.minScore) found.push(result);
+		if (result.score < SIMILARITY.minScore) continue;
+		found.push(result);
+		found.sort(byScore);
+		if (found.length > limit) found.pop();
 	}
-	found.sort((a, b) => b.score - a.score || a.alt.card.name.localeCompare(b.alt.card.name));
 	return found.slice(0, limit);
 }

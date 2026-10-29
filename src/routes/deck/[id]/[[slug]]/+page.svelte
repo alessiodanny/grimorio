@@ -117,6 +117,9 @@
 					>{missing && missing.copies > 0 ? m.buy_deck_link_missing() : m.buy_deck_link()}</a
 				>
 			{/if}
+			<a class={button} href={resolve(localized(`/deck/${deck.id}/budget`))}
+				>{m.budget_deck_link()}</a
+			>
 			<details class="relative">
 				<summary class="{button} cursor-pointer list-none [&::-webkit-details-marker]:hidden"
 					>{m.deck_export()}</summary

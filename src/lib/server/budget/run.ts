@@ -25,6 +25,7 @@ import { ownedCounts } from '../collection/repo.ts';
 import { deckEntries } from '../deck/entries.ts';
 import { factsOf } from '../deck/facts.ts';
 import { deckSlug } from '../deck/ids.ts';
+import { DECK_LIMITS } from '../deck/limits.ts';
 import { createDeck, getDeckForViewer, type Deck, type DeckView } from '../deck/repo.ts';
 import type { SearchIndex } from '../index/build.ts';
 
@@ -289,7 +290,8 @@ export async function saveBudgetDeck(
 	userId: string,
 	format: string | null,
 	swaps: ReadonlyMap<string, string>,
-	name: string
+	/** The new deck's name, from the deck's. */
+	nameOf: (deckName: string) => string
 ): Promise<SaveOutcome> {
 	const prep = await prepare(db, index, deckId, userId, format);
 	if (!prep) return { status: 'not-found' };
@@ -318,7 +320,7 @@ export async function saveBudgetDeck(
 		db,
 		userId,
 		{
-			name,
+			name: nameOf(deck.name).slice(0, DECK_LIMITS.nameLength),
 			format: prep.format,
 			description: deck.description,
 			coverOracleId: deck.coverOracleId

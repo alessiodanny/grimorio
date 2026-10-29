@@ -1,6 +1,6 @@
 # Tapped fase 6 — Piano di implementazione: versione budget di un deck
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** dato un deck e un tetto di spesa, proporre sostituzioni più economiche e simili, con motivazioni; l'utente
 sceglie, vede prima/dopo e salva un nuovo deck legale.
@@ -29,51 +29,60 @@ vale la specifica.
 
 **Files:** `src/lib/budget/roles.ts`, `tests/unit/budget/roles.test.ts`
 
-- [ ] `ROLES` e `rolesOf(text)` (§5.3), con testi di carte reali per ogni funzione e falsi positivi noti.
-- [ ] Commit.
+- [x] `ROLES` e `rolesOf(text)` (§5.3), con testi di carte reali per ogni funzione e falsi positivi noti.
+- [x] Commit.
 
 ### Task 2: Testo
 
 **Files:** `src/lib/budget/text.ts`, `tests/unit/budget/text.test.ts`
 
-- [ ] `tokenize(text, names)`, `buildVectors(docs)` (vocabolario, IDF, vettori ordinati e normalizzati in array
+- [x] `tokenize(text, names)`, `buildVectors(docs)` (vocabolario, IDF, vettori ordinati e normalizzati in array
       tipizzati), `cosine(a, b)`.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task 3: Alternative
 
 **Files:** `src/lib/budget/similar.ts`, `tests/unit/budget/similar.test.ts`
 
-- [ ] `buildBudgetModel(cards)`: per carta tipi, funzioni, vettore, prezzo, terra/base, colori prodotti.
-- [ ] `alternatives(model, card, context)` con i filtri (§5.1), il punteggio (§5.2) e le motivazioni (§5.4).
-- [ ] Commit.
+- [x] `buildBudgetModel(cards)`: per carta tipi, funzioni, vettore, prezzo, terra/base, colori prodotti.
+- [x] `alternatives(model, card, context)` con i filtri (§5.1), il punteggio (§5.2) e le motivazioni (§5.4).
+- [x] Commit.
 
 ### Task 4: Proposta per il tetto
 
 **Files:** `src/lib/budget/plan.ts`, `tests/unit/budget/plan.test.ts`
 
-- [ ] Spesa e copie da comprare (§4); proposta greedy con pulizia (§6); alternative non riusate.
-- [ ] Commit.
+- [x] Spesa e copie da comprare (§4); proposta greedy con pulizia (§6); alternative non riusate.
+- [x] Commit.
 
 ### Task 5: Servizio
 
 **Files:** `src/lib/server/budget/run.ts`, `tests/int/budget.test.ts`
 
-- [ ] `budgetPage(db, index, deckId, viewer, params)`: deck visibile, collezione del proprietario, modello in cache per
+- [x] `budgetPage(db, index, deckId, viewer, params)`: deck visibile, collezione del proprietario, modello in cache per
       indice, risultato per la pagina.
-- [ ] `saveBudgetDeck(...)`: controlli del §8, `createDeck`, errori `illegal`/`limit`/`not-found`.
-- [ ] Taratura sui dati reali (script in scratchpad) e tempo per un deck da 100 carte.
-- [ ] Commit.
+- [x] `saveBudgetDeck(...)`: controlli del §8, `createDeck`, errori `illegal`/`limit`/`not-found`.
+- [x] Taratura sui dati reali (script in scratchpad) e tempo per un deck da 100 carte.
+- [x] Commit.
 
 ### Task 6: Pagina
 
 **Files:** `src/routes/deck/[id]/budget/+page.server.ts`, `+page.svelte`, `src/lib/ui/BudgetSwap.svelte`, messaggi,
 pulsante sul deck
 
-- [ ] Form del tetto, scelte, riepilogo e legalità dal vivo, salvataggio.
-- [ ] Commit.
+- [x] Form del tetto, scelte, riepilogo e legalità dal vivo, salvataggio.
+- [x] Commit.
 
 ### Task 7: End-to-end e chiusura
 
-- [ ] `tests/e2e/budget.spec.ts`: dal deck alla pagina, scelta, salvataggio del nuovo deck.
-- [ ] `pnpm check`, `lint`, `test`, `test:int`, `test:e2e`; deviazioni nella specifica; memoria aggiornata.
+- [x] `tests/e2e/budget.spec.ts`: dal deck alla pagina, scelta, salvataggio del nuovo deck.
+- [x] `pnpm check`, `lint`, `test`, `test:int`, `test:e2e`; deviazioni nella specifica; memoria aggiornata.
+
+## Fatto (2026-10-29)
+
+- Taratura sui dati reali: Demonic Tutor → Diabolic Tutor, Rhystic Study → Mystic Remora, Force of Will → Thwart e
+  Foil, Teferi's Protection → Teferi's Reproach, Watery Grave → terre blu-nere (con «entra tappata»).
+- Modello: 33.197 carte, ~0,8 s alla prima richiesta, ~32 MB in più. Deck da 99 carte costose a cinque colori (il
+  caso peggiore): 537 ms sul Mac di sviluppo.
+- Verifiche: `check`, `lint`, 823 unit, 270 int, 29 e2e.
+

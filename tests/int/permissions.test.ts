@@ -128,6 +128,23 @@ const TABLE: Row[] = [
 		expect: { anon: 'login', owner: 'ok', other: 404 }
 	},
 	{
+		file: 'deck/[id]/budget/+page.server.ts',
+		handler: 'load',
+		path: (c) => `/it/deck/${c.deckId}/budget`,
+		params: id,
+		expect: ownedDeck
+	},
+	{
+		file: 'deck/[id]/budget/+page.server.ts',
+		handler: 'actions.save',
+		method: 'POST',
+		path: (c) => `/it/deck/${c.deckId}/budget`,
+		params: id,
+		// nothing chosen: refused, but only once the deck is found
+		form: {},
+		expect: { anon: 'login', owner: 400, other: 404 }
+	},
+	{
 		file: 'deck/[id]/edit/+page.server.ts',
 		handler: 'load',
 		path: (c) => `/it/deck/${c.deckId}/edit`,

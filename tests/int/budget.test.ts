@@ -130,7 +130,7 @@ describe('saveBudgetDeck', () => {
 			owner,
 			null,
 			swap([cryptic, counterspell]),
-			'Blu (budget)'
+			(name) => `${name} (budget)`
 		);
 		expect(saved.status).toBe('ok');
 		if (saved.status !== 'ok') return;
@@ -153,7 +153,7 @@ describe('saveBudgetDeck', () => {
 	it('refuses what is not an alternative, and a result with a new legality problem', async () => {
 		const { ctx, index } = seeded();
 		const save = (swaps: Map<string, string>, viewer = owner) =>
-			saveBudgetDeck(ctx.db, index, 'BudgetDk01', viewer, null, swaps, 'x');
+			saveBudgetDeck(ctx.db, index, 'BudgetDk01', viewer, null, swaps, () => 'x');
 		// not cheaper / a basic land / not in the deck
 		expect((await save(swap([counterspell, brainstorm]))).status).toBe('invalid');
 		expect((await save(swap([island, brainstorm]))).status).toBe('invalid');

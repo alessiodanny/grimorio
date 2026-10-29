@@ -43,7 +43,7 @@ describe('rolesOf', () => {
 		[
 			'Duress',
 			'Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.',
-			[]
+			['discard']
 		],
 		['Mind Rot', 'Target player discards two cards.', ['discard']],
 		['Raise the Alarm', 'Create two 1/1 white Soldier creature tokens.', ['tokens']],

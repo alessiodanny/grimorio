@@ -169,3 +169,17 @@ Così il deck salvato è legale ogni volta che l'originale lo era, e non peggior
   ma in pratica la spesa reale sarà un po' più alta.
 - Pesi e soglie della somiglianza (§5.2) sono tarati a mano su carte note: vanno rivisti con l'uso.
 - Il rango EDHREC misura la popolarità nel Commander; negli altri formati è solo un'indicazione.
+
+## 13. Deviazioni dall'implementazione
+
+- **Motivazione in più per le terre:** «stessi colori di mana», sempre vera per i filtri del §5.1, così anche una
+  terra senza altre differenze ha una motivazione.
+- **«Entra tappata»** non vale per le terre che entrano tappate solo a una condizione («unless», «If you don't»): le
+  shockland e le checkland contano come terre che entrano stappate.
+- **Fetchland:** nominano i tipi di terra base («a Swamp or Forest card») invece della parola «land»; contano come
+  rampa, non come tutor.
+- **Scarto:** riconosce anche «That player discards» (Thoughtseize, Duress).
+- **Prestazioni:** il coseno del testo si calcola solo per le carte che, anche con lo stesso identico testo,
+  entrerebbero fra le prime tre. Sul caso peggiore misurato (99 carte costose a cinque colori) la pagina passa da
+  873 a 537 ms sul Mac di sviluppo; sul server Arm va misurata dopo il deploy.
+
