@@ -73,6 +73,12 @@ const ENTERS_TAPPED = /\benters (?:the battlefield )?tapped\b/;
 const TAPPED_UNLESS =
 	/\benters (?:the battlefield )?tapped unless\b|\bif you don't, it enters (?:the battlefield )?tapped\b/;
 
+/** Cardmarket low of the cheapest paper printing, in cents (§4): the deck's own price. */
+export function cheapestCents(card: IndexedCard): number | null {
+	const cms = card.printings.filter((p) => !p.digital && p.cm !== null).map((p) => p.cm!);
+	return cms.length ? Math.round(Math.min(...cms) * 100) : null;
+}
+
 export function buildBudgetModel(index: { cards: IndexedCard[] }): BudgetModel {
 	const playable = index.cards.filter((c) => !c.isExtra && c.printings.some((p) => !p.digital));
 	const vectors = buildVectors(
@@ -80,7 +86,6 @@ export function buildBudgetModel(index: { cards: IndexedCard[] }): BudgetModel {
 	);
 	const cards = playable.map((card, i): BudgetCard => {
 		const front = parseTypeLine(card.faces[0].typeLine);
-		const cms = card.printings.filter((p) => !p.digital && p.cm !== null).map((p) => p.cm!);
 		return {
 			card,
 			types: front.types,
@@ -88,7 +93,7 @@ export function buildBudgetModel(index: { cards: IndexedCard[] }): BudgetModel {
 			basicLand: front.types.includes('land') && front.supertypes.includes('basic'),
 			roles: rolesOf(card.textNorm),
 			vector: vectors[i],
-			price: cms.length ? Math.round(Math.min(...cms) * 100) : null,
+			price: cheapestCents(card),
 			produces: maskFromLetters(card.producedMana),
 			entersTapped: ENTERS_TAPPED.test(card.textNorm) && !TAPPED_UNLESS.test(card.textNorm),
 			popularity:
