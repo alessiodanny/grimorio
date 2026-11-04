@@ -38,7 +38,7 @@ diventa lenta o pesante per le immagini; una barra in alto che sul telefono spin
 | Pallini dei colori e filtri | Non ci sono nella barra in alto: restano in home e nei risultati *(nostra scelta)* |
 | Dopo l'invio | Si arriva alla pagina dei risultati, dove la barra in alto non c'è e la query è nella barra grande |
 | Tasto `/` | Su ogni pagina dove la barra in alto c'è, `/` mette il cursore nella barra (stessa regola di `keyToAction`: non scatta se si sta già scrivendo in un campo o con Ctrl/Cmd/Alt). Esc toglie il cursore. La guida delle scorciatoie (`KeyboardHelp`) dice già «/ cerca»: vale anche qui *(nostra scelta)* |
-| Chi gestisce `/` | Un solo gestore per pagina. Oggi `ResultsSection` (risultati e pagina di un set) cerca `[data-search] input` e lo seleziona; solo la pagina dei risultati ha un `data-search`, e lì la barra in alto non c'è. La barra in alto porta `data-search`, così sulla pagina di un set il gestore che c'è già seleziona la barra in alto. Il layout aggiunge il proprio gestore per le altre pagine e ignora il tasto se un altro gestore l'ha già usato (`event.defaultPrevented`). Nell'editor del deck e nella collezione `/` porta alla barra in alto, non al campo della pagina *(nostra scelta)* |
+| Chi gestisce `/` | Un solo gestore per pagina. Oggi `ResultsSection` (risultati e pagina di un set) cerca `[data-search] input` e lo seleziona; solo la pagina dei risultati ha un `data-search`, e lì la barra in alto non c'è. La barra in alto **non** porta `data-search`: sul telefono, finché è chiusa, il suo campo non c'è, e il gestore di `ResultsSection` non saprebbe aprirla. Sulla pagina di un set quel gestore non trova `[data-search]` e lascia passare il tasto; il layout ha il proprio gestore, che apre la barra (sul telefono) e ci mette il cursore, e ignora il tasto se un altro gestore l'ha già usato (`event.defaultPrevented`). Nell'editor del deck e nella collezione `/` porta alla barra in alto, non al campo della pagina *(nostra scelta)* |
 | Pagina carta | La pagina carta usa già Esc per tornare indietro (fase 1): se il cursore è nella barra, Esc toglie solo il cursore e non torna indietro |
 
 ### 2.2 Aspetto
@@ -59,8 +59,9 @@ diventa lenta o pesante per le immagini; una barra in alto che sul telefono spin
 
 - `SearchBar` oggi è pensata per la home e i risultati (dimensioni, `autofocus`). Serve una variante compatta, con
   le stesse funzioni: un'opzione della stessa componente è preferibile a una copia.
-- La logica di invio (sintassi → `goto(searchPath(q))`, linguaggio naturale → `NlSearch`) è oggi scritta nella home e
-  nei risultati: va messa in un punto solo, usato dai tre posti.
+- La logica di invio della home (sintassi → `goto(searchPath(q))`, linguaggio naturale → `NlSearch`) va messa in un
+  punto solo, usato dalla home e dalla barra in alto. La pagina dei risultati tiene la propria: conserva vista,
+  ordinamento e pagina dell'indirizzo, che le altre pagine non hanno.
 - Su pagine dove la barra non c'è (home, risultati) il tasto `/` continua a funzionare come oggi sulla barra grande.
 
 ## 3. Immagini nella tabella delle stampe
