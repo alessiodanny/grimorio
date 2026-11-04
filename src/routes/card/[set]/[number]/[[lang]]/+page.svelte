@@ -83,7 +83,9 @@
 	 * fissa fuori dalla tabella, che così non si sposta; sul telefono restano le miniature.
 	 */
 	let preview = $state<{ src: string; top: number; left: number } | null>(null);
-	function showPreview(row: HTMLTableRowElement, image: string | null) {
+	/** Da quale riga viene l'anteprima e come: scorrendo, quella del focus segue la riga, quella del mouse sparisce. */
+	let previewFrom: { row: HTMLTableRowElement; image: string; by: 'mouse' | 'focus' } | null = null;
+	function showPreview(row: HTMLTableRowElement, image: string | null, by: 'mouse' | 'focus') {
 		if (!image) return;
 		const thumb = row.cells[0].getBoundingClientRect();
 		preview = {
@@ -91,11 +93,22 @@
 			top: previewTop(row.getBoundingClientRect(), innerHeight),
 			left: thumb.right + PREVIEW.margin
 		};
+		previewFrom = { row, image, by };
 	}
-	const hidePreview = () => (preview = null);
+	function hidePreview() {
+		preview = null;
+		previewFrom = null;
+	}
+	// Tab su una riga fuori schermo fa scorrere la pagina: l'anteprima del focus resta e si sposta con la riga.
+	function onscroll() {
+		const from = previewFrom;
+		if (from?.by === 'focus' && from.row.contains(document.activeElement))
+			showPreview(from.row, from.image, 'focus');
+		else hidePreview();
+	}
 </script>
 
-<svelte:window {onkeydown} onscroll={hidePreview} />
+<svelte:window {onkeydown} {onscroll} />
 
 <SeoHead meta={detail ? meta : null} />
 
@@ -328,13 +341,13 @@
 						<tr
 							class="border-t border-border {current ? 'bg-accent-ink' : 'hover:bg-surface'}"
 							onpointerenter={(e) => {
-								if (e.pointerType === 'mouse') showPreview(e.currentTarget, p.image);
+								if (e.pointerType === 'mouse') showPreview(e.currentTarget, p.image, 'mouse');
 							}}
 							onpointerleave={hidePreview}
 							onfocusin={(e) => {
 								// solo il focus da tastiera: un tocco sul telefono non apre l'anteprima
 								if (e.target instanceof HTMLElement && e.target.matches(':focus-visible'))
-									showPreview(e.currentTarget, p.image);
+									showPreview(e.currentTarget, p.image, 'focus');
 							}}
 							onfocusout={hidePreview}
 						>

@@ -29,6 +29,7 @@
 		value = '';
 		opened = false;
 		nl.cancel();
+		bar?.reset();
 	});
 
 	function submit(text: string) {
@@ -52,6 +53,8 @@
 	function onkeydown(event: KeyboardEvent) {
 		// Esc con i suggerimenti aperti li chiude soltanto (SearchBar): qui arriva già gestito.
 		if (event.key !== 'Escape' || event.defaultPrevented) return;
+		// gestito qui: la pagina carta non deve anche tornare indietro (anche dalla × o da «Annulla»)
+		event.preventDefault();
 		if (opened) close();
 		if (event.target instanceof HTMLElement) event.target.blur();
 	}
@@ -60,7 +63,7 @@
 <!-- Esc arriva qui dall'input della barra, che ha già il suo ruolo (combobox). -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-	class="flex min-w-0 flex-1 items-center justify-end sm:justify-start"
+	class="ml-auto flex shrink-0 items-center sm:ml-0 sm:min-w-0 sm:flex-1"
 	onfocusin={() => {
 		focused = true;
 		mode = loadMode();
@@ -70,7 +73,7 @@
 >
 	<button
 		type="button"
-		class="rounded p-1.5 text-text-2 hover:text-text sm:hidden"
+		class="shrink-0 rounded p-1.5 text-text-2 hover:text-text sm:hidden"
 		aria-label={m.nav_search_open()}
 		onclick={open}
 	>

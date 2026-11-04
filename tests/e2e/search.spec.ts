@@ -421,6 +421,8 @@ test('/ sulla pagina di un set porta alla barra in alto', async ({ page }) => {
 test('la barra in alto si svuota cambiando pagina', async ({ page }) => {
 	await open(page, '/it/card/fdc/163');
 	await navBox(page).fill('fulmine');
+	const suggestions = page.locator('header').getByRole('listbox');
+	await expect(suggestions.getByRole('option').first()).toBeVisible();
 	await page
 		.getByRole('region', { name: 'Stampe' })
 		.locator('tbody tr')
@@ -429,6 +431,57 @@ test('la barra in alto si svuota cambiando pagina', async ({ page }) => {
 		.click();
 	await expect(page).not.toHaveURL(/\/fdc\/163$/);
 	await expect(navBox(page)).toHaveValue('');
+	// i suggerimenti della pagina di prima non tornano con la barra vuota
+	await page.keyboard.press('/');
+	await expect(navBox(page)).toBeFocused();
+	await expect(navBox(page)).toHaveAttribute('aria-expanded', 'false');
+	await expect(suggestions).toBeHidden();
+});
+
+test('l’anteprima da tastiera resta quando Tab fa scorrere la pagina', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 420 });
+	await open(page, '/it/card/fdc/163');
+	const link = page
+		.getByRole('region', { name: 'Stampe' })
+		.locator('tbody tr')
+		.last()
+		.getByRole('link');
+	await link.focus(); // il browser porta la riga sullo schermo: la pagina scorre
+	await page.waitForFunction(() => scrollY > 0);
+	await page.waitForTimeout(200);
+	await expect(page.getByTestId('printing-preview')).toBeVisible();
+});
+
+test('sui telefoni stretti la lente non copre il logo e la riga in alto non va a capo', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await open(page, '/it');
+	const header = page.locator('body header').first();
+	const homeHeight = (await header.boundingBox())!.height;
+	await open(page, '/it/card/fdc/163');
+	expect((await header.boundingBox())!.height).toBe(homeHeight);
+	const logo = (await page.getByRole('link', { name: 'Tapped, pagina iniziale' }).boundingBox())!;
+	const lens = (await page.getByRole('button', { name: 'Cerca', exact: true }).boundingBox())!;
+	expect(lens.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+});
+
+test('Esc sulla × chiude la barra senza tornare ai risultati', async ({ page }) => {
+	await open(page, '/it/search?q=t%3Acreature+c%3Ar');
+	await expect(selectedRow(page)).toHaveCount(1);
+	await expect(async () => {
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/it\/card\//, { timeout: 500 });
+	}).toPass();
+	const cardUrl = page.url();
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+	const close = page.getByRole('button', { name: 'Chiudi la ricerca' });
+	await close.focus();
+	await page.keyboard.press('Escape');
+	await expect(navBox(page)).toBeHidden();
+	await page.waitForTimeout(300);
+	expect(page.url()).toBe(cardUrl);
 });
 
 test('errori della sintassi nella barra in alto: messaggio sotto, barra in alto della stessa altezza', async ({

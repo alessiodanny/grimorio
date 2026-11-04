@@ -70,6 +70,14 @@
 		input?.focus();
 	}
 
+	/** Via suggerimenti e richieste in corso: la barra in alto, che resta tra una pagina e l'altra. */
+	export function reset() {
+		cancelPending();
+		suggestions = [];
+		active = -1;
+		dismissed = false;
+	}
+
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let controller: AbortController | undefined;
 
