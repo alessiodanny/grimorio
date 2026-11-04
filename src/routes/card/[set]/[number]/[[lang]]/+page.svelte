@@ -346,7 +346,7 @@
 										loading="lazy"
 										width="30"
 										height="42"
-										class="block h-[42px] w-[30px] rounded-[4.5%] bg-surface"
+										class="block h-[42px] w-[30px] max-w-none rounded-[4.5%] bg-surface"
 									/>
 								{:else}
 									<span
