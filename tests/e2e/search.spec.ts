@@ -17,6 +17,10 @@ async function search(page: Page, query: string) {
 	await box.press('Enter');
 }
 
+/** La barra di ricerca della barra in alto (fase 9): nome diverso da quella della pagina. */
+const navBox = (page: Page) =>
+	page.getByRole('combobox', { name: /^(Cerca una carta|Search for a card)$/ });
+
 const resultsList = (page: Page) => page.getByRole('listbox', { name: /^(Risultati|Results)$/ });
 const rows = (page: Page) => resultsList(page).getByRole('option');
 const selectedRow = (page: Page) => resultsList(page).locator('[role=option][aria-selected=true]');
@@ -244,6 +248,9 @@ test('la tabella delle stampe ha una miniatura per riga e l’anteprima al passa
 			row.locator('td').first().locator('img[src*="/small/"], [data-no-image]')
 		).toHaveCount(1);
 	}
+	// la miniatura si vede davvero: la colonna è stretta, ma l'immagine tiene i suoi 30 px
+	const thumb = bodyRows.nth(1).locator('td').first().locator('img');
+	expect((await thumb.boundingBox())?.width).toBe(30);
 	const preview = page.getByTestId('printing-preview');
 	await expect(preview).toHaveCount(0);
 
@@ -365,4 +372,112 @@ test('linguaggio naturale: una frase impossibile mostra un avviso e non cambia p
 	await expect(page).toHaveURL(/\/it$/);
 	await page.keyboard.press('Escape');
 	await expect(toast).toBeHidden();
+});
+
+test('dalla pagina carta la barra in alto apre i risultati', async ({ page }) => {
+	await open(page, '/it/card/fdc/163');
+	await navBox(page).fill('t:instant');
+	await navBox(page).press('Enter');
+
+	await expect(page).toHaveURL(/\/it\/search\?q=t%3Ainstant$/);
+	await expect(navBox(page)).toHaveCount(0);
+	await expect(searchBox(page)).toHaveValue('t:instant');
+});
+
+test('in home e nei risultati la barra in alto non c’è', async ({ page }) => {
+	await open(page, '/it');
+	await expect(navBox(page)).toHaveCount(0);
+	await open(page, '/it/search?q=c%3Ar');
+	await expect(navBox(page)).toHaveCount(0);
+});
+
+test('/ porta alla barra in alto, Esc toglie il cursore senza tornare ai risultati', async ({
+	page
+}) => {
+	await open(page, '/it/search?q=t%3Acreature+c%3Ar');
+	await expect(selectedRow(page)).toHaveCount(1);
+	await expect(async () => {
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/it\/card\//, { timeout: 500 });
+	}).toPass();
+	const cardUrl = page.url();
+
+	await page.keyboard.press('/');
+	await expect(navBox(page)).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(navBox(page)).not.toBeFocused();
+	expect(page.url()).toBe(cardUrl);
+
+	await page.keyboard.press('Escape');
+	await expect(page).toHaveURL(/\/it\/search\?q=t%3Acreature\+c%3Ar$/);
+});
+
+test('/ sulla pagina di un set porta alla barra in alto', async ({ page }) => {
+	await open(page, '/it/sets/fdc');
+	await page.keyboard.press('/');
+	await expect(navBox(page)).toBeFocused();
+});
+
+test('la barra in alto si svuota cambiando pagina', async ({ page }) => {
+	await open(page, '/it/card/fdc/163');
+	await navBox(page).fill('fulmine');
+	await page
+		.getByRole('region', { name: 'Stampe' })
+		.locator('tbody tr')
+		.nth(1)
+		.getByRole('link')
+		.click();
+	await expect(page).not.toHaveURL(/\/fdc\/163$/);
+	await expect(navBox(page)).toHaveValue('');
+});
+
+test('errori della sintassi nella barra in alto: messaggio sotto, barra in alto della stessa altezza', async ({
+	page
+}) => {
+	await open(page, '/it/card/fdc/163');
+	const header = page.locator('body header').first();
+	const before = (await header.boundingBox())!.height;
+	await navBox(page).fill('(t:elf');
+	await navBox(page).press('Escape'); // chiude i suggerimenti, il cursore resta
+	await navBox(page).focus();
+	const message = page.locator(`#${await navBox(page).getAttribute('aria-describedby')}`);
+	await expect(message).toBeVisible();
+	await expect(message).toContainText('Errore:');
+	expect((await header.boundingBox())!.height).toBe(before);
+
+	const styles = await navBox(page).evaluate((input) => {
+		const overlay = input.parentElement!.querySelector('[aria-hidden=true]')!;
+		const pick = (el: Element) => {
+			const s = getComputedStyle(el);
+			return [s.paddingLeft, s.paddingTop, s.fontSize, s.lineHeight, s.fontFamily];
+		};
+		return { input: pick(input), overlay: pick(overlay) };
+	});
+	expect(styles.overlay).toEqual(styles.input);
+});
+
+test('sul telefono la lente apre la barra e la × la chiude', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await open(page, '/it/card/fdc/163');
+	await expect(navBox(page)).toBeHidden();
+
+	await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+	await expect(navBox(page)).toBeVisible();
+	await expect(navBox(page)).toBeFocused();
+	await page.getByRole('button', { name: 'Chiudi la ricerca' }).click();
+	await expect(navBox(page)).toBeHidden();
+
+	await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+	await navBox(page).fill('t:instant');
+	await navBox(page).press('Enter');
+	await expect(page).toHaveURL(/\/it\/search\?q=t%3Ainstant$/);
+});
+
+test('linguaggio naturale dalla barra in alto', async ({ page }) => {
+	await open(page, '/en');
+	await page.getByRole('button', { name: 'Natural language' }).click();
+	await open(page, '/en/card/fdc/163');
+	await naturalBox(page).fill('red dragons');
+	await naturalBox(page).press('Enter');
+	await expect(page).toHaveURL(/\/en\/search\?q=t%3Adragon%20c%3Ar&ai=red%20dragons/);
 });

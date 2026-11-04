@@ -31,6 +31,13 @@ test('collezione: import, ricerca, scheda carta, risultati, carte mancanti, svuo
 	await expect(page.getByText('Importate 8 copie.')).toBeVisible();
 	await expect(page.getByText('8 copie', { exact: true })).toBeVisible();
 
+	// la barra in alto c'è anche qui (fase 9), con un altro nome; `/` porta a lei
+	const navBox = page.getByRole('combobox', { name: 'Cerca una carta' });
+	await expect(navBox).toBeVisible();
+	await page.keyboard.press('/');
+	await expect(navBox).toBeFocused();
+	await navBox.press('Escape');
+
 	// ricerca dentro la collezione con la sintassi di sempre
 	const box = page.getByRole('combobox', { name: 'Cerca carte' });
 	await box.fill('t:creature');
