@@ -1,4 +1,5 @@
 import type { CardPageDetail } from '#lib/server/pages/card.ts';
+import type { ImageRef } from '#lib/query/types.ts';
 import type { LegalStatus } from './results.ts';
 
 /** Nomi delle rarità nell'ordine di `rarityRank` (comune 0 ... bonus 5). */
@@ -111,7 +112,12 @@ export interface PrintingRow {
 	usd: number | null;
 	cm: number | null;
 	ct: number | null;
+	/** Immagine normale del fronte (miniatura e anteprima della tabella). */
+	image: string | null;
 }
+
+/** Una stampa come arriva dal server, con l'immagine intera. */
+export type PrintingSource = Omit<PrintingRow, 'image'> & { image: ImageRef | null };
 
 /**
  * Righe della tabella delle stampe: la stampa mostrata per prima, poi le altre nell'ordine ricevuto
@@ -119,7 +125,7 @@ export interface PrintingRow {
  * di stampe della carta.
  */
 export function printingRows(
-	printings: readonly PrintingRow[],
+	printings: readonly PrintingSource[],
 	currentId: string,
 	limit: number = PRINTING_ROWS_LIMIT
 ): { rows: PrintingRow[]; total: number } {
@@ -127,7 +133,7 @@ export function printingRows(
 	const ordered = current ? [current, ...printings.filter((p) => p !== current)] : printings;
 	const rows = ordered
 		.slice(0, limit)
-		.map(({ id, set, cn, lang, rarityRank, released, eur, usd, cm, ct }) => ({
+		.map(({ id, set, cn, lang, rarityRank, released, eur, usd, cm, ct, image }) => ({
 			id,
 			set,
 			cn,
@@ -137,7 +143,8 @@ export function printingRows(
 			eur,
 			usd,
 			cm,
-			ct
+			ct,
+			image: image?.normal ?? null
 		}));
 	return { rows, total: printings.length };
 }

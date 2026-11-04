@@ -232,6 +232,39 @@ test('dal footer si arriva alla pagina privacy', async ({ page }) => {
 	await expect(page.getByRole('main')).toContainText('no tracking cookies');
 });
 
+test('la tabella delle stampe ha una miniatura per riga e l’anteprima al passaggio del mouse', async ({
+	page
+}) => {
+	await open(page, '/it/card/fdc/163');
+	const section = page.getByRole('region', { name: 'Stampe' });
+	const bodyRows = section.locator('tbody tr');
+	expect(await bodyRows.count()).toBeGreaterThanOrEqual(2);
+	for (const row of await bodyRows.all()) {
+		await expect(
+			row.locator('td').first().locator('img[src*="/small/"], [data-no-image]')
+		).toHaveCount(1);
+	}
+	const preview = page.getByTestId('printing-preview');
+	await expect(preview).toHaveCount(0);
+
+	// lo scorrimento che porta la riga sullo schermo chiude l'anteprima (§3): si ripassa finché resta
+	await bodyRows.nth(1).scrollIntoViewIfNeeded();
+	await expect(async () => {
+		await page.mouse.move(0, 0);
+		await bodyRows.nth(1).hover();
+		await expect(preview).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await expect(preview).toHaveAttribute('src', /\/small\//);
+	await page.mouse.move(0, 0);
+	await expect(preview).toHaveCount(0);
+
+	const link = bodyRows.nth(1).getByRole('link');
+	await link.focus();
+	await expect(preview).toBeVisible();
+	await link.blur();
+	await expect(preview).toHaveCount(0);
+});
+
 test('la pagina carta mostra i prezzi Cardmarket e CardTrader', async ({ page }) => {
 	await open(page, '/it/card/fdc/163');
 	const prices = page.getByRole('region', { name: 'Prezzi' });
