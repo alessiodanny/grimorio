@@ -9,6 +9,12 @@ export interface Step {
 	value: number | null;
 }
 
+/**
+ * First day of the history our own price job wrote in production (fase 10 §3): the Cardmarket rows
+ * before it come from MTGJSON.
+ */
+export const OWN_HISTORY_SINCE = '2026-10-28';
+
 const DAY = 86_400_000;
 const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
