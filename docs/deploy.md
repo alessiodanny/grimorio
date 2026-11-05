@@ -201,6 +201,47 @@ viene salvata e i prezzi del giorno prima restano.
   `sellers`, `shipping_read`, `shipping_failed`. Un errore sulle spedizioni non fa fallire il job. I costi di spedizione
   sono quelli verso il paese dell'account CardTrader del token: lascia l'account in **Italia**. Se togli CardTrader,
   svuota anche queste: `TRUNCATE cardtrader_offers, cardtrader_sellers;`.
+#### Storico prezzi da MTGJSON
+
+Lo storico Cardmarket del sito parte dal 28 ottobre 2026. Il comando `worker/backfill-mtgjson.ts` lo riempie **una volta
+sola** con il trend Cardmarket dei giorni precedenti, preso da [MTGJSON](https://mtgjson.com) (spec fase 10 §3).
+MTGJSON tiene solo gli ultimi **90 giorni** e la finestra avanza ogni giorno: ogni giorno di attesa toglie il giorno più
+vecchio, e da fine gennaio 2027 non resterebbe niente prima del 28 ottobre. Per questo il file dei prezzi si scarica
+appena possibile e si conserva, anche se il comando si lancia più tardi.
+
+1. Scarica i file sul VPS e controllali (`sha256sum -c` deve stampare `OK`):
+
+   ```bash
+   mkdir -p /opt/tapped/mtgjson && cd /opt/tapped/mtgjson
+   for f in AllPrices AllIdentifiers; do
+     curl -fLO "https://mtgjson.com/api/v5/$f.json.gz" && curl -fLO "https://mtgjson.com/api/v5/$f.json.gz.sha256"
+     echo "$(cat $f.json.gz.sha256)  $f.json.gz" | sha256sum -c
+   done
+   mv AllPrices.json.gz "AllPrices-$(date -u +%F).json.gz"
+   ```
+
+   `AllIdentifiers` si può anche scaricare più tardi, al momento di lanciare il comando: gli `uuid` di MTGJSON non
+   cambiano. La cartella arriva nel container `worker` in sola lettura come `/data/mtgjson` (`MTGJSON_DIR` nel `.env`
+   per usarne un'altra).
+
+2. Prima la sola verifica, che non scrive niente:
+
+   ```bash
+   cd /opt/tapped
+   docker compose exec worker node /app/worker/backfill-mtgjson.ts --check \
+     --prices /data/mtgjson/AllPrices-<data>.json.gz --identifiers /data/mtgjson/AllIdentifiers.json.gz
+   ```
+
+   Confronta il prezzo Cardmarket di MTGJSON con il nostro trend nei giorni in comune, su almeno 1.000 prodotti. Stampa
+   quanti prodotti scriverebbe, quanti non trovano una stampa nostra, i conflitti e la differenza mediana.
+
+3. Poi lo stesso comando senza `--check`. Scrive in una sola transazione solo i giorni prima del nostro storico, e
+   rilanciarlo non scrive niente di nuovo.
+
+**Codice di uscita 2:** la verifica non è passata (pochi prodotti confrontabili, o differenza mediana oltre il 5%) e non è
+stata scritta nessuna riga. Non forzare: conserva l'output e torna dal proprietario, perché vorrebbe dire mescolare nel
+grafico due misure di prezzo diverse.
+
 ### Ricerca in linguaggio naturale
 
 L'interruttore "Sintassi / Linguaggio naturale" compare solo se c'è `ANTHROPIC_API_KEY`: Claude traduce la frase in una

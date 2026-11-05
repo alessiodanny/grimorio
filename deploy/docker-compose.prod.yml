@@ -76,6 +76,9 @@ services:
     restart: unless-stopped
     logging: *logging
     command: ['supercronic', '/app/deploy/crontab']
+    volumes:
+      # MTGJSON files for the one-off price backfill (docs/deploy.md, "Storico prezzi da MTGJSON")
+      - ${MTGJSON_DIR:-/opt/tapped/mtgjson}:/data/mtgjson:ro
     depends_on:
       app:
         # the app applies the migrations; the worker only runs jobs against a migrated database

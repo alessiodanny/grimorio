@@ -62,7 +62,7 @@ export function importedNote(cardmarket: Step[], from: string | null): string | 
 		: null;
 }
 
-export const TREND ={ windowDays: 30, minDays: 7, threshold: 0.1 } as const;
+export const TREND = { windowDays: 30, minDays: 7, threshold: 0.1 } as const;
 
 export interface Trend {
 	direction: 'up' | 'down' | 'flat';

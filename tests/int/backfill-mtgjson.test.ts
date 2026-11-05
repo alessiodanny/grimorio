@@ -73,7 +73,10 @@ describe('runBackfill', () => {
 
 	it('writes only the days before our history, in the change-only format', async () => {
 		await ours(FDC_163.product, '2026-10-28', 200);
-		const paths = await files({ u1: FDC_163.id, u9: 'not-a-printing' }, { u1: bolt, u9: bolt, u8: bolt });
+		const paths = await files(
+			{ u1: FDC_163.id, u9: 'not-a-printing' },
+			{ u1: bolt, u9: bolt, u8: bolt }
+		);
 		const result = await runBackfill({ sql: seeded().ctx.sql, ...paths, minSample: 1 });
 		expect(result).toEqual({
 			products: 1,

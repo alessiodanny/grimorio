@@ -9,7 +9,8 @@ import {
 describe('cutoffFor', () => {
 	it('our first date when earlier than OWN_HISTORY_SINCE', () =>
 		expect(cutoffFor('2026-10-20')).toBe('2026-10-20'));
-	it('never later than OWN_HISTORY_SINCE', () => expect(cutoffFor('2026-11-02')).toBe('2026-10-28'));
+	it('never later than OWN_HISTORY_SINCE', () =>
+		expect(cutoffFor('2026-11-02')).toBe('2026-10-28'));
 	it('OWN_HISTORY_SINCE without our history', () => expect(cutoffFor(null)).toBe('2026-10-28'));
 });
 
@@ -43,7 +44,9 @@ describe('backfillRows', () => {
 		expect(backfillRows({ normal: { '2026-10-29': 1 } }, '2026-10-28')).toEqual([]));
 	it('dates come out sorted whatever the key order', () =>
 		expect(
-			backfillRows({ normal: { '2026-08-02': 2, '2026-08-01': 1 } }, '2026-10-28').map((r) => r.date)
+			backfillRows({ normal: { '2026-08-02': 2, '2026-08-01': 1 } }, '2026-10-28').map(
+				(r) => r.date
+			)
 		).toEqual(['2026-08-01', '2026-08-02']));
 });
 

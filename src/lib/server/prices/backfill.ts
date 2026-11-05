@@ -133,8 +133,12 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRes
 		await ensureMonthPartitions(sql, month, 'cardmarket_price_history');
 	result.rows = await sql.begin(async (tx) => {
 		let inserted = 0;
-		let batch: Array<{ id_product: number; trend: number | null; trend_foil: number | null; date: string }> =
-			[];
+		let batch: Array<{
+			id_product: number;
+			trend: number | null;
+			trend_foil: number | null;
+			date: string;
+		}> = [];
 		const flush = async () => {
 			if (batch.length === 0) return;
 			const written = await tx`
@@ -147,7 +151,12 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRes
 			const product = productOfUuid(uuid);
 			if (product === undefined || firstUuid.get(product)?.uuid !== uuid) continue;
 			for (const row of rowsOf(product, series)) {
-				batch.push({ id_product: product, trend: row.trend, trend_foil: row.trendFoil, date: row.date });
+				batch.push({
+					id_product: product,
+					trend: row.trend,
+					trend_foil: row.trendFoil,
+					date: row.date
+				});
 				if (batch.length >= BATCH_SIZE) await flush();
 			}
 		}
