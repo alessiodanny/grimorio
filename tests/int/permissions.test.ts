@@ -13,7 +13,11 @@ import type { SearchIndex } from '../../src/lib/server/index/build.ts';
 import { createDeck } from '../../src/lib/server/deck/repo.ts';
 import { useSeededDb } from './seed';
 
-const state = vi.hoisted(() => ({ index: null as SearchIndex | null, db: null as unknown }));
+const state = vi.hoisted(() => ({
+	index: null as SearchIndex | null,
+	db: null as unknown,
+	sql: null as unknown
+}));
 vi.mock('$app/env/public', () => ({ PUBLIC_SITE_URL: 'https://tapped.example' }));
 vi.mock('$app/env/private', () => ({
 	GOOGLE_CLIENT_ID: undefined,
@@ -29,6 +33,9 @@ vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({
 	get db() {
 		return state.db;
+	},
+	get sql() {
+		return state.sql;
 	}
 }));
 
@@ -317,6 +324,7 @@ beforeEach(() => {
 	const { ctx, index } = seeded();
 	state.index = index;
 	state.db = db = ctx.db as Db;
+	state.sql = ctx.sql;
 });
 afterEach(async () => {
 	await seeded().ctx.sql`DELETE FROM users`;

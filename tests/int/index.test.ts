@@ -115,9 +115,11 @@ describe('loadIndex', () => {
 					(${c.product}, 100, NULL, NULL, NULL, ${TODAY})`;
 			const all = (await loadIndex(ctx.db)).cards.flatMap((card) => card.printings);
 			const of = (id: string) => all.find((p) => p.id === id)!;
-			expect(of(a.id)).toMatchObject({ trendPrice: 1.5, trendPriceFoil: 4 });
+			expect(of(a.id)).toMatchObject({ trendPrice: 1.5, trendPriceFoil: 4, cmProduct: a.product });
 			expect(of(b.id)).toMatchObject({ trendPrice: 3, trendPriceFoil: 3 });
 			expect(of(c.id)).toMatchObject({ trendPrice: null, trendPriceFoil: null });
+			// a printing without current Cardmarket prices has no product here
+			expect(all.find((p) => p.cmProduct === null)).toBeDefined();
 		});
 	});
 

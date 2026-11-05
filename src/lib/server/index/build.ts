@@ -80,6 +80,7 @@ export type Price = {
 	priceTrendFoil?: PriceTrend | null;
 	trendPrice?: number | null;
 	trendPriceFoil?: number | null;
+	cmProduct?: number | null;
 };
 export type PriceMap = Map<string, Price>;
 
@@ -258,6 +259,7 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		priceTrend: price?.priceTrend ?? null,
 		trendPrice: price?.trendPrice ?? null,
 		trendPriceFoil: price?.trendPriceFoil ?? null,
+		cmProduct: price?.cmProduct ?? null,
 		priceTrendFoil: price?.priceTrendFoil ?? null,
 		finishes: finishesOf(p.finishes),
 		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
@@ -478,13 +480,13 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 		// Cardmarket: one product for every language of the printing, but Scryfall puts `cardmarket_id`
 		// (almost) only on the English one: the others take it from the same set and number.
 		// In cents, for the out-of-scale lows below.
-		db.execute<{ printingId: string } & Omit<CardmarketPrice, 'idProduct'>>(sql`
+		db.execute<{ printingId: string; product: number } & Omit<CardmarketPrice, 'idProduct'>>(sql`
 			WITH ids AS (
 				SELECT set_code, collector_number, min(cardmarket_id) AS id
 				FROM ${printings} WHERE cardmarket_id IS NOT NULL
 				GROUP BY set_code, collector_number
 			)
-			SELECT p.id AS "printingId", c.low, c.trend, c.avg30,
+			SELECT p.id AS "printingId", c.id_product AS product, c.low, c.trend, c.avg30,
 				c.low_foil AS "lowFoil", c.trend_foil AS "trendFoil", c.avg30_foil AS "avg30Foil"
 			FROM ${printings} p
 			LEFT JOIN ids ON ids.set_code = p.set_code AND ids.collector_number = p.collector_number
@@ -530,7 +532,8 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 			cm: euro(low ?? lowFoil),
 			cmFoil: euro(lowFoil),
 			trendPrice: euro(row.trend || trendFoil),
-			trendPriceFoil: euro(trendFoil)
+			trendPriceFoil: euro(trendFoil),
+			cmProduct: row.product
 		});
 	}
 	for (const row of ctRows)

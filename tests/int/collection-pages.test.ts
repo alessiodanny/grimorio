@@ -8,11 +8,18 @@ import type { Db } from '../../src/lib/server/db/client.ts';
 import type { SearchIndex } from '../../src/lib/server/index/build.ts';
 import { useSeededDb } from './seed';
 
-const state = vi.hoisted(() => ({ index: null as SearchIndex | null, db: null as unknown }));
+const state = vi.hoisted(() => ({
+	index: null as SearchIndex | null,
+	db: null as unknown,
+	sql: null as unknown
+}));
 vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({
 	get db() {
 		return state.db;
+	},
+	get sql() {
+		return state.sql;
 	}
 }));
 const collection = await import('../../src/routes/collection/+page.server.ts');
@@ -24,6 +31,7 @@ beforeEach(() => {
 	const s = seeded();
 	state.index = s.index;
 	state.db = db = s.ctx.db as Db;
+	state.sql = s.ctx.sql;
 });
 afterEach(async () => {
 	await seeded().ctx.sql`DELETE FROM users`;
