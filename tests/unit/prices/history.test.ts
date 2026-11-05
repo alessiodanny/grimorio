@@ -4,6 +4,7 @@ import {
 	compactSteps,
 	daysBetween,
 	importedNote,
+	priceTrendOf,
 	sampleDaily,
 	trendOf,
 	valueAt,
@@ -117,4 +118,26 @@ describe('importedNote', () => {
 	it('null without Cardmarket values before it', () =>
 		expect(importedNote([{ date: '2026-10-28', value: 120 }], '2026-08-07')).toBeNull());
 	it('null without a start', () => expect(importedNote(steps, null)).toBeNull());
+});
+
+describe('priceTrendOf', () => {
+	const up = [
+		{ date: '2026-09-01', value: 100 },
+		{ date: '2026-10-20', value: 120 }
+	];
+	const down = [
+		{ date: '2026-09-01', value: 100 },
+		{ date: '2026-10-20', value: 80 }
+	];
+	it('Cardmarket first', () =>
+		expect(priceTrendOf(up, down, '2026-10-30')).toMatchObject({
+			direction: 'up',
+			source: 'cardmarket'
+		}));
+	it('CardTrader when Cardmarket has no trend', () =>
+		expect(priceTrendOf([], down, '2026-10-30')).toMatchObject({
+			direction: 'down',
+			source: 'cardtrader'
+		}));
+	it('null when neither has one', () => expect(priceTrendOf([], [], '2026-10-30')).toBeNull());
 });

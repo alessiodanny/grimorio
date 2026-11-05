@@ -96,3 +96,24 @@ export function trendOf(steps: Step[], today: string): Trend | null {
 	const direction = change >= TREND.threshold ? 'up' : change <= -TREND.threshold ? 'down' : 'flat';
 	return { direction, change, days };
 }
+
+export type TrendSource = 'cardmarket' | 'cardtrader';
+
+export interface PriceTrend extends Trend {
+	source: TrendSource;
+}
+
+/**
+ * The trend shown for a printing and finish (fase 7 §4, fase 10 §4): the Cardmarket trend, else the
+ * CardTrader minimum. The card page and the lists use this one function, so they agree.
+ */
+export function priceTrendOf(
+	cardmarket: Step[],
+	cardtrader: Step[],
+	today: string
+): PriceTrend | null {
+	const cm = trendOf(cardmarket, today);
+	if (cm) return { ...cm, source: 'cardmarket' };
+	const ct = trendOf(cardtrader, today);
+	return ct ? { ...ct, source: 'cardtrader' } : null;
+}

@@ -3,10 +3,9 @@
 	import {
 		addDays,
 		importedNote,
+		priceTrendOf,
 		sampleDaily,
-		trendOf,
 		valueAt,
-		type Step,
 		type Trend
 	} from '#lib/prices/history.ts';
 	import type { PriceHistory } from '#lib/server/pages/price-history.ts';
@@ -78,14 +77,11 @@
 	// the trend: Cardmarket, else CardTrader (§4)
 	const trend = $derived.by((): { trend: Trend; source: string } | null => {
 		if (!to) return null;
-		for (const [steps, source] of [
-			[history.cardmarket[finish], m.history_source_cardmarket()],
-			[history.cardtrader[finish], m.history_source_cardtrader()]
-		] as Array<[Step[], string]>) {
-			const t = trendOf(steps, to);
-			if (t) return { trend: t, source };
-		}
-		return null;
+		const t = priceTrendOf(history.cardmarket[finish], history.cardtrader[finish], to);
+		if (!t) return null;
+		const source =
+			t.source === 'cardmarket' ? m.history_source_cardmarket() : m.history_source_cardtrader();
+		return { trend: t, source };
 	});
 	const TREND_TEXT = {
 		up: m.history_trend_up,
