@@ -16,13 +16,13 @@ describe('trendBadge', () => {
 		expect(
 			trendBadge({ direction: 'flat', change: -0.084, days: 30, source: 'cardtrader' })
 		).toBeNull());
-	it('down from -10%', () =>
+	it('down from -10%, rounded like the card page (−12.5% is −12%)', () =>
 		expect(
 			trendBadge({ direction: 'down', change: -0.125, days: 21, source: 'cardtrader' })
 		).toEqual({
 			direction: 'down',
-			short: '▼ 13%',
-			change: '−13%'
+			short: '▼ 12%',
+			change: '−12%'
 		}));
 	it('null trend', () => expect(trendBadge(null)).toBeNull());
 });

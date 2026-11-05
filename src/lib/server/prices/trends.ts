@@ -9,6 +9,9 @@ import { compactSteps, pickTrend, trendOf, type Step, type Trend } from '#lib/pr
 
 const BATCH_SIZE = 1000;
 
+// The ORDER BY names the table's columns (`h.date`), not the `date::text` alias: so it is the
+// primary key's order, read as a merge of index scans, never a sort of the whole history.
+
 type Finishes = { normal: Trend | null; foil: Trend | null };
 
 /** `trendOf` of each key's steps, for rows ordered by key and date. */
@@ -55,8 +58,8 @@ export async function computeTrends(
 	// a zero trend is Cardmarket's "no sales", as on the card page
 	const cardmarket = await trendsByKey(
 		sql<{ product: number; date: string; trend: number | null; trendFoil: number | null }[]>`
-			SELECT id_product AS product, date::text AS date, trend, trend_foil AS "trendFoil"
-			FROM cardmarket_price_history ORDER BY id_product, date`.cursor(BATCH_SIZE),
+			SELECT h.id_product AS product, h.date::text AS date, h.trend, h.trend_foil AS "trendFoil"
+			FROM cardmarket_price_history h ORDER BY h.id_product, h.date`.cursor(BATCH_SIZE),
 		(r) => String(r.product),
 		(r) => [
 			['normal', r.trend || null],
@@ -66,8 +69,8 @@ export async function computeTrends(
 	);
 	const cardtrader = await trendsByKey(
 		sql<{ printingId: string; foil: boolean; date: string; min: number | null }[]>`
-			SELECT printing_id AS "printingId", foil, date::text AS date, min
-			FROM cardtrader_price_history ORDER BY printing_id, date`.cursor(BATCH_SIZE),
+			SELECT h.printing_id AS "printingId", h.foil, h.date::text AS date, h.min
+			FROM cardtrader_price_history h ORDER BY h.printing_id, h.foil, h.date`.cursor(BATCH_SIZE),
 		(r) => r.printingId,
 		(r) => [[r.foil ? 'foil' : 'normal', r.min]],
 		date

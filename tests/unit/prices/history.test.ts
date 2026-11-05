@@ -4,6 +4,7 @@ import {
 	compactSteps,
 	daysBetween,
 	importedNote,
+	percentOf,
 	priceTrendOf,
 	sampleDaily,
 	trendOf,
@@ -140,4 +141,12 @@ describe('priceTrendOf', () => {
 			source: 'cardtrader'
 		}));
 	it('null when neither has one', () => expect(priceTrendOf([], [], '2026-10-30')).toBeNull());
+});
+
+describe('percentOf', () => {
+	it('whole percent without sign, halves rounded up like Math.round', () => {
+		expect(percentOf(0.125)).toBe(13);
+		expect(percentOf(-0.125)).toBe(12);
+		expect(percentOf(-0.084)).toBe(8);
+	});
 });

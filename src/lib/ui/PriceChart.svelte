@@ -3,6 +3,7 @@
 	import {
 		addDays,
 		importedNote,
+		percentOf,
 		priceTrendOf,
 		sampleDaily,
 		valueAt,
@@ -90,7 +91,7 @@
 	};
 	const ARROWS = { up: '↗', down: '↘', flat: '→' };
 	const percent = (change: number) =>
-		`${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(Math.round(change * 100))}%`;
+		`${change > 0 ? '+' : change < 0 ? '−' : ''}${percentOf(change)}%`;
 
 	// geometry
 	let width = $state(640);

@@ -58,6 +58,15 @@ test('collezione: import, ricerca, scheda carta, risultati, carte mancanti, svuo
 	// i risultati segnano le carte possedute
 	await open(page, '/it/search?q=Lightning+Bolt&view=grid');
 	await expect(page.getByText('Ne hai 6').first()).toBeVisible();
+	// sopra l'immagine, non sopra il prezzo che la griglia mostra sotto (fase 10 §4.2)
+	await open(page, '/it/search?q=Delver+of+Secrets&view=grid');
+	const ownedLabel = page.getByText(/^Ne hai \d+$/).first();
+	const owned = page.locator('li', { has: ownedLabel }).first();
+	const price = owned.locator('[data-price]');
+	await expect(price).toBeVisible();
+	const labelBox = (await ownedLabel.boundingBox())!;
+	const priceBox = (await price.boundingBox())!;
+	expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(priceBox.y);
 
 	// un deck con una carta che manca
 	await open(page, '/it/decks/import');

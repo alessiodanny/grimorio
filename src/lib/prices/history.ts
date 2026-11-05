@@ -62,6 +62,11 @@ export function importedNote(cardmarket: Step[], from: string | null): string | 
 		: null;
 }
 
+/** The whole percent of a change, without sign, as the card page and the lists both print it. */
+export function percentOf(change: number): number {
+	return Math.abs(Math.round(change * 100));
+}
+
 export const TREND = { windowDays: 30, minDays: 7, threshold: 0.1 } as const;
 
 export interface Trend {
