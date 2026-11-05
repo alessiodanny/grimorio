@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { createDb } from '../../src/lib/server/db/client.ts';
+import { ensureMonthPartitions } from '../../src/lib/server/import/partitions.ts';
 import { runImport } from '../../src/lib/server/import/run-import.ts';
 import { runPrices } from '../../src/lib/server/prices/run-prices.ts';
 import { createFakeCardmarket, createFakeCardTrader } from '../fixtures/fake-prices.ts';
@@ -90,6 +91,22 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 			});
 			if (prices.cardmarket.status !== 'succeeded' || prices.cardtrader.status !== 'succeeded')
 				throw new Error(`Prezzi falliti: ${JSON.stringify(prices)}`);
+			// a month of Cardmarket history for Sol Ring TRC 499 of the e2e collection (fase 10 §5), so the
+			// collection value chart has something to draw and 30 and 90 days start on different values.
+			// The `mini` printing has no Cardmarket product: it gets one here, away from the cards whose
+			// page the other tests read with a single day of prices.
+			const today = new Date().toISOString().slice(0, 10);
+			const ago = (days: number) =>
+				new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+			for (const days of [40, 32])
+				await ensureMonthPartitions(sql, ago(days), 'cardmarket_price_history');
+			await sql`UPDATE printings SET cardmarket_id = 990499
+				WHERE id = 'fc817e07-c1f3-469f-9cf7-0945dea7400f'`;
+			await sql`INSERT INTO cardmarket_prices_current (id_product, low, trend, avg30, date)
+				VALUES (990499, 90, 100, 95, ${today})`;
+			await sql`INSERT INTO cardmarket_price_history (id_product, low, trend, avg30, date)
+				VALUES (990499, 40, 50, 50, ${ago(40)}), (990499, 70, 80, 80, ${ago(32)}),
+					(990499, 90, 100, 95, ${today})`;
 		} finally {
 			await sql.end();
 			await rm(tmpDir, { recursive: true, force: true });

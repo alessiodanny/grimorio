@@ -31,6 +31,20 @@ test('collezione: import, ricerca, scheda carta, risultati, carte mancanti, svuo
 	await expect(page.getByText('Importate 8 copie.')).toBeVisible();
 	await expect(page.getByText('8 copie', { exact: true })).toBeVisible();
 
+	// il valore nel tempo (fase 10 §5): solo Sol Ring ha un mese di storico Cardmarket
+	const value = page.getByRole('region', { name: 'Valore nel tempo' });
+	await expect(value.getByText(/^Valore di oggi: /)).toBeVisible();
+	await expect(
+		value.getByRole('listitem').filter({ hasText: 'Le tue carte di oggi ai prezzi di allora' })
+	).toBeVisible();
+	await expect(value.getByRole('listitem').filter({ hasText: 'Valore reale' })).toBeVisible();
+	await expect(value.getByText('Calcolato su 2 carte di 8.')).toBeVisible();
+	await expect(value.getByRole('link', { name: 'Sol Ring' })).toBeVisible();
+	const change = value.getByTestId('value-change');
+	const at90 = await change.textContent();
+	await value.getByRole('button', { name: '30 giorni' }).click();
+	await expect(change).not.toHaveText(at90!);
+
 	// la barra in alto c'è anche qui (fase 9), con un altro nome; `/` porta a lei
 	const navBox = page.getByRole('combobox', { name: 'Cerca una carta' });
 	await expect(navBox).toBeVisible();

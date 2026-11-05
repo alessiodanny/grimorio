@@ -9,6 +9,7 @@
 	import { diagnosticMessage } from '#lib/ui/diagnostic-message.ts';
 	import { localized } from '#lib/ui/localized.ts';
 	import { smallImage } from '#lib/ui/results.ts';
+	import CollectionValue from '#lib/ui/CollectionValue.svelte';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
 	import TrendBadge from '#lib/ui/TrendBadge.svelte';
 	import { useToasts } from '#lib/ui/toast.svelte.ts';
@@ -141,6 +142,9 @@
 	<p class="mt-1 text-xs text-text-2">{m.collection_value_note()}</p>
 	{#if ready.valueNotice}
 		<p class="mt-1 text-xs text-text-2">{m.collection_value_changed()}</p>
+	{/if}
+	{#if ready.value && ready.totals.copies > 0}
+		<CollectionValue value={ready.value} locale={getLocale()} />
 	{/if}
 
 	{#if ready.totals.copies === 0}
