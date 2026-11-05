@@ -102,6 +102,25 @@ describe('loadIndex', () => {
 		});
 	});
 
+	it('carries the Cardmarket trend price: plain else foil, a zero trend is no price', async () => {
+		await withTestDb(async (ctx) => {
+			expect((await importMini(ctx)).status).toBe('succeeded');
+			const [a, b, c] = await ctx.sql<{ id: string; product: number }[]>`
+				SELECT id::text, cardmarket_id AS product FROM printings
+				WHERE cardmarket_id IS NOT NULL ORDER BY id LIMIT 3`;
+			await ctx.sql`
+				INSERT INTO cardmarket_prices_current (id_product, low, trend, low_foil, trend_foil, date)
+				VALUES (${a.product}, 100, 150, 300, 400, ${TODAY}),
+					(${b.product}, 100, 0, 200, 300, ${TODAY}),
+					(${c.product}, 100, NULL, NULL, NULL, ${TODAY})`;
+			const all = (await loadIndex(ctx.db)).cards.flatMap((card) => card.printings);
+			const of = (id: string) => all.find((p) => p.id === id)!;
+			expect(of(a.id)).toMatchObject({ trendPrice: 1.5, trendPriceFoil: 4 });
+			expect(of(b.id)).toMatchObject({ trendPrice: 3, trendPriceFoil: 3 });
+			expect(of(c.id)).toMatchObject({ trendPrice: null, trendPriceFoil: null });
+		});
+	});
+
 	it('puts the price trends on the printings, of the same finish as cm', async () => {
 		await withTestDb(async (ctx) => {
 			expect((await importMini(ctx)).status).toBe('succeeded');

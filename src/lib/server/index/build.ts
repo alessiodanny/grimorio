@@ -78,6 +78,8 @@ export type Price = {
 	ctFoil?: number | null;
 	priceTrend?: PriceTrend | null;
 	priceTrendFoil?: PriceTrend | null;
+	trendPrice?: number | null;
+	trendPriceFoil?: number | null;
 };
 export type PriceMap = Map<string, Price>;
 
@@ -254,6 +256,8 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		cmFoil: price?.cmFoil ?? null,
 		ctFoil: price?.ctFoil ?? null,
 		priceTrend: price?.priceTrend ?? null,
+		trendPrice: price?.trendPrice ?? null,
+		trendPriceFoil: price?.trendPriceFoil ?? null,
 		priceTrendFoil: price?.priceTrendFoil ?? null,
 		finishes: finishesOf(p.finishes),
 		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
@@ -520,7 +524,14 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 		const low = credibleLow(row.low, ref.plain);
 		const lowFoil = credibleLow(row.lowFoil, ref.foil);
 		if (low === null && lowFoil !== null) foilCm.add(row.printingId);
-		Object.assign(entry(row.printingId), { cm: euro(low ?? lowFoil), cmFoil: euro(lowFoil) });
+		// a zero trend is Cardmarket's "no sales"
+		const trendFoil = row.trendFoil || null;
+		Object.assign(entry(row.printingId), {
+			cm: euro(low ?? lowFoil),
+			cmFoil: euro(lowFoil),
+			trendPrice: euro(row.trend || trendFoil),
+			trendPriceFoil: euro(trendFoil)
+		});
 	}
 	for (const row of ctRows)
 		Object.assign(entry(row.printingId), { ct: row.ct, ctFoil: row.ctFoil });

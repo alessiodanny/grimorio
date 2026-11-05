@@ -25,6 +25,10 @@ export interface IndexedPrinting {
 	/** Gli stessi prezzi della sola versione foil (fase 4: valore della collezione). */
 	cmFoil: number | null;
 	ctFoil: number | null;
+	/** Trend Cardmarket in euro (fase 10 §5: il valore della collezione): il normale, altrimenti il foil; 0 è nessuna vendita. */
+	trendPrice: number | null;
+	/** Trend Cardmarket della versione foil. */
+	trendPriceFoil: number | null;
 	/** Tendenza a 30 giorni della stessa finitura di `cm` (fase 10 §4): foil quando `cm` è il minimo foil. */
 	priceTrend: PriceTrend | null;
 	/** Tendenza a 30 giorni della versione foil, per `cmFoil`. */

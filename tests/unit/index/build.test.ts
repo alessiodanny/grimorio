@@ -553,7 +553,9 @@ describe('finishes and foil prices', () => {
 		});
 		expect(card.printings.find((p) => p.id !== first.id)).toMatchObject({
 			priceTrend: null,
-			priceTrendFoil: null
+			priceTrendFoil: null,
+			trendPrice: null,
+			trendPriceFoil: null
 		});
 	});
 });
