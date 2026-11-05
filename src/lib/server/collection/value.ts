@@ -1,6 +1,6 @@
 /**
  * Value of the collection (spec fase 4 §7.2): the price of the printing in the row's finish, Cardmarket
- * and CardTrader. Conditions do not change it: the price guides of phase 2 do not tell them apart.
+ * (its trend since fase 10 §5) and CardTrader. Conditions do not change it: the price guides of phase 2 do not tell them apart.
  */
 import type { PriceTrend } from '#lib/prices/history.ts';
 import type { IndexedPrinting } from '#lib/query/types.ts';
@@ -22,7 +22,7 @@ export function itemValue(index: SearchIndex, item: ItemKey & { oracleId: string
 	const printing = card?.printings.find((p) => p.id === item.printingId);
 	if (!card || !printing) return { cm: null, ct: null, trend: null };
 	const price = (p: IndexedPrinting) =>
-		foilish(item.finish) ? { cm: p.cmFoil, ct: p.ctFoil } : { cm: p.cm, ct: p.ct };
+		foilish(item.finish) ? { cm: p.trendPriceFoil, ct: p.ctFoil } : { cm: p.trendPrice, ct: p.ct };
 	const own = price(printing);
 	let ct = own.ct;
 	if (ct === null) {

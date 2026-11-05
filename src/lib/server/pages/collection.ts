@@ -16,6 +16,8 @@ import {
 import type { SearchIndex } from '../index/build.ts';
 
 export const COLLECTION_PAGE_SIZE = 100;
+/** Until this day the page says why the Cardmarket total changed (fase 10 §5: trend instead of low). */
+export const VALUE_NOTICE_UNTIL = '2027-01-31';
 export type CollectionSort = 'name' | 'set' | 'value' | 'date';
 export const COLLECTION_SORTS: readonly CollectionSort[] = ['name', 'set', 'value', 'date'];
 
@@ -51,6 +53,8 @@ export interface CollectionPage {
 	rows: CollectionRowView[];
 	error: ParseError | null;
 	warnings: Warning[];
+	/** Say why the Cardmarket total changed (until VALUE_NOTICE_UNTIL). */
+	valueNotice: boolean;
 }
 
 const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
@@ -58,14 +62,22 @@ const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
 export function collectionPage(
 	index: SearchIndex,
 	items: CollectionItemRow[],
-	params: URLSearchParams
+	params: URLSearchParams,
+	today = new Date().toISOString().slice(0, 10)
 ): CollectionPage {
 	const q = (params.get('q') ?? '').trim();
 	const sortParam = params.get('sort') as CollectionSort;
 	const sort = COLLECTION_SORTS.includes(sortParam) ? sortParam : 'name';
 	const pageParam = Number(params.get('page'));
 	const page = Number.isInteger(pageParam) && pageParam >= 1 ? pageParam : 1;
-	const base = { q, sort, page, totals: collectionTotals(index, items), warnings: [] as Warning[] };
+	const base = {
+		q,
+		sort,
+		page,
+		totals: collectionTotals(index, items),
+		warnings: [] as Warning[],
+		valueNotice: today <= VALUE_NOTICE_UNTIL
+	};
 
 	let predicate: ((row: CollectionRowView, item: CollectionItemRow) => boolean) | null = null;
 	let warnings: Warning[] = [];

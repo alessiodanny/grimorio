@@ -139,6 +139,9 @@
 		<span>CardTrader <strong class="tabular-nums">{euro.format(ready.totals.ct)}</strong></span>
 	</section>
 	<p class="mt-1 text-xs text-text-2">{m.collection_value_note()}</p>
+	{#if ready.valueNotice}
+		<p class="mt-1 text-xs text-text-2">{m.collection_value_changed()}</p>
+	{/if}
 
 	{#if ready.totals.copies === 0}
 		<p class="mt-8 text-text-2">{m.collection_empty()}</p>
