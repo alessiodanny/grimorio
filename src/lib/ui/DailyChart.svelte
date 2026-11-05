@@ -1,0 +1,299 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import * as m from '#lib/paraglide/messages.js';
+
+	/**
+	 * Daily series on one euro axis (spec fase 7 §5), shared by the card page and the collection: step
+	 * lines, legend, a crosshair moved by the pointer and the arrow keys with its screen-reader twin,
+	 * and the data as a table of `tableDays`. Values in cents. Drawn as SVG on the server.
+	 */
+	let {
+		days,
+		series,
+		label,
+		locale,
+		tableDays,
+		notes
+	}: {
+		days: string[];
+		series: Array<{ key: string; label: string; color: string; values: Array<number | null> }>;
+		label: string;
+		locale: string;
+		tableDays: string[];
+		/** Rendered between the chart and the table. */
+		notes?: Snippet;
+	} = $props();
+
+	const money = $derived(new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }));
+	const euro = (cents: number) => money.format(cents / 100);
+	const dayFormat = $derived(
+		new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+	);
+	const longFormat = $derived(
+		new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' })
+	);
+	const dateOf = (d: string) => new Date(`${d}T00:00:00Z`);
+
+	const dayIndex = $derived(new Map(days.map((d, i) => [d, i])));
+
+	// geometry
+	let width = $state(640);
+	const HEIGHT = 220;
+	const M = { top: 12, right: 76, bottom: 28, left: 52 };
+	const plotW = $derived(Math.max(120, width - M.left - M.right));
+	const plotH = HEIGHT - M.top - M.bottom;
+	const values = $derived(series.map((s) => s.values));
+	const known = $derived(values.flat().filter((v): v is number => v !== null));
+	const scale = $derived.by(() => {
+		if (!known.length) return { min: 0, max: 100, ticks: [0, 50, 100] };
+		let lo = Math.min(...known);
+		let hi = Math.max(...known);
+		if (lo === hi) {
+			lo = Math.max(0, lo - Math.max(10, lo * 0.1));
+			hi = hi + Math.max(10, hi * 0.1);
+		}
+		const raw = (hi - lo) / 3;
+		const mag = 10 ** Math.floor(Math.log10(raw));
+		const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => s >= raw)!;
+		const min = Math.max(0, Math.floor(lo / step) * step);
+		const max = Math.ceil(hi / step) * step;
+		const ticks: number[] = [];
+		for (let t = min; t <= max + step / 2; t += step) ticks.push(Math.round(t));
+		return { min, max, ticks };
+	});
+	const x = (i: number) => M.left + (days.length > 1 ? (i / (days.length - 1)) * plotW : plotW / 2);
+	const y = (v: number) => M.top + plotH - ((v - scale.min) / (scale.max - scale.min || 1)) * plotH;
+
+	/** A step line: the value holds until the next day with a different one; null lifts the pen. */
+	function path(vals: Array<number | null>): string {
+		let d = '';
+		let prev: number | null = null;
+		vals.forEach((v, i) => {
+			if (v === null) {
+				if (prev !== null) d += ` H${x(i).toFixed(1)}`;
+			} else if (prev === null) d += ` M${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+			else if (v !== prev) d += ` H${x(i).toFixed(1)} V${y(v).toFixed(1)}`;
+			prev = v;
+		});
+		if (prev !== null && vals.length) d += ` H${x(vals.length - 1).toFixed(1)}`;
+		return d.trim();
+	}
+
+	const xTicks = $derived.by(() => {
+		if (days.length < 2) return days.map((d, i) => ({ i, d }));
+		const count = Math.min(5, days.length);
+		return Array.from({ length: count }, (_, k) => {
+			const i = Math.round((k / (count - 1)) * (days.length - 1));
+			return { i, d: days[i] };
+		});
+	});
+
+	// end labels, only when they do not collide
+	const ends = $derived(
+		series.map((s, k) => {
+			const v = values[k].at(-1) ?? null;
+			return v === null ? null : { y: y(v), text: euro(v), color: s.color };
+		})
+	);
+	const showEnds = $derived(
+		ends.filter(Boolean).length < 2 || Math.abs(ends[0]!.y - ends[1]!.y) >= 14
+	);
+
+	// crosshair
+	let hover = $state<number | null>(null);
+	function pointAt(event: PointerEvent) {
+		const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+		const px = event.clientX - box.left;
+		const i = Math.round(((px - M.left) / plotW) * (days.length - 1));
+		hover = Math.max(0, Math.min(days.length - 1, i));
+	}
+	function onKey(event: KeyboardEvent) {
+		if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+		event.preventDefault();
+		const current = hover ?? days.length - 1;
+		hover = Math.max(0, Math.min(days.length - 1, current + (event.key === 'ArrowLeft' ? -1 : 1)));
+	}
+
+	const current = $derived(hover ?? days.length - 1);
+	/** The day and every series' value, for the tooltip's screen-reader twin. */
+	const readout = (i: number) =>
+		[
+			days[i] ? longFormat.format(dateOf(days[i])) : '',
+			...series.map((s, k) => {
+				const v = values[k][i];
+				return `${s.label}: ${v == null ? '–' : euro(v)}`;
+			})
+		].join(', ');
+</script>
+
+<div class="daily-chart">
+	<ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-2">
+		{#each series as s (s.key)}
+			<li class="flex items-center gap-1.5">
+				<svg width="14" height="4" aria-hidden="true"
+					><line x1="0" y1="2" x2="14" y2="2" stroke={s.color} stroke-width="2" /></svg
+				>
+				{s.label}
+			</li>
+		{/each}
+	</ul>
+
+	<!-- the pointer and the arrow keys move the crosshair; the table below has the same data -->
+	<div
+		class="relative mt-2 touch-pan-y rounded outline-none focus-visible:ring-2 focus-visible:ring-accent"
+		bind:clientWidth={width}
+		role="slider"
+		aria-valuemin={0}
+		aria-valuemax={days.length - 1}
+		aria-valuenow={current}
+		aria-valuetext={readout(current)}
+		aria-label={label}
+		tabindex="0"
+		onpointermove={pointAt}
+		onpointerdown={pointAt}
+		onpointerleave={() => (hover = null)}
+		onkeydown={onKey}
+		onfocus={() => (hover ??= days.length - 1)}
+		onblur={() => (hover = null)}
+	>
+		<svg
+			viewBox="0 0 {width} {HEIGHT}"
+			width="100%"
+			height={HEIGHT}
+			aria-hidden="true"
+			class="block"
+		>
+			{#each scale.ticks as t (t)}
+				<line
+					x1={M.left}
+					x2={M.left + plotW}
+					y1={y(t)}
+					y2={y(t)}
+					stroke="var(--border)"
+					stroke-width="1"
+				/>
+				<text
+					x={M.left - 8}
+					y={y(t)}
+					dy="0.32em"
+					text-anchor="end"
+					class="fill-text-2 text-[11px] tabular-nums">{euro(t)}</text
+				>
+			{/each}
+			{#each xTicks as tick (tick.i)}
+				<text
+					x={x(tick.i)}
+					y={HEIGHT - 8}
+					text-anchor={tick.i === 0 ? 'start' : tick.i === days.length - 1 ? 'end' : 'middle'}
+					class="fill-text-2 text-[11px]">{dayFormat.format(dateOf(tick.d))}</text
+				>
+			{/each}
+			{#each series as s, k (s.key)}
+				<path
+					d={path(values[k])}
+					fill="none"
+					stroke={s.color}
+					stroke-width="2"
+					stroke-linejoin="round"
+					stroke-linecap="round"
+				/>
+				<!-- a value alone between gaps is a dot, or the line would have no length -->
+				{#each values[k] as v, i (i)}
+					{#if v !== null && values[k][i - 1] == null && values[k][i + 1] == null}
+						<circle cx={x(i)} cy={y(v)} r="3" fill={s.color} />
+					{/if}
+				{/each}
+			{/each}
+			{#if showEnds}
+				{#each ends as end, k (k)}
+					{#if end}
+						<text
+							x={M.left + plotW + 8}
+							y={end.y}
+							dy="0.32em"
+							class="fill-text text-[11px] font-medium tabular-nums">{end.text}</text
+						>
+					{/if}
+				{/each}
+			{/if}
+			{#if hover !== null}
+				<line
+					x1={x(hover)}
+					x2={x(hover)}
+					y1={M.top}
+					y2={M.top + plotH}
+					stroke="var(--text-2)"
+					stroke-width="1"
+				/>
+				{#each series as s, k (s.key)}
+					{@const v = values[k][hover]}
+					{#if v !== null}
+						<circle
+							cx={x(hover)}
+							cy={y(v)}
+							r="4"
+							fill={s.color}
+							stroke="var(--bg)"
+							stroke-width="2"
+						/>
+					{/if}
+				{/each}
+			{/if}
+		</svg>
+		{#if hover !== null}
+			<div
+				class="pointer-events-none absolute top-0 z-10 rounded border border-border bg-surface px-3 py-2 text-xs whitespace-nowrap shadow-lg"
+				style:left={x(hover) < width / 2 ? `${x(hover) + 12}px` : null}
+				style:right={x(hover) < width / 2 ? null : `${width - x(hover) + 12}px`}
+				aria-hidden="true"
+			>
+				<p class="text-text-2">{longFormat.format(dateOf(days[hover]))}</p>
+				{#each series as s, k (s.key)}
+					{@const v = values[k][hover]}
+					<p class="mt-1 flex items-center gap-1.5">
+						<svg width="12" height="4" aria-hidden="true"
+							><line x1="0" y1="2" x2="12" y2="2" stroke={s.color} stroke-width="2" /></svg
+						>
+						<span class="font-semibold tabular-nums">{v === null ? '–' : euro(v)}</span>
+						<span class="text-text-2">{s.label}</span>
+					</p>
+				{/each}
+			</div>
+		{/if}
+	</div>
+
+	{@render notes?.()}
+
+	<details class="mt-3 text-sm">
+		<summary class="cursor-pointer text-text-2 hover:text-accent">{m.history_table()}</summary>
+		<table class="mt-2 w-full text-left text-xs tabular-nums">
+			<thead class="text-text-2">
+				<tr>
+					<th class="py-1 pr-3 font-normal">{m.history_date()}</th>
+					{#each series as s (s.key)}
+						<th class="py-1 pr-3 text-right font-normal">{s.label}</th>
+					{/each}
+				</tr>
+			</thead>
+			<tbody>
+				{#each tableDays as day (day)}
+					<tr class="border-t border-border">
+						<td class="py-1 pr-3">{longFormat.format(dateOf(day))}</td>
+						{#each series as s (s.key)}
+							{@const v = s.values[dayIndex.get(day) ?? -1] ?? null}
+							<td class="py-1 pr-3 text-right">{v == null ? '–' : euro(v)}</td>
+						{/each}
+					</tr>
+				{/each}
+			</tbody>
+		</table>
+	</details>
+</div>
+
+<style>
+	/* Reference palette of the data-viz guide, steps for the dark surface (spec fase 7 §5). */
+	.daily-chart {
+		--series-1: #3987e5;
+		--series-2: #d95926;
+	}
+</style>
