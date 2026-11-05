@@ -51,7 +51,18 @@ export function sampleDaily(steps: Step[], from: string, to: string): Array<numb
 	return out;
 }
 
-export const TREND = { windowDays: 30, minDays: 7, threshold: 0.1 } as const;
+/**
+ * OWN_HISTORY_SINCE when a chart starting on `from` shows Cardmarket values imported from MTGJSON,
+ * for the note under it; null otherwise.
+ */
+export function importedNote(cardmarket: Step[], from: string | null): string | null {
+	if (from === null || from >= OWN_HISTORY_SINCE) return null;
+	return cardmarket.some((s) => s.value !== null && s.date < OWN_HISTORY_SINCE)
+		? OWN_HISTORY_SINCE
+		: null;
+}
+
+export const TREND ={ windowDays: 30, minDays: 7, threshold: 0.1 } as const;
 
 export interface Trend {
 	direction: 'up' | 'down' | 'flat';

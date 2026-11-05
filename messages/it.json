@@ -755,6 +755,7 @@
 	"history_trend_detail": "{change} in {days} giorni ({source})",
 	"history_no_trend": "La tendenza compare con almeno 7 giorni di storico.",
 	"history_since": "Lo storico parte dal {date} e si allunga ogni giorno.",
+	"history_mtgjson": "Prima del {date}: dati MTGJSON.",
 	"history_none": "Ancora nessuno storico dei prezzi per questa stampa.",
 	"history_chart_label": "Grafico dell'andamento del prezzo dal {from} al {to}",
 	"history_table": "Mostra i dati",

@@ -3,6 +3,7 @@ import {
 	addDays,
 	compactSteps,
 	daysBetween,
+	importedNote,
 	sampleDaily,
 	trendOf,
 	valueAt,
@@ -102,4 +103,18 @@ describe('trendOf', () => {
 			)
 		).toBeNull();
 	});
+});
+
+describe('importedNote', () => {
+	const steps = [
+		{ date: '2026-08-01', value: 100 },
+		{ date: '2026-10-28', value: 120 }
+	];
+	it('the date when the chart shows imported days', () =>
+		expect(importedNote(steps, '2026-08-07')).toBe('2026-10-28'));
+	it('null when the chart starts on or after it', () =>
+		expect(importedNote(steps, '2026-10-28')).toBeNull());
+	it('null without Cardmarket values before it', () =>
+		expect(importedNote([{ date: '2026-10-28', value: 120 }], '2026-08-07')).toBeNull());
+	it('null without a start', () => expect(importedNote(steps, null)).toBeNull());
 });

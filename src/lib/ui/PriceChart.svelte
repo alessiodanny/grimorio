@@ -2,6 +2,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import {
 		addDays,
+		importedNote,
 		sampleDaily,
 		trendOf,
 		valueAt,
@@ -64,6 +65,8 @@
 		const start = addDays(to, -(range - 1));
 		return history.from > start ? history.from : start;
 	});
+	// the Cardmarket days before our own history come from MTGJSON (fase 10 §3)
+	const imported = $derived(importedNote(history.cardmarket[finish], from));
 	const days = $derived.by(() => {
 		if (!from || !to) return [] as string[];
 		const out: string[] = [];
@@ -381,6 +384,11 @@
 		{#if history.from && history.from > addDays(to, -(range - 1))}
 			<p class="mt-2 text-xs text-text-2">
 				{m.history_since({ date: longFormat.format(dateOf(history.from)) })}
+			</p>
+		{/if}
+		{#if imported}
+			<p class="mt-2 text-xs text-text-2">
+				{m.history_mtgjson({ date: longFormat.format(dateOf(imported)) })}
 			</p>
 		{/if}
 

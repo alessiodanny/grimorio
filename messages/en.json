@@ -755,6 +755,7 @@
 	"history_trend_detail": "{change} in {days} days ({source})",
 	"history_no_trend": "The trend shows with at least 7 days of history.",
 	"history_since": "The history starts on {date} and grows every day.",
+	"history_mtgjson": "Before {date}: MTGJSON data.",
 	"history_none": "No price history for this printing yet.",
 	"history_chart_label": "Price history chart from {from} to {to}",
 	"history_table": "Show the data",
