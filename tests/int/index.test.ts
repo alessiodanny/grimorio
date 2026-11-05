@@ -102,6 +102,47 @@ describe('loadIndex', () => {
 		});
 	});
 
+	it('puts the price trends on the printings, of the same finish as cm', async () => {
+		await withTestDb(async (ctx) => {
+			expect((await importMini(ctx)).status).toBe('succeeded');
+			const [plain, foilOnly] = await ctx.sql<{ id: string; product: number }[]>`
+				SELECT id::text, cardmarket_id AS product FROM printings
+				WHERE cardmarket_id IS NOT NULL ORDER BY id LIMIT 2`;
+			await ctx.sql`
+				INSERT INTO cardmarket_prices_current (id_product, low, trend, low_foil, trend_foil, date)
+				VALUES (${plain.product}, 100, 100, NULL, NULL, ${TODAY}),
+					(${foilOnly.product}, NULL, NULL, 200, 200, ${TODAY})`;
+			await ctx.sql`
+				INSERT INTO price_trends (printing_id, foil, change, days, source, date)
+				VALUES (${plain.id}, false, 0.3, 30, 'cardmarket', ${TODAY}),
+					(${plain.id}, true, -0.2, 20, 'cardtrader', ${TODAY}),
+					(${foilOnly.id}, false, 0.5, 30, 'cardmarket', ${TODAY}),
+					(${foilOnly.id}, true, -0.3, 30, 'cardmarket', ${TODAY})`;
+
+			const all = (await loadIndex(ctx.db)).cards.flatMap((c) => c.printings);
+			const a = all.find((p) => p.id === plain.id)!;
+			expect(a.priceTrend).toEqual({
+				direction: 'up',
+				change: expect.closeTo(0.3),
+				days: 30,
+				source: 'cardmarket'
+			});
+			expect(a.priceTrendFoil).toEqual({
+				direction: 'down',
+				change: expect.closeTo(-0.2),
+				days: 20,
+				source: 'cardtrader'
+			});
+			// cm is the foil low here, so its trend is the foil one
+			const b = all.find((p) => p.id === foilOnly.id)!;
+			expect(b.cm).toBe(2);
+			expect(b.priceTrend).toMatchObject({ direction: 'down', change: expect.closeTo(-0.3) });
+			expect(
+				all.find((p) => p.id !== plain.id && p.id !== foilOnly.id && p.priceTrend !== null)
+			).toBeUndefined();
+		});
+	});
+
 	it('replaces an out-of-scale Cardmarket low with the trend, and keeps the normal ones', async () => {
 		await withTestDb(async (ctx) => {
 			expect((await importMini(ctx)).status).toBe('succeeded');

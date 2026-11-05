@@ -72,6 +72,11 @@ export interface Trend {
 	days: number;
 }
 
+/** Up from +10%, down from −10%, flat in between (§4). */
+export function directionOf(change: number): Trend['direction'] {
+	return change >= TREND.threshold ? 'up' : change <= -TREND.threshold ? 'down' : 'flat';
+}
+
 /**
  * Today's value against the one 30 days earlier, or the first one when the history is shorter but
  * covers at least 7 days (§4). Null when there is nothing to compare.
@@ -93,7 +98,7 @@ export function trendOf(steps: Step[], today: string): Trend | null {
 	const days = daysBetween(since, today);
 	if (then == null || then === 0 || days < TREND.minDays) return null;
 	const change = (now - then) / then;
-	const direction = change >= TREND.threshold ? 'up' : change <= -TREND.threshold ? 'down' : 'flat';
+	const direction = directionOf(change);
 	return { direction, change, days };
 }
 

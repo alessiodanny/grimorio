@@ -1,5 +1,6 @@
 import type { Op, Value } from './ast';
 import type { Diagnostic } from './diagnostics';
+import type { PriceTrend } from '../prices/history.ts';
 
 export interface ImageRef {
 	normal: string;
@@ -24,6 +25,10 @@ export interface IndexedPrinting {
 	/** Gli stessi prezzi della sola versione foil (fase 4: valore della collezione). */
 	cmFoil: number | null;
 	ctFoil: number | null;
+	/** Tendenza a 30 giorni della stessa finitura di `cm` (fase 10 §4): foil quando `cm` è il minimo foil. */
+	priceTrend: PriceTrend | null;
+	/** Tendenza a 30 giorni della versione foil, per `cmFoil`. */
+	priceTrendFoil: PriceTrend | null;
 	/** Finiture in cui la stampa esiste (`finishes` di Scryfall). */
 	finishes: readonly ('nonfoil' | 'foil' | 'etched')[];
 	image: ImageRef | null;

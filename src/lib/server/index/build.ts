@@ -1,4 +1,5 @@
 import { eq, getTableColumns, sql } from 'drizzle-orm';
+import { directionOf, type PriceTrend, type TrendSource } from '../../prices/history.ts';
 import type { CardFace, IndexedCard, IndexedPrinting, Localized } from '../../query/types.ts';
 import { maskFromLetters } from '../../query/colors.ts';
 import { addGrams, GRAM_WORDS } from '../../query/grams.ts';
@@ -9,6 +10,7 @@ import {
 	cardtraderPricesCurrent,
 	oracleCards,
 	priceSnapshots,
+	priceTrends,
 	printings,
 	sets,
 	type FaceImageUris,
@@ -74,6 +76,8 @@ export type Price = {
 	ct?: number | null;
 	cmFoil?: number | null;
 	ctFoil?: number | null;
+	priceTrend?: PriceTrend | null;
+	priceTrendFoil?: PriceTrend | null;
 };
 export type PriceMap = Map<string, Price>;
 
@@ -249,6 +253,8 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		ct: price?.ct ?? null,
 		cmFoil: price?.cmFoil ?? null,
 		ctFoil: price?.ctFoil ?? null,
+		priceTrend: price?.priceTrend ?? null,
+		priceTrendFoil: price?.priceTrendFoil ?? null,
 		finishes: finishesOf(p.finishes),
 		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
 		promo: p.promo,
@@ -431,7 +437,7 @@ function printingColumns() {
  * resta in memoria: meno righe lette, picco di heap più basso.
  */
 export async function loadIndex(db: Db): Promise<SearchIndex> {
-	const [oracles, printingRows, priceRows, cmRows, ctRows] = await Promise.all([
+	const [oracles, printingRows, priceRows, cmRows, ctRows, trendRows] = await Promise.all([
 		db
 			.select({
 				...oracleColumns(),
@@ -492,7 +498,9 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 				>`(min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil}) / 100.0)::float8`
 			})
 			.from(cardtraderPricesCurrent)
-			.groupBy(cardtraderPricesCurrent.printingId)
+			.groupBy(cardtraderPricesCurrent.printingId),
+		// the 30-day trends of the price job (fase 10 §4)
+		db.select().from(priceTrends)
 	]);
 
 	const prices: PriceMap = new Map(
@@ -505,13 +513,32 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 	};
 	const euro = (cents: number | null) => (cents === null ? null : cents / 100);
 	// The plain low, else the foil one; an out-of-scale low counts as its reference (the trend).
+	// printings whose `cm` is the foil low: their `priceTrend` is the foil one
+	const foilCm = new Set<string>();
 	for (const row of cmRows) {
 		const ref = lowReferences(row);
 		const low = credibleLow(row.low, ref.plain);
 		const lowFoil = credibleLow(row.lowFoil, ref.foil);
+		if (low === null && lowFoil !== null) foilCm.add(row.printingId);
 		Object.assign(entry(row.printingId), { cm: euro(low ?? lowFoil), cmFoil: euro(lowFoil) });
 	}
 	for (const row of ctRows)
 		Object.assign(entry(row.printingId), { ct: row.ct, ctFoil: row.ctFoil });
+	const trends = new Map<string, { normal: PriceTrend | null; foil: PriceTrend | null }>();
+	for (const row of trendRows) {
+		const t = trends.get(row.printingId) ?? { normal: null, foil: null };
+		t[row.foil ? 'foil' : 'normal'] = {
+			direction: directionOf(row.change),
+			change: row.change,
+			days: row.days,
+			source: row.source as TrendSource
+		};
+		trends.set(row.printingId, t);
+	}
+	for (const [id, t] of trends)
+		Object.assign(entry(id), {
+			priceTrend: foilCm.has(id) ? t.foil : t.normal,
+			priceTrendFoil: t.foil
+		});
 	return buildIndex(oracles, printingRows, prices);
 }

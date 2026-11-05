@@ -535,4 +535,25 @@ describe('finishes and foil prices', () => {
 			ctFoil: null
 		});
 	});
+
+	it('carries the price trends, null without them', () => {
+		const printings = printingsOf('Sol Ring');
+		const [first] = printings;
+		const trend = {
+			direction: 'up' as const,
+			change: 0.3,
+			days: 30,
+			source: 'cardmarket' as const
+		};
+		const prices = new Map([[first.id, { eur: null, usd: null, cm: 1, priceTrend: trend }]]);
+		const card = buildIndex([oracleOf('Sol Ring')], printings, prices).cards[0];
+		expect(card.printings.find((p) => p.id === first.id)).toMatchObject({
+			priceTrend: trend,
+			priceTrendFoil: null
+		});
+		expect(card.printings.find((p) => p.id !== first.id)).toMatchObject({
+			priceTrend: null,
+			priceTrendFoil: null
+		});
+	});
 });
