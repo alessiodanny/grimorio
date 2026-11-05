@@ -3,6 +3,8 @@
  * statistics and legality in the browser with the same code the server uses.
  */
 
+import type { PriceTrend } from '../prices/history.ts';
+
 export type Board = 'commander' | 'main' | 'side' | 'maybe';
 export const BOARDS: readonly Board[] = ['commander', 'main', 'side', 'maybe'];
 
@@ -72,6 +74,8 @@ export interface DeckCardFacts {
 	/** Cardmarket and CardTrader price in EUR (the chosen printing, else the cheapest), or null. */
 	priceCm: number | null;
 	priceCt: number | null;
+	/** 30-day trend of `priceCm`'s printing and finish (fase 10 §4), or null. */
+	priceTrend: PriceTrend | null;
 }
 
 /** One row of a deck. `card` is null when the card is no longer in the index (§5). */

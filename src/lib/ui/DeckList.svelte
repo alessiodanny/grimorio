@@ -8,6 +8,7 @@
 	import type { Board, DeckEntry } from '#lib/deck/types.ts';
 	import { localized } from './localized.ts';
 	import ManaCost from './ManaCost.svelte';
+	import TrendBadge from './TrendBadge.svelte';
 	import { previewTop } from './hover-preview.ts';
 	import { cardPath, smallImage } from './results.ts';
 
@@ -134,6 +135,11 @@
 									>
 										{row.card?.priceCm != null ? euro.format(row.card.priceCm) : ''}
 									</span>
+									{#if row.card?.priceCm != null}
+										<span class="w-12 shrink-0" class:max-sm:hidden={actions}
+											><TrendBadge trend={row.card.priceTrend} /></span
+										>
+									{/if}
 									{@render actions?.(row)}
 								</li>
 							{/each}

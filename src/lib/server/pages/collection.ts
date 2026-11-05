@@ -7,7 +7,12 @@ import type { ParseError } from '#lib/query/ast.ts';
 import { parse } from '#lib/query/parser.ts';
 import { cardPath } from '#lib/ui/results.ts';
 import type { CollectionItemRow } from '../collection/repo.ts';
-import { collectionTotals, itemValue, type CollectionTotals } from '../collection/value.ts';
+import {
+	collectionTotals,
+	itemValue,
+	type CollectionTotals,
+	type ItemValue
+} from '../collection/value.ts';
 import type { SearchIndex } from '../index/build.ts';
 
 export const COLLECTION_PAGE_SIZE = 100;
@@ -28,6 +33,8 @@ export interface CollectionRowView {
 	/** Price of one copy. */
 	cm: number | null;
 	ct: number | null;
+	/** 30-day trend of `cm` (fase 10 §4). */
+	trend: ItemValue['trend'];
 	/** Card page (not localized), or null when the card is gone. */
 	path: string | null;
 }
@@ -97,6 +104,7 @@ export function collectionPage(
 			image: printing?.image?.normal ?? null,
 			cm: value.cm,
 			ct: value.ct,
+			trend: value.trend,
 			path: printing ? cardPath(printing) : null
 		};
 		if (!predicate || predicate(view, item)) views.push(view);

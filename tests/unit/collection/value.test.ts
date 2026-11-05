@@ -33,10 +33,26 @@ const key = (
 });
 
 describe('itemValue', () => {
+	it('trend of the row finish: foil and etched take priceTrendFoil', () => {
+		const up = { direction: 'up' as const, change: 0.2, days: 30, source: 'cardmarket' as const };
+		const down = {
+			direction: 'down' as const,
+			change: -0.3,
+			days: 30,
+			source: 'cardtrader' as const
+		};
+		const withTrends = buildMiniIndex(
+			new Map([[first.id, { eur: null, usd: null, cm: 1, priceTrend: up, priceTrendFoil: down }]])
+		);
+		expect(itemValue(withTrends, key(first.id)).trend).toEqual(up);
+		expect(itemValue(withTrends, key(first.id, 'foil')).trend).toEqual(down);
+		expect(itemValue(withTrends, key(first.id, 'etched')).trend).toEqual(down);
+	});
+
 	it('takes the price of the finish', () => {
-		expect(itemValue(index, key(first.id))).toEqual({ cm: 1, ct: 1.5 });
-		expect(itemValue(index, key(first.id, 'foil'))).toEqual({ cm: 4, ct: 5 });
-		expect(itemValue(index, key(first.id, 'etched'))).toEqual({ cm: 4, ct: 5 });
+		expect(itemValue(index, key(first.id))).toEqual({ cm: 1, ct: 1.5, trend: null });
+		expect(itemValue(index, key(first.id, 'foil'))).toEqual({ cm: 4, ct: 5, trend: null });
+		expect(itemValue(index, key(first.id, 'etched'))).toEqual({ cm: 4, ct: 5, trend: null });
 	});
 
 	it('looks for a CardTrader price in the other languages of the same set and number', () => {
@@ -51,7 +67,8 @@ describe('itemValue', () => {
 			itemValue(index, { ...key(first.id), oracleId: '00000000-0000-4000-8000-000000000000' })
 		).toEqual({
 			cm: null,
-			ct: null
+			ct: null,
+			trend: null
 		});
 	});
 });

@@ -2,6 +2,7 @@
  * Value of the collection (spec fase 4 §7.2): the price of the printing in the row's finish, Cardmarket
  * and CardTrader. Conditions do not change it: the price guides of phase 2 do not tell them apart.
  */
+import type { PriceTrend } from '#lib/prices/history.ts';
 import type { IndexedPrinting } from '#lib/query/types.ts';
 import type { SearchIndex } from '../index/build.ts';
 import type { CollectionItemRow, ItemKey } from './repo.ts';
@@ -9,6 +10,8 @@ import type { CollectionItemRow, ItemKey } from './repo.ts';
 export interface ItemValue {
 	cm: number | null;
 	ct: number | null;
+	/** 30-day trend of `cm` (fase 10 §4): the foil one for foil and etched rows. */
+	trend: PriceTrend | null;
 }
 
 const foilish = (finish: ItemKey['finish']) => finish !== 'nonfoil';
@@ -17,7 +20,7 @@ const foilish = (finish: ItemKey['finish']) => finish !== 'nonfoil';
 export function itemValue(index: SearchIndex, item: ItemKey & { oracleId: string }): ItemValue {
 	const card = index.byOracleId.get(item.oracleId);
 	const printing = card?.printings.find((p) => p.id === item.printingId);
-	if (!card || !printing) return { cm: null, ct: null };
+	if (!card || !printing) return { cm: null, ct: null, trend: null };
 	const price = (p: IndexedPrinting) =>
 		foilish(item.finish) ? { cm: p.cmFoil, ct: p.ctFoil } : { cm: p.cm, ct: p.ct };
 	const own = price(printing);
@@ -29,7 +32,8 @@ export function itemValue(index: SearchIndex, item: ItemKey & { oracleId: string
 			.filter((v): v is number => v !== null);
 		if (others.length) ct = Math.min(...others);
 	}
-	return { cm: own.cm, ct };
+	const trend = foilish(item.finish) ? printing.priceTrendFoil : printing.priceTrend;
+	return { cm: own.cm, ct, trend };
 }
 
 export interface CollectionTotals {

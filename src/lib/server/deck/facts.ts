@@ -81,6 +81,12 @@ const minOf = (values: Array<number | null>) => {
 	return known.length ? Math.min(...known) : null;
 };
 
+/** The paper printing whose Cardmarket price is the lowest (ties: the first), as `priceCm` picks it. */
+const cheapest = (paper: IndexedPrinting[]) => {
+	const price = minOf(paper.map((p) => p.cm));
+	return price === null ? undefined : paper.find((p) => p.cm === price);
+};
+
 /** The facts of one card; `printingId` is the preferred printing of the deck row (null: the cheapest). */
 export function factsOf(card: IndexedCard, printingId: string | null): DeckCardFacts {
 	const front = card.faces[0];
@@ -114,7 +120,8 @@ export function factsOf(card: IndexedCard, printingId: string | null): DeckCardF
 		image: shown?.image?.normal ?? card.printings[card.preferred]?.image?.normal ?? null,
 		printing: shown ? { id: shown.id, set: shown.set, cn: shown.cn, lang: shown.lang } : null,
 		priceCm: chosen ? chosen.cm : minOf(paper.map((p) => p.cm)),
-		priceCt: chosen ? chosen.ct : minOf(paper.map((p) => p.ct))
+		priceCt: chosen ? chosen.ct : minOf(paper.map((p) => p.ct)),
+		priceTrend: (chosen ?? cheapest(paper))?.priceTrend ?? null
 	};
 }
 

@@ -25,6 +25,7 @@ export function card(name: string, over: Partial<DeckCardFacts> = {}): DeckCardF
 		printing: null,
 		priceCm: null,
 		priceCt: null,
+		priceTrend: null,
 		...over
 	};
 }

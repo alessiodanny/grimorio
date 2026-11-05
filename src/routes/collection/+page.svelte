@@ -10,6 +10,7 @@
 	import { localized } from '#lib/ui/localized.ts';
 	import { smallImage } from '#lib/ui/results.ts';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
+	import TrendBadge from '#lib/ui/TrendBadge.svelte';
 	import { useToasts } from '#lib/ui/toast.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -223,6 +224,9 @@
 						>
 						<span class="w-20 text-right text-text-2 tabular-nums"
 							>{row.cm !== null ? euro.format(row.cm) : '–'}</span
+						>
+						<span class="w-12 shrink-0"
+							>{#if row.cm !== null}<TrendBadge trend={row.trend} />{/if}</span
 						>
 					</li>
 				{/each}

@@ -110,3 +110,31 @@ describe('cardFacts', () => {
 		expect(cardFacts(index, '00000000-0000-4000-8000-000000000000', null)).toBeNull();
 	});
 });
+
+describe('priceTrend', () => {
+	const up = { direction: 'up' as const, change: 0.2, days: 30, source: 'cardmarket' as const };
+	const down = {
+		direction: 'down' as const,
+		change: -0.3,
+		days: 30,
+		source: 'cardmarket' as const
+	};
+	const plainIndex = buildMiniIndex();
+	const bolt = plainIndex.cards.find((c) => c.name === 'Lightning Bolt')!;
+	const [cheap, dear] = bolt.printings.filter((p) => !p.digital);
+	const trendIndex = buildMiniIndex(
+		new Map([
+			[cheap.id, { eur: null, usd: null, cm: 1, priceTrend: up }],
+			[dear.id, { eur: null, usd: null, cm: 2, priceTrend: down }]
+		])
+	);
+	const trendFacts = (printingId: string | null) =>
+		cardFacts(trendIndex, bolt.oracleId, printingId)!;
+
+	it('priceTrend of the chosen printing', () =>
+		expect(trendFacts(dear.id).priceTrend).toEqual(down));
+	it('without a chosen printing, priceTrend of the cheapest paper printing', () => {
+		expect(trendFacts(null).priceCm).toBe(1);
+		expect(trendFacts(null).priceTrend).toEqual(up);
+	});
+});
