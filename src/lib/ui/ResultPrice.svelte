@@ -7,14 +7,20 @@
 	let {
 		cm,
 		trend,
-		class: className = ''
-	}: { cm: number | null; trend: PriceTrend | null; class?: string } = $props();
+		class: className = '',
+		trendClass = ''
+	}: {
+		cm: number | null;
+		trend: PriceTrend | null;
+		class?: string;
+		trendClass?: string;
+	} = $props();
 
 	const euro = $derived(new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' }));
 </script>
 
 {#if cm !== null}
 	<span class="whitespace-nowrap tabular-nums {className}" data-price
-		>{euro.format(cm)} <TrendBadge {trend} /></span
+		>{euro.format(cm)} <TrendBadge {trend} class={trendClass} /></span
 	>
 {/if}

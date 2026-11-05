@@ -7,7 +7,7 @@
 	 * The 30-day trend next to a price (fase 10 §4.1); nothing when stable or unknown. Size and colour
 	 * come from the wrapper: the results print it 60 times, so the markup stays short.
 	 */
-	let { trend }: { trend: PriceTrend | null } = $props();
+	let { trend, class: className = '' }: { trend: PriceTrend | null; class?: string } = $props();
 
 	const badge = $derived(trendBadge(trend));
 	const label = $derived.by(() => {
@@ -21,7 +21,7 @@
 </script>
 
 {#if badge}
-	<span class="whitespace-nowrap" title={label}
+	<span class="whitespace-nowrap {className}" title={label}
 		><span aria-hidden="true">{badge.short}</span><span class="sr-only">{label}</span></span
 	>
 {/if}
