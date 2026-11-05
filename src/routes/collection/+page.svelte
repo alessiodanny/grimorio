@@ -225,7 +225,7 @@
 						<span class="w-20 text-right text-text-2 tabular-nums"
 							>{row.cm !== null ? euro.format(row.cm) : '–'}</span
 						>
-						<span class="w-12 shrink-0"
+						<span class="w-12 shrink-0 text-xs text-text-2 tabular-nums"
 							>{#if row.cm !== null}<TrendBadge trend={row.trend} />{/if}</span
 						>
 					</li>

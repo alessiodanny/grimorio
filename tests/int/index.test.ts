@@ -123,7 +123,7 @@ describe('loadIndex', () => {
 			const a = all.find((p) => p.id === plain.id)!;
 			expect(a.priceTrend).toEqual({
 				direction: 'up',
-				change: expect.closeTo(0.3),
+				change: 0.3,
 				days: 30,
 				source: 'cardmarket'
 			});

@@ -534,3 +534,18 @@ test('linguaggio naturale dalla barra in alto', async ({ page }) => {
 	await naturalBox(page).press('Enter');
 	await expect(page).toHaveURL(/\/en\/search\?q=t%3Adragon%20c%3Ar&ai=red%20dragons/);
 });
+
+test('i risultati mostrano il prezzo Cardmarket nelle tre viste, e niente senza prezzo', async ({
+	page
+}) => {
+	for (const view of ['split', 'grid', 'text']) {
+		await open(page, `/it/search?q=${encodeURIComponent('t:instant')}&view=${view}`);
+		const price = page.locator('[data-price]').first();
+		await expect(price, view).toBeVisible();
+		await expect(price, view).toContainText('€');
+	}
+	// the printing shown for Lightning Bolt (slc 83) has no Cardmarket price in the e2e data
+	await open(page, `/it/search?q=${encodeURIComponent('lightning bolt')}&view=text`);
+	await expect(page.getByRole('link', { name: 'Lightning Bolt' })).toBeVisible();
+	await expect(page.locator('[data-price]')).toHaveCount(0);
+});

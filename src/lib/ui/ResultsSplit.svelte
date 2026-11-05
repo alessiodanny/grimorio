@@ -8,6 +8,7 @@
 	import CardPreview from './CardPreview.svelte';
 	import ManaCost from './ManaCost.svelte';
 	import { powerToughness, rowDomId, shortType, type ResultRow } from './results.ts';
+	import ResultPrice from './ResultPrice.svelte';
 
 	let {
 		results,
@@ -51,6 +52,7 @@
 				ondblclick={() => onopen(row)}
 			>
 				<span class="min-w-0 flex-1 truncate font-medium" title={row.name}>{row.displayName}</span>
+				<ResultPrice cm={row.cm} trend={row.trend} class="shrink-0 text-xs text-text-2" />
 				{#if owned?.[row.oracleId]}
 					<span
 						class="shrink-0 rounded bg-accent-ink px-1.5 text-xs tabular-nums"

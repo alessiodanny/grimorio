@@ -136,8 +136,9 @@
 										{row.card?.priceCm != null ? euro.format(row.card.priceCm) : ''}
 									</span>
 									{#if row.card?.priceCm != null}
-										<span class="w-12 shrink-0" class:max-sm:hidden={actions}
-											><TrendBadge trend={row.card.priceTrend} /></span
+										<span
+											class="w-12 shrink-0 text-xs text-text-2 tabular-nums"
+											class:max-sm:hidden={actions}><TrendBadge trend={row.card.priceTrend} /></span
 										>
 									{/if}
 									{@render actions?.(row)}

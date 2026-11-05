@@ -143,6 +143,16 @@ describe('computeTrends', () => {
 		}
 	});
 
+	it('a stable price (under ±10%) writes no row: the lists show nothing for it', async () => {
+		const p = await printingWithProduct();
+		await cmHistory(p.product, [
+			['2026-09-20', 100, null],
+			['2026-10-10', 105, null]
+		]);
+		await currentDates('2026-10-29', null, p.product, p.id);
+		expect(await computeTrends(sqlOf())).toEqual({ rows: 0, date: '2026-10-29' });
+	});
+
 	it('history shorter than 7 days: no row', async () => {
 		const p = await printingWithProduct();
 		await cmHistory(p.product, [

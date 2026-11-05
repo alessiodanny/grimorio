@@ -1,6 +1,6 @@
 /**
  * The 30-day trend of every printing and finish (spec fase 10 §4.1), written each night by the price
- * job into `price_trends` for the lists. The same steps as the card page (`getPriceHistory`) and the
+ * job into `price_trends` for the lists, only where it moved by ±10% or more (what the lists show). The same steps as the card page (`getPriceHistory`) and the
  * same rule (`trendOf`, then `pickTrend`), so the two numbers agree. The history is read one key at
  * a time through a cursor: it can be tens of millions of rows.
  */
@@ -97,7 +97,8 @@ export async function computeTrends(
 		const ct = cardtrader.get(p.id);
 		for (const finish of ['normal', 'foil'] as const) {
 			const trend = pickTrend(cm?.[finish] ?? null, ct?.[finish] ?? null);
-			if (trend)
+			// the lists show only rises and falls from ±10%: a stable trend is no row
+			if (trend && trend.direction !== 'flat')
 				rows.push({
 					printing_id: p.id,
 					foil: finish === 'foil',

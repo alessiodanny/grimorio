@@ -6,6 +6,7 @@
 	const owned = $derived(page.data.owned as Record<string, number> | null | undefined);
 	import * as m from '#lib/paraglide/messages.js';
 	import { rowDomId, smallImage, type ResultRow } from './results.ts';
+	import ResultPrice from './ResultPrice.svelte';
 
 	let {
 		results,
@@ -54,6 +55,7 @@
 				</div>
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			<ResultPrice cm={row.cm} trend={row.trend} class="mt-1 text-xs text-text-2" />
 			{#if owned?.[row.oracleId]}
 				<span
 					class="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-bg/85 px-1.5 text-xs font-semibold tabular-nums"

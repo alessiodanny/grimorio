@@ -62,12 +62,29 @@ describe('search', () => {
 			eur: p.eur,
 			usd: p.usd,
 			cm: p.cm,
-			ct: p.ct
+			ct: p.ct,
+			trend: null
 		});
 		const [fire] = run('!"Fire // Ice"').results;
 		expect(fire.typeLine).toBe('Instant // Instant');
 		const [goyf] = run('tarmogoyf').results;
 		expect(goyf).toMatchObject({ power: '*', toughness: '1+*' });
+	});
+
+	it('carries the 30-day trend of the displayed printing', () => {
+		const card = cardOf('Lightning Bolt');
+		const p = card.printings[card.preferred];
+		const trend = {
+			direction: 'up' as const,
+			change: 0.2,
+			days: 30,
+			source: 'cardmarket' as const
+		};
+		const withTrend = buildMiniIndex(
+			new Map([[p.id, { eur: null, usd: null, cm: 1, priceTrend: trend }]])
+		);
+		const [row] = ok(search(withTrend, '!"Lightning Bolt"', { page: 1 })).results;
+		expect(row).toMatchObject({ printingId: p.id, cm: 1, trend });
 	});
 
 	it('shows the Italian printing when the name matches in Italian', () => {

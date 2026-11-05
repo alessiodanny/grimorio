@@ -3,7 +3,10 @@
 	import type { PriceTrend } from '#lib/prices/history.ts';
 	import { trendBadge } from './trend-badge.ts';
 
-	/** The 30-day trend next to a price (fase 10 §4.1); nothing when stable or unknown. */
+	/**
+	 * The 30-day trend next to a price (fase 10 §4.1); nothing when stable or unknown. Size and colour
+	 * come from the wrapper: the results print it 60 times, so the markup stays short.
+	 */
 	let { trend }: { trend: PriceTrend | null } = $props();
 
 	const badge = $derived(trendBadge(trend));
@@ -18,10 +21,7 @@
 </script>
 
 {#if badge}
-	<span
-		class="text-xs whitespace-nowrap text-text-2 tabular-nums"
-		title={label}
-		data-trend={badge.direction}
+	<span class="whitespace-nowrap" title={label}
 		><span aria-hidden="true">{badge.short}</span><span class="sr-only">{label}</span></span
 	>
 {/if}

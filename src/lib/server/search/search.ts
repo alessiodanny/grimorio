@@ -1,4 +1,5 @@
 import type { Node, ParseError } from '../../query/ast.ts';
+import type { PriceTrend } from '#lib/prices/history.ts';
 import {
 	compileQuery,
 	type CompiledQuery,
@@ -35,6 +36,8 @@ export interface ResultItem {
 	/** Minimi Cardmarket e CardTrader (nella lingua) della stampa mostrata. */
 	cm: number | null;
 	ct: number | null;
+	/** 30-day trend of `cm` (fase 10 §4). */
+	trend: PriceTrend | null;
 }
 
 export type SearchResponse =
@@ -105,7 +108,8 @@ function toResultItem({ card, p }: Row): ResultItem {
 		eur: p.eur,
 		usd: p.usd,
 		cm: p.cm,
-		ct: p.ct
+		ct: p.ct,
+		trend: p.priceTrend
 	};
 }
 
