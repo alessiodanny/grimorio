@@ -2,6 +2,11 @@
  * MTGJSON prices for the one-off backfill of the Cardmarket history (spec fase 10 §3): the trend of
  * the 90 days MTGJSON keeps, before our own history, in the change-only format of fase 2 §5.2.
  */
+import { createReadStream } from 'node:fs';
+import { pipeline } from 'node:stream';
+import { createGunzip } from 'node:zlib';
+import pick from 'stream-json/filters/pick.js';
+import streamObject from 'stream-json/streamers/stream-object.js';
 import { OWN_HISTORY_SINCE } from '#lib/prices/history.ts';
 
 /** `YYYY-MM-DD` → EUR. */
@@ -17,6 +22,49 @@ export interface BackfillRow {
 	date: string;
 	trend: number | null;
 	trendFoil: number | null;
+}
+
+// A raw MTGJSON object.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = Record<string, any>;
+
+/**
+ * The entries of `data` of a gzip MTGJSON file (`{ meta, data: { [uuid]: … } }`), one at a time,
+ * never holding the file in memory. A broken file rejects the iteration.
+ */
+async function* readData(path: string): AsyncGenerator<{ key: string; value: Json }> {
+	const items = pipeline(
+		createReadStream(path),
+		createGunzip(),
+		pick.withParserAsStream({ filter: 'data' }),
+		streamObject.asStream(),
+		() => {} // errors surface through the iteration below
+	);
+	yield* items as AsyncIterable<{ key: string; value: Json }>;
+}
+
+/** `uuid` → `identifiers.scryfallId`, from `AllIdentifiers.json.gz`. */
+export async function readScryfallIds(path: string): Promise<Map<string, string>> {
+	const ids = new Map<string, string>();
+	for await (const { key, value } of readData(path)) {
+		const scryfallId = value?.identifiers?.scryfallId;
+		if (typeof scryfallId === 'string') ids.set(key, scryfallId);
+	}
+	return ids;
+}
+
+/** The Cardmarket series of each card of `AllPrices.json.gz`; cards without Cardmarket are skipped. */
+export async function* readCardmarketPrices(
+	path: string
+): AsyncGenerator<{ uuid: string; series: MtgjsonSeries }> {
+	for await (const { key, value } of readData(path)) {
+		const retail = value?.paper?.cardmarket?.retail;
+		if (!retail) continue;
+		const series: MtgjsonSeries = {};
+		if (retail.normal) series.normal = retail.normal;
+		if (retail.foil) series.foil = retail.foil;
+		yield { uuid: key, series };
+	}
 }
 
 /** Days before this are backfilled: our first day for the product, never after OWN_HISTORY_SINCE. */
