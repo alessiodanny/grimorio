@@ -13,6 +13,7 @@ import {
 	numeric,
 	pgTable,
 	primaryKey,
+	real,
 	serial,
 	smallint,
 	text,
@@ -165,6 +166,27 @@ export const cardtraderPricesCurrent = pgTable(
 		date: date('date', { mode: 'string' }).notNull()
 	},
 	(t) => [primaryKey({ columns: [t.printingId, t.foil] })]
+);
+
+/**
+ * Tendenza a 30 giorni di ogni stampa e finitura (fase 10 §4.1), riscritta ogni notte dal job dei
+ * prezzi: la stessa di `priceTrendOf` sulla pagina carta, per le liste. Solo le stampe che ne hanno
+ * una; nessuna foreign key, come le altre tabelle dei prezzi.
+ */
+export const priceTrends = pgTable(
+	'price_trends',
+	{
+		printingId: uuid('printing_id').notNull(),
+		foil: boolean('foil').notNull(),
+		change: real('change').notNull(),
+		days: smallint('days').notNull(),
+		source: text('source').notNull(),
+		date: date('date', { mode: 'string' }).notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.printingId, t.foil] }),
+		check('price_trends_source', sql`${t.source} IN ('cardmarket', 'cardtrader')`)
+	]
 );
 
 /** Blueprint CardTrader (una stampa, tutte le lingue), riscritti a ogni giro del job. */

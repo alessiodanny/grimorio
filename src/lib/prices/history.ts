@@ -103,17 +103,20 @@ export interface PriceTrend extends Trend {
 	source: TrendSource;
 }
 
+/** Cardmarket's trend when there is one, else CardTrader's. */
+export function pickTrend(cardmarket: Trend | null, cardtrader: Trend | null): PriceTrend | null {
+	if (cardmarket) return { ...cardmarket, source: 'cardmarket' };
+	return cardtrader ? { ...cardtrader, source: 'cardtrader' } : null;
+}
+
 /**
  * The trend shown for a printing and finish (fase 7 §4, fase 10 §4): the Cardmarket trend, else the
- * CardTrader minimum. The card page and the lists use this one function, so they agree.
+ * CardTrader minimum. The card page uses this, the nightly `price_trends` the same `pickTrend`.
  */
 export function priceTrendOf(
 	cardmarket: Step[],
 	cardtrader: Step[],
 	today: string
 ): PriceTrend | null {
-	const cm = trendOf(cardmarket, today);
-	if (cm) return { ...cm, source: 'cardmarket' };
-	const ct = trendOf(cardtrader, today);
-	return ct ? { ...ct, source: 'cardtrader' } : null;
+	return pickTrend(trendOf(cardmarket, today), trendOf(cardtrader, today));
 }

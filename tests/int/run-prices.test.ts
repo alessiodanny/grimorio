@@ -194,6 +194,59 @@ describe('runPrices', () => {
 		});
 	});
 
+	it('computes the price trends before notifying the app', async () => {
+		await withImported(async (ctx) => {
+			const events: string[] = [];
+			const listener = postgres(ctx.url, { max: 1 });
+			await listener.listen('cards_updated', () => events.push('notify'));
+			try {
+				await run(ctx, both(), {
+					trends: async () => {
+						events.push('trends');
+						return { rows: 0, date: TODAY };
+					}
+				});
+				await new Promise((r) => setTimeout(r, 300));
+				expect(events).toEqual(['trends', 'notify']);
+			} finally {
+				await listener.end();
+			}
+		});
+	});
+
+	it('a failure of the trends is logged, the job and the notification go on', async () => {
+		await withImported(async (ctx) => {
+			let notified = 0;
+			const listener = postgres(ctx.url, { max: 1 });
+			await listener.listen('cards_updated', () => notified++);
+			try {
+				const result = await run(ctx, both(), {
+					trends: async () => {
+						throw new Error('boom');
+					}
+				});
+				expect(result.cardmarket.status).toBe('succeeded');
+				expect(result.cardtrader.status).toBe('succeeded');
+				await new Promise((r) => setTimeout(r, 300));
+				expect(notified).toBe(1);
+			} finally {
+				await listener.end();
+			}
+		});
+	});
+
+	it('by default writes price_trends from the history', async () => {
+		await withImported(async (ctx) => {
+			await run(ctx, both());
+			await ensureMonthPartitions(ctx.sql, '2026-09-01', 'cardmarket_price_history');
+			await ctx.sql`
+				INSERT INTO cardmarket_price_history (id_product, trend, date)
+				SELECT id_product, 1, '2026-09-20' FROM cardmarket_prices_current WHERE trend > 1`;
+			await run(ctx, both());
+			expect(await count(ctx, 'price_trends')).toBeGreaterThan(0);
+		});
+	});
+
 	it('compacts the history older than 12 months', async () => {
 		await withImported(async (ctx) => {
 			await ensureMonthPartitions(ctx.sql, '2025-09-01');
