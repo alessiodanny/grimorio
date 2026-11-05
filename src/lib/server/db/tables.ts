@@ -3,6 +3,7 @@ import type { Condition, Finish } from '../../collection/types.ts';
 import type { ShippingMethod } from '../../buy/types.ts';
 import type { Board } from '../../deck/types.ts';
 import {
+	bigint,
 	bigserial,
 	boolean,
 	check,
@@ -383,6 +384,26 @@ export const deckCards = pgTable(
 		check('deck_cards_board', sql`${t.board} IN ('commander', 'main', 'side', 'maybe')`),
 		check('deck_cards_quantity', sql`${t.quantity} BETWEEN 1 AND 250`)
 	]
+);
+
+/**
+ * Valore di ogni collezione, salvato ogni notte dal job dei prezzi (fase 10 §5, la linea «Valore
+ * reale»): trend Cardmarket della finitura × copie, come `itemValue`. Parte dal rilascio; chi
+ * svuota la collezione ha 0.
+ */
+export const collectionValueDaily = pgTable(
+	'collection_value_daily',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		date: date('date', { mode: 'string' }).notNull(),
+		valueCents: bigint('value_cents', { mode: 'number' }).notNull(),
+		copies: integer('copies').notNull(),
+		/** Copies without a Cardmarket price. */
+		missing: integer('missing').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.date] })]
 );
 
 /**

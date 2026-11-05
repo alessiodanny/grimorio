@@ -23,6 +23,7 @@ import { purgeNl } from '../nl/retention.ts';
 import { abandonOffers, finishOffers, refreshShipping, startOffers } from './offers-store.ts';
 import { compactHistory } from './retention.ts';
 import { storeCardmarket, storeCardTrader } from './store.ts';
+import { snapshotCollectionValues } from '../collection/value-daily.ts';
 import { computeTrends } from './trends.ts';
 
 /** Session-level advisory lock key: one price job at a time (distinct from the import's). */
@@ -60,6 +61,11 @@ export interface PricesDeps {
 	log?: (message: string) => void;
 	/** The 30-day trends of the lists (default `computeTrends`; injectable in the tests). */
 	trends?: (sql: postgres.Sql) => Promise<{ rows: number; date: string | null }>;
+	/** The nightly value of every collection (default `snapshotCollectionValues`; injectable in the tests). */
+	collectionValues?: (
+		sql: postgres.Sql,
+		today: string
+	) => Promise<{ users: number; date: string | null }>;
 }
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -265,6 +271,11 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 				await (deps.trends ?? computeTrends)(sql).catch((err) =>
 					console.error(`Price trends failed: ${messageOf(err)}`)
 				);
+				// the «Valore reale» line of the collections (fase 10 §5): only with today's Cardmarket prices
+				if (result.cardmarket.status === 'succeeded')
+					await (deps.collectionValues ?? snapshotCollectionValues)(sql, today).catch((err) =>
+						console.error(`Collection values failed: ${messageOf(err)}`)
+					);
 				await sql`NOTIFY cards_updated`;
 			}
 			// once a day with the job; a failure here costs only disk space, so it is just logged

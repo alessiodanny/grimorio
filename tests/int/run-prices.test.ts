@@ -235,6 +235,41 @@ describe('runPrices', () => {
 		});
 	});
 
+	it('saves the collection values after the trends, and survives their failure', async () => {
+		await withImported(async (ctx) => {
+			const events: string[] = [];
+			const result = await run(ctx, both(), {
+				trends: async () => {
+					events.push('trends');
+					return { rows: 0, date: TODAY };
+				},
+				collectionValues: async (_sql: unknown, today: string) => {
+					events.push(`values ${today}`);
+					throw new Error('boom');
+				}
+			});
+			expect(events).toEqual(['trends', `values ${TODAY}`]);
+			expect(result.cardmarket.status).toBe('succeeded');
+		});
+	});
+
+	it('does not save the collection values when Cardmarket failed', async () => {
+		await withImported(async (ctx) => {
+			let called = false;
+			await run(
+				ctx,
+				{ ...both(), cardmarket: async () => Promise.reject(new Error('down')) },
+				{
+					collectionValues: async () => {
+						called = true;
+						return { users: 0, date: null };
+					}
+				}
+			);
+			expect(called).toBe(false);
+		});
+	});
+
 	it('by default writes price_trends from the history', async () => {
 		await withImported(async (ctx) => {
 			await run(ctx, both());

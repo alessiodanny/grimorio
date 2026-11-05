@@ -85,6 +85,13 @@
 			"when": 1793895109330,
 			"tag": "0011_price_trends",
 			"breakpoints": true
+		},
+		{
+			"idx": 12,
+			"version": "7",
+			"when": 1793900533999,
+			"tag": "0012_collection_value_daily",
+			"breakpoints": true
 		}
 	]
 }
