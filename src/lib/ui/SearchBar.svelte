@@ -14,6 +14,9 @@
 		autofocus = false,
 		natural = false,
 		busy = false,
+		compact = false,
+		label,
+		placeholder,
 		oncancel,
 		onsubmit
 	}: {
@@ -23,6 +26,11 @@
 		natural?: boolean;
 		/** Una frase è in traduzione: la barra lo dice e offre "Annulla" (`oncancel`). */
 		busy?: boolean;
+		/** Barra piccola per la barra in alto (fase 9): messaggi e stato in un riquadro sotto, che non allunga la riga. */
+		compact?: boolean;
+		/** Nome accessibile e segnaposto, se diversi da quelli della ricerca principale. */
+		label?: string;
+		placeholder?: string;
 		oncancel?: () => void;
 		onsubmit: (q: string) => void;
 	} = $props();
@@ -49,6 +57,26 @@
 	const diag = $derived(natural ? { error: null, warnings: [] } : diagnostics(value));
 	const hasMessages = $derived(diag.error !== null || diag.warnings.length > 0);
 	const open = $derived(focused && !dismissed && suggestions.length > 0);
+
+	/** Misure di barra e livello colorato: le stesse per i due, se no i colori non stanno sotto il testo. */
+	const size = $derived(
+		compact
+			? { box: 'rounded-lg', text: 'px-2.5 py-1.5 text-sm leading-5', input: 'h-8 rounded-lg' }
+			: { box: 'rounded-xl', text: 'px-4 py-3 text-base leading-6', input: 'h-12 rounded-xl' }
+	);
+
+	/** Mette il cursore nella barra (la barra in alto, con `/`). */
+	export function focus() {
+		input?.focus();
+	}
+
+	/** Via suggerimenti e richieste in corso: la barra in alto, che resta tra una pagina e l'altra. */
+	export function reset() {
+		cancelPending();
+		suggestions = [];
+		active = -1;
+		dismissed = false;
+	}
 
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let controller: AbortController | undefined;
@@ -172,7 +200,7 @@
 
 <form
 	role="search"
-	class="w-full"
+	class="w-full {compact ? 'relative' : ''}"
 	onsubmit={(event) => {
 		event.preventDefault();
 		submit(value);
@@ -180,12 +208,12 @@
 >
 	<div class="relative">
 		<div
-			class="relative flex items-center rounded-xl border border-border bg-surface focus-within:border-accent"
+			class="relative flex items-center {size.box} border border-border bg-surface focus-within:border-accent"
 		>
 			<div
 				bind:this={overlay}
 				aria-hidden="true"
-				class="pointer-events-none absolute inset-0 overflow-hidden px-4 py-3 font-mono text-base leading-6 whitespace-pre"
+				class="pointer-events-none absolute inset-0 overflow-hidden {size.text} font-mono whitespace-pre"
 			>
 				{#each spans as span, i (i)}<span class="hl-{span.cls}">{span.text}</span>{/each}
 			</div>
@@ -194,21 +222,21 @@
 				bind:value
 				type="text"
 				role="combobox"
-				aria-label={natural ? m.nl_label() : m.search_label()}
+				aria-label={label ?? (natural ? m.nl_label() : m.search_label())}
 				aria-autocomplete="list"
 				aria-expanded={open}
 				aria-controls={listId}
 				aria-activedescendant={open && active >= 0 ? optionId(active) : undefined}
 				aria-describedby={hasMessages ? messagesId : undefined}
 				aria-invalid={diag.error !== null}
-				placeholder={natural ? m.nl_placeholder() : m.search_placeholder()}
+				placeholder={placeholder ?? (natural ? m.nl_placeholder() : m.search_placeholder())}
 				readonly={busy}
 				autocomplete="off"
 				autocapitalize="off"
 				autocorrect="off"
 				spellcheck="false"
 				enterkeyhint="search"
-				class="relative h-12 w-full rounded-xl bg-transparent px-4 py-3 text-base leading-6 caret-text outline-none selection:bg-accent/30 placeholder:text-text-2 {natural
+				class="relative {size.input} w-full bg-transparent {size.text} caret-text outline-none selection:bg-accent/30 placeholder:text-text-2 {natural
 					? 'text-text'
 					: 'font-mono text-transparent'}"
 				oninput={refresh}
@@ -223,7 +251,9 @@
 			role="listbox"
 			aria-label={m.search_suggestions()}
 			hidden={!open}
-			class="absolute inset-x-0 top-full z-10 mt-1 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface py-1 shadow-lg"
+			class="absolute inset-x-0 top-full {compact
+				? 'z-20'
+				: 'z-10'} mt-1 max-h-80 overflow-y-auto rounded-xl border border-border bg-surface py-1 shadow-lg"
 		>
 			{#each suggestions as item, i (item.name)}
 				<!-- Il focus resta sull'input (combobox): il mouse sceglie, la tastiera passa dall'input. -->
@@ -251,32 +281,47 @@
 
 	<button type="submit" class="sr-only">{m.search_submit()}</button>
 
-	{#if busy}
-		<p class="mt-2 flex items-center gap-3 text-sm text-text-2" role="status">
-			<span>{m.nl_busy()}</span>
-			{#if oncancel}
-				<button type="button" class="text-text underline hover:text-accent" onclick={oncancel}
-					>{m.nl_cancel()}</button
-				>
-			{/if}
-		</p>
-	{/if}
+	{#snippet status()}
+		{#if busy}
+			<p class="mt-2 flex items-center gap-3 text-sm text-text-2" role="status">
+				<span>{m.nl_busy()}</span>
+				{#if oncancel}
+					<button type="button" class="text-text underline hover:text-accent" onclick={oncancel}
+						>{m.nl_cancel()}</button
+					>
+				{/if}
+			</p>
+		{/if}
 
-	{#if hasMessages}
-		<ul id={messagesId} class="mt-2 space-y-1 text-sm">
-			{#if diag.error}
-				<li class="text-[#ff8a80]">
-					<span class="font-semibold">{m.search_error()}:</span>
-					{diagnosticMessage(diag.error)}
-				</li>
-			{/if}
-			{#each diag.warnings as warning, i (i)}
-				<li class="text-[#e5c07b]">
-					<span class="font-semibold">{m.search_warning()}:</span>
-					{diagnosticMessage(warning)}
-				</li>
-			{/each}
-		</ul>
+		{#if hasMessages}
+			<ul id={messagesId} class="mt-2 space-y-1 text-sm">
+				{#if diag.error}
+					<li class="text-[#ff8a80]">
+						<span class="font-semibold">{m.search_error()}:</span>
+						{diagnosticMessage(diag.error)}
+					</li>
+				{/if}
+				{#each diag.warnings as warning, i (i)}
+					<li class="text-[#e5c07b]">
+						<span class="font-semibold">{m.search_warning()}:</span>
+						{diagnosticMessage(warning)}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	{/snippet}
+
+	{#if !compact}
+		{@render status()}
+	{:else if busy || hasMessages}
+		<!-- Nella barra in alto: sotto la barra, sopra la pagina, come l'elenco dei suggerimenti; i messaggi
+		     solo mentre si scrive (e i suggerimenti sono chiusi), lo stato della traduzione sempre. -->
+		<div
+			hidden={!busy && (!focused || open)}
+			class="absolute inset-x-0 top-full z-20 mt-1 rounded-lg border border-border bg-surface px-3 pb-2 shadow-lg"
+		>
+			{@render status()}
+		</div>
 	{/if}
 </form>
 

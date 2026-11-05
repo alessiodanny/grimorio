@@ -8,6 +8,7 @@
 	import type { Board, DeckEntry } from '#lib/deck/types.ts';
 	import { localized } from './localized.ts';
 	import ManaCost from './ManaCost.svelte';
+	import { previewTop } from './hover-preview.ts';
 	import { cardPath, smallImage } from './results.ts';
 
 	/**
@@ -68,16 +69,15 @@
 	 * riga, nelle colonne CSS il browser la spezzava come il resto e, sull'ultima riga di una colonna,
 	 * ribilanciava le colonne e allungava la lista. Vicino al fondo dello schermo si apre verso l'alto.
 	 */
-	const PREVIEW = { width: 144, height: 201, left: 40, margin: 8 };
+	const PREVIEW_LEFT = 40;
 	let preview = $state<{ src: string; top: number; left: number } | null>(null);
 	function showPreview(event: PointerEvent, image: string | null | undefined) {
 		if (event.pointerType !== 'mouse' || !image) return;
 		const row = (event.currentTarget as HTMLElement).getBoundingClientRect();
-		const below = row.top + PREVIEW.height + PREVIEW.margin <= innerHeight;
 		preview = {
 			src: smallImage(image),
-			top: below ? row.top : Math.max(PREVIEW.margin, row.bottom - PREVIEW.height),
-			left: row.left + PREVIEW.left
+			top: previewTop(row, innerHeight),
+			left: row.left + PREVIEW_LEFT
 		};
 	}
 	const hidePreview = () => (preview = null);

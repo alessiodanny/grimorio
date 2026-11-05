@@ -22,7 +22,8 @@
 	import PriceChart from '#lib/ui/PriceChart.svelte';
 	import PriceTable from '#lib/ui/PriceTable.svelte';
 	import RulesText from '#lib/ui/RulesText.svelte';
-	import { powerToughness, cardPath, type LegalStatus } from '#lib/ui/results.ts';
+	import { PREVIEW, previewTop } from '#lib/ui/hover-preview.ts';
+	import { powerToughness, cardPath, smallImage, type LegalStatus } from '#lib/ui/results.ts';
 	import { keyToAction } from '#lib/ui/keyboard.ts';
 	import { cardMeta } from '#lib/ui/seo.ts';
 	import SeoHead from '#lib/ui/SeoHead.svelte';
@@ -76,9 +77,38 @@
 		});
 		if (action.type === 'escape' && !targetIsInput) history.back();
 	}
+
+	/**
+	 * Anteprima di una stampa accanto alla sua riga, col mouse o col focus da tastiera (fase 9 §3). Un'immagine
+	 * fissa fuori dalla tabella, che così non si sposta; sul telefono restano le miniature.
+	 */
+	let preview = $state<{ src: string; top: number; left: number } | null>(null);
+	/** Da quale riga viene l'anteprima e come: scorrendo, quella del focus segue la riga, quella del mouse sparisce. */
+	let previewFrom: { row: HTMLTableRowElement; image: string; by: 'mouse' | 'focus' } | null = null;
+	function showPreview(row: HTMLTableRowElement, image: string | null, by: 'mouse' | 'focus') {
+		if (!image) return;
+		const thumb = row.cells[0].getBoundingClientRect();
+		preview = {
+			src: smallImage(image),
+			top: previewTop(row.getBoundingClientRect(), innerHeight),
+			left: thumb.right + PREVIEW.margin
+		};
+		previewFrom = { row, image, by };
+	}
+	function hidePreview() {
+		preview = null;
+		previewFrom = null;
+	}
+	// Tab su una riga fuori schermo fa scorrere la pagina: l'anteprima del focus resta e si sposta con la riga.
+	function onscroll() {
+		const from = previewFrom;
+		if (from?.by === 'focus' && from.row.contains(document.activeElement))
+			showPreview(from.row, from.image, 'focus');
+		else hidePreview();
+	}
 </script>
 
-<svelte:window {onkeydown} />
+<svelte:window {onkeydown} {onscroll} />
 
 <SeoHead meta={detail ? meta : null} />
 
@@ -291,6 +321,9 @@
 			<table class="w-full min-w-[40rem] text-left text-sm">
 				<thead class="bg-surface text-xs text-text-2 uppercase">
 					<tr>
+						<th scope="col" class="w-0 py-2 pl-3"
+							><span class="sr-only">{m.card_col_image()}</span></th
+						>
 						<th scope="col" class="px-3 py-2">{m.card_col_set()}</th>
 						<th scope="col" class="px-3 py-2">{m.card_col_number()}</th>
 						<th scope="col" class="px-3 py-2">{m.card_col_rarity()}</th>
@@ -305,7 +338,36 @@
 					{#each data.printings.rows as p (p.id)}
 						{@const current = p.id === printing.id}
 						{@const printingHref = resolve(localized(cardPath(p)))}
-						<tr class="border-t border-border {current ? 'bg-accent-ink' : 'hover:bg-surface'}">
+						<tr
+							class="border-t border-border {current ? 'bg-accent-ink' : 'hover:bg-surface'}"
+							onpointerenter={(e) => {
+								if (e.pointerType === 'mouse') showPreview(e.currentTarget, p.image, 'mouse');
+							}}
+							onpointerleave={hidePreview}
+							onfocusin={(e) => {
+								// solo il focus da tastiera: un tocco sul telefono non apre l'anteprima
+								if (e.target instanceof HTMLElement && e.target.matches(':focus-visible'))
+									showPreview(e.currentTarget, p.image, 'focus');
+							}}
+							onfocusout={hidePreview}
+						>
+							<td class="py-1 pl-3">
+								{#if p.image}
+									<img
+										src={smallImage(p.image)}
+										alt=""
+										loading="lazy"
+										width="30"
+										height="42"
+										class="block h-[42px] w-[30px] max-w-none rounded-[4.5%] bg-surface"
+									/>
+								{:else}
+									<span
+										data-no-image
+										class="block h-[42px] w-[30px] rounded-[4.5%] border border-border"
+									></span>
+								{/if}
+							</td>
 							<td class="px-3 py-1.5">
 								<a
 									class="font-medium text-accent underline underline-offset-2"
@@ -328,6 +390,18 @@
 				</tbody>
 			</table>
 		</div>
+		{#if preview}
+			<img
+				src={preview.src}
+				alt=""
+				width="146"
+				height="204"
+				data-testid="printing-preview"
+				style:top="{preview.top}px"
+				style:left="{preview.left}px"
+				class="pointer-events-none fixed z-10 w-36 rounded-[4.5%] shadow-lg"
+			/>
+		{/if}
 		{#if data.printings.rows.length < data.printings.total}
 			<p class="mt-3 text-sm">
 				<a

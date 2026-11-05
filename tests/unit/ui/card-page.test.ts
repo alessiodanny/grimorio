@@ -117,7 +117,7 @@ const row = (id: number) => ({
 	usd: 2,
 	cm: 0.5,
 	ct: null,
-	image: { normal: 'x' },
+	image: id === 3 ? null : { normal: `https://cards.scryfall.io/normal/front/${id}.jpg` },
 	promo: false,
 	digital: false
 });
@@ -146,12 +146,26 @@ describe('printingRows', () => {
 			'ct',
 			'eur',
 			'id',
+			'image',
 			'lang',
 			'rarityRank',
 			'released',
 			'set',
 			'usd'
 		]);
+	});
+
+	it('carries the normal front image URL, or null', () => {
+		const { rows } = printingRows(
+			[...all.slice(0, 5), { ...row(9), image: { normal: 'n.jpg', back: 'b.jpg' } }],
+			'p0',
+			100
+		);
+		expect(rows.find((r) => r.id === 'p0')?.image).toBe(
+			'https://cards.scryfall.io/normal/front/0.jpg'
+		);
+		expect(rows.find((r) => r.id === 'p3')?.image).toBeNull();
+		expect(rows.find((r) => r.id === 'p9')?.image).toBe('n.jpg');
 	});
 
 	it('returns every printing, in order, when there are fewer than the limit', () => {

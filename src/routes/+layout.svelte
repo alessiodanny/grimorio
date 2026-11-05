@@ -10,7 +10,9 @@
 	import { provideAccent } from '#lib/ui/accent-store.svelte.ts';
 	import AccentStyle from '#lib/ui/AccentStyle.svelte';
 	import Footer from '#lib/ui/Footer.svelte';
+	import { keyToAction } from '#lib/ui/keyboard.ts';
 	import KeyboardHelp from '#lib/ui/KeyboardHelp.svelte';
+	import NavSearch from '#lib/ui/NavSearch.svelte';
 	import Toast from '#lib/ui/Toast.svelte';
 	import { provideToasts } from '#lib/ui/toast.svelte.ts';
 	import UserMenu from '#lib/ui/UserMenu.svelte';
@@ -47,10 +49,30 @@
 	const loginHref = $derived(
 		`${resolve(localized('/login'))}?next=${encodeURIComponent(localizeHref(pathAndQuery))}`
 	);
+
+	/** Ricerca nella barra in alto (fase 9): non in home e nei risultati, che hanno la barra grande. */
+	const showNavSearch = $derived(page.route.id !== '/' && page.route.id !== '/search');
+	let navSearch: NavSearch | undefined = $state();
+	/** `/` porta alla barra in alto, se un'altra barra della pagina non l'ha già preso (`ResultsSection`). */
+	function onkeydown(event: KeyboardEvent) {
+		if (event.defaultPrevented || !navSearch) return;
+		const target = event.target instanceof HTMLElement ? event.target : null;
+		if (target?.closest('dialog')) return; // l'elenco delle scorciatoie è aperto
+		const targetIsInput =
+			!!target && (target.matches('input, textarea, select') || target.isContentEditable);
+		const action = keyToAction({
+			key: event.key,
+			targetIsInput,
+			modifier: event.ctrlKey || event.metaKey || event.altKey
+		});
+		if (action.type !== 'focusSearch') return;
+		event.preventDefault();
+		void navSearch.open();
+	}
 </script>
 
 <div class="flex min-h-dvh flex-col">
-	<header class="border-b border-border px-4 py-3">
+	<header class="relative border-b border-border px-4 py-3">
 		<div class="mx-auto flex max-w-6xl items-center gap-2 sm:gap-4">
 			<a
 				class="flex items-center gap-2 text-lg font-semibold tracking-tight text-text"
@@ -69,7 +91,10 @@
 				<!-- Sotto i 400px con "Accedi" o il menu utente non c'è posto per la scritta: resta il simbolo (il link ha l'aria-label). -->
 				<span class="max-[399px]:sr-only">{m.app_name()}</span>
 			</a>
-			<nav aria-label={m.nav_main()} class="ml-auto">
+			{#if showNavSearch}
+				<NavSearch bind:this={navSearch} nlEnabled={data.nlEnabled} />
+			{/if}
+			<nav aria-label={m.nav_main()} class:ml-auto={!showNavSearch}>
 				<ul class="flex items-center gap-0.5 text-sm sm:gap-1">
 					<li>
 						<a
@@ -125,6 +150,8 @@
 
 	<Footer onshortcuts={() => keyboardHelp?.open()} />
 </div>
+
+<svelte:window {onkeydown} />
 
 <KeyboardHelp bind:this={keyboardHelp} />
 <Toast />

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { localized } from '#lib/ui/localized.ts';
 	import FilterPanel from '#lib/ui/FilterPanel.svelte';
+	import { goToSearch } from '#lib/ui/go-search.ts';
 	import ManaPips from '#lib/ui/ManaPips.svelte';
 	import { cardPath } from '#lib/ui/results.ts';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
@@ -56,9 +56,7 @@
 			: [])
 	]);
 
-	function submit(next: string) {
-		void goto(href(next ? searchPath(next) : '/search'));
-	}
+	const submit = (next: string) => void goToSearch(next);
 
 	// Ricerca in linguaggio naturale (fase 3): la modalità si legge dal browser dopo l'idratazione.
 	let mode = $state<SearchMode>('syntax');

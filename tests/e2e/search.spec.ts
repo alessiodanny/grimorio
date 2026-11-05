@@ -17,6 +17,10 @@ async function search(page: Page, query: string) {
 	await box.press('Enter');
 }
 
+/** La barra di ricerca della barra in alto (fase 9): nome diverso da quella della pagina. */
+const navBox = (page: Page) =>
+	page.getByRole('combobox', { name: /^(Cerca una carta|Search for a card)$/ });
+
 const resultsList = (page: Page) => page.getByRole('listbox', { name: /^(Risultati|Results)$/ });
 const rows = (page: Page) => resultsList(page).getByRole('option');
 const selectedRow = (page: Page) => resultsList(page).locator('[role=option][aria-selected=true]');
@@ -232,6 +236,42 @@ test('dal footer si arriva alla pagina privacy', async ({ page }) => {
 	await expect(page.getByRole('main')).toContainText('no tracking cookies');
 });
 
+test('la tabella delle stampe ha una miniatura per riga e l’anteprima al passaggio del mouse', async ({
+	page
+}) => {
+	await open(page, '/it/card/fdc/163');
+	const section = page.getByRole('region', { name: 'Stampe' });
+	const bodyRows = section.locator('tbody tr');
+	expect(await bodyRows.count()).toBeGreaterThanOrEqual(2);
+	for (const row of await bodyRows.all()) {
+		await expect(
+			row.locator('td').first().locator('img[src*="/small/"], [data-no-image]')
+		).toHaveCount(1);
+	}
+	// la miniatura si vede davvero: la colonna è stretta, ma l'immagine tiene i suoi 30 px
+	const thumb = bodyRows.nth(1).locator('td').first().locator('img');
+	expect((await thumb.boundingBox())?.width).toBe(30);
+	const preview = page.getByTestId('printing-preview');
+	await expect(preview).toHaveCount(0);
+
+	// lo scorrimento che porta la riga sullo schermo chiude l'anteprima (§3): si ripassa finché resta
+	await bodyRows.nth(1).scrollIntoViewIfNeeded();
+	await expect(async () => {
+		await page.mouse.move(0, 0);
+		await bodyRows.nth(1).hover();
+		await expect(preview).toBeVisible({ timeout: 500 });
+	}).toPass();
+	await expect(preview).toHaveAttribute('src', /\/small\//);
+	await page.mouse.move(0, 0);
+	await expect(preview).toHaveCount(0);
+
+	const link = bodyRows.nth(1).getByRole('link');
+	await link.focus();
+	await expect(preview).toBeVisible();
+	await link.blur();
+	await expect(preview).toHaveCount(0);
+});
+
 test('la pagina carta mostra i prezzi Cardmarket e CardTrader', async ({ page }) => {
 	await open(page, '/it/card/fdc/163');
 	const prices = page.getByRole('region', { name: 'Prezzi' });
@@ -332,4 +372,165 @@ test('linguaggio naturale: una frase impossibile mostra un avviso e non cambia p
 	await expect(page).toHaveURL(/\/it$/);
 	await page.keyboard.press('Escape');
 	await expect(toast).toBeHidden();
+});
+
+test('dalla pagina carta la barra in alto apre i risultati', async ({ page }) => {
+	await open(page, '/it/card/fdc/163');
+	await navBox(page).fill('t:instant');
+	await navBox(page).press('Enter');
+
+	await expect(page).toHaveURL(/\/it\/search\?q=t%3Ainstant$/);
+	await expect(navBox(page)).toHaveCount(0);
+	await expect(searchBox(page)).toHaveValue('t:instant');
+});
+
+test('in home e nei risultati la barra in alto non c’è', async ({ page }) => {
+	await open(page, '/it');
+	await expect(navBox(page)).toHaveCount(0);
+	await open(page, '/it/search?q=c%3Ar');
+	await expect(navBox(page)).toHaveCount(0);
+});
+
+test('/ porta alla barra in alto, Esc toglie il cursore senza tornare ai risultati', async ({
+	page
+}) => {
+	await open(page, '/it/search?q=t%3Acreature+c%3Ar');
+	await expect(selectedRow(page)).toHaveCount(1);
+	await expect(async () => {
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/it\/card\//, { timeout: 500 });
+	}).toPass();
+	const cardUrl = page.url();
+
+	await page.keyboard.press('/');
+	await expect(navBox(page)).toBeFocused();
+	await page.keyboard.press('Escape');
+	await expect(navBox(page)).not.toBeFocused();
+	expect(page.url()).toBe(cardUrl);
+
+	await page.keyboard.press('Escape');
+	await expect(page).toHaveURL(/\/it\/search\?q=t%3Acreature\+c%3Ar$/);
+});
+
+test('/ sulla pagina di un set porta alla barra in alto', async ({ page }) => {
+	await open(page, '/it/sets/fdc');
+	await page.keyboard.press('/');
+	await expect(navBox(page)).toBeFocused();
+});
+
+test('la barra in alto si svuota cambiando pagina', async ({ page }) => {
+	await open(page, '/it/card/fdc/163');
+	await navBox(page).fill('fulmine');
+	const suggestions = page.locator('header').getByRole('listbox');
+	await expect(suggestions.getByRole('option').first()).toBeVisible();
+	await page
+		.getByRole('region', { name: 'Stampe' })
+		.locator('tbody tr')
+		.nth(1)
+		.getByRole('link')
+		.click();
+	await expect(page).not.toHaveURL(/\/fdc\/163$/);
+	await expect(navBox(page)).toHaveValue('');
+	// i suggerimenti della pagina di prima non tornano con la barra vuota
+	await page.keyboard.press('/');
+	await expect(navBox(page)).toBeFocused();
+	await expect(navBox(page)).toHaveAttribute('aria-expanded', 'false');
+	await expect(suggestions).toBeHidden();
+});
+
+test('l’anteprima da tastiera resta quando Tab fa scorrere la pagina', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 420 });
+	await open(page, '/it/card/fdc/163');
+	const link = page
+		.getByRole('region', { name: 'Stampe' })
+		.locator('tbody tr')
+		.last()
+		.getByRole('link');
+	await link.focus(); // il browser porta la riga sullo schermo: la pagina scorre
+	await page.waitForFunction(() => scrollY > 0);
+	await page.waitForTimeout(200);
+	await expect(page.getByTestId('printing-preview')).toBeVisible();
+});
+
+test('sui telefoni stretti la lente non copre il logo e la riga in alto non va a capo', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	await open(page, '/it');
+	const header = page.locator('body header').first();
+	const homeHeight = (await header.boundingBox())!.height;
+	await open(page, '/it/card/fdc/163');
+	expect((await header.boundingBox())!.height).toBe(homeHeight);
+	const logo = (await page.getByRole('link', { name: 'Tapped, pagina iniziale' }).boundingBox())!;
+	const lens = (await page.getByRole('button', { name: 'Cerca', exact: true }).boundingBox())!;
+	expect(lens.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+});
+
+test('Esc sulla × chiude la barra senza tornare ai risultati', async ({ page }) => {
+	await open(page, '/it/search?q=t%3Acreature+c%3Ar');
+	await expect(selectedRow(page)).toHaveCount(1);
+	await expect(async () => {
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/it\/card\//, { timeout: 500 });
+	}).toPass();
+	const cardUrl = page.url();
+	await page.setViewportSize({ width: 375, height: 812 });
+	await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+	const close = page.getByRole('button', { name: 'Chiudi la ricerca' });
+	await close.focus();
+	await page.keyboard.press('Escape');
+	await expect(navBox(page)).toBeHidden();
+	await page.waitForTimeout(300);
+	expect(page.url()).toBe(cardUrl);
+});
+
+test('errori della sintassi nella barra in alto: messaggio sotto, barra in alto della stessa altezza', async ({
+	page
+}) => {
+	await open(page, '/it/card/fdc/163');
+	const header = page.locator('body header').first();
+	const before = (await header.boundingBox())!.height;
+	await navBox(page).fill('(t:elf');
+	await navBox(page).press('Escape'); // chiude i suggerimenti, il cursore resta
+	await navBox(page).focus();
+	const message = page.locator(`#${await navBox(page).getAttribute('aria-describedby')}`);
+	await expect(message).toBeVisible();
+	await expect(message).toContainText('Errore:');
+	expect((await header.boundingBox())!.height).toBe(before);
+
+	const styles = await navBox(page).evaluate((input) => {
+		const overlay = input.parentElement!.querySelector('[aria-hidden=true]')!;
+		const pick = (el: Element) => {
+			const s = getComputedStyle(el);
+			return [s.paddingLeft, s.paddingTop, s.fontSize, s.lineHeight, s.fontFamily];
+		};
+		return { input: pick(input), overlay: pick(overlay) };
+	});
+	expect(styles.overlay).toEqual(styles.input);
+});
+
+test('sul telefono la lente apre la barra e la × la chiude', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 812 });
+	await open(page, '/it/card/fdc/163');
+	await expect(navBox(page)).toBeHidden();
+
+	await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+	await expect(navBox(page)).toBeVisible();
+	await expect(navBox(page)).toBeFocused();
+	await page.getByRole('button', { name: 'Chiudi la ricerca' }).click();
+	await expect(navBox(page)).toBeHidden();
+
+	await page.getByRole('button', { name: 'Cerca', exact: true }).click();
+	await navBox(page).fill('t:instant');
+	await navBox(page).press('Enter');
+	await expect(page).toHaveURL(/\/it\/search\?q=t%3Ainstant$/);
+});
+
+test('linguaggio naturale dalla barra in alto', async ({ page }) => {
+	await open(page, '/en');
+	await page.getByRole('button', { name: 'Natural language' }).click();
+	await open(page, '/en/card/fdc/163');
+	await naturalBox(page).fill('red dragons');
+	await naturalBox(page).press('Enter');
+	await expect(page).toHaveURL(/\/en\/search\?q=t%3Adragon%20c%3Ar&ai=red%20dragons/);
 });
