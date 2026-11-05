@@ -224,16 +224,22 @@ appena possibile e si conserva, anche se il comando si lancia più tardi.
    cambiano. La cartella arriva nel container `worker` in sola lettura come `/data/mtgjson` (`MTGJSON_DIR` nel `.env`
    per usarne un'altra).
 
+   Lancia il comando **fuori dalla finestra dei job notturni** (03:30–07:00 UTC): scrive in una transazione che resta
+   aperta qualche minuto, e il job dei prezzi del primo del mese deve poter creare la partizione nuova della stessa
+   tabella.
+
 2. Prima la sola verifica, che non scrive niente:
 
    ```bash
    cd /opt/tapped
-   docker compose exec worker node /app/worker/backfill-mtgjson.ts --check \
+   docker compose -f deploy/docker-compose.prod.yml exec worker node /app/worker/backfill-mtgjson.ts --check \
      --prices /data/mtgjson/AllPrices-<data>.json.gz --identifiers /data/mtgjson/AllIdentifiers.json.gz
    ```
 
    Confronta il prezzo Cardmarket di MTGJSON con il nostro trend nei giorni in comune, su almeno 1.000 prodotti. Stampa
-   quanti prodotti scriverebbe, quanti non trovano una stampa nostra, i conflitti e la differenza mediana.
+   quanti prodotti scriverebbe, quanti non trovano una stampa nostra, quanti non hanno nessuno storico nostro (saltati),
+   i conflitti e la differenza mediana. Il foil si verifica a parte contro il nostro trend foil: se i prodotti confrontabili
+   sono meno di 1.000 i foil non si scrivono, e il risultato lo dice (`foilCheck.written`).
 
 3. Poi lo stesso comando senza `--check`. Scrive in una sola transazione solo i giorni prima del nostro storico, e
    rilanciarlo non scrive niente di nuovo.

@@ -14,6 +14,7 @@ import {
 	readCardmarketPrices,
 	readScryfallIds,
 	relativeDiffs,
+	type DailyPrices,
 	type MtgjsonSeries
 } from './mtgjson.ts';
 
@@ -41,12 +42,38 @@ export interface BackfillResult {
 	unmapped: number;
 	/** Later MTGJSON cards of a product already seen, with different rows: dropped. */
 	conflicts: number;
+	/**
+	 * Products with no history of ours: skipped, or their last MTGJSON price would stand to this day
+	 * for a product Cardmarket no longer prices.
+	 */
+	withoutOwn: number;
+	/** MTGJSON normal price against our trend: it gates the whole backfill. */
 	check: { compared: number; median: number | null };
+	/**
+	 * MTGJSON foil price against our foil trend. Above the median limit it stops the backfill; with
+	 * fewer than `minSample` products to compare the foil is not written (`written: false`).
+	 */
+	foilCheck: { compared: number; median: number | null; written: boolean };
 }
 
 const BATCH_SIZE = 1000;
 
 const digest = (value: unknown) => createHash('sha1').update(JSON.stringify(value)).digest('hex');
+
+type Pair = { ours: number; theirs: number };
+
+/** The first MTGJSON day from OWN_HISTORY_SINCE that we also priced, as one pair; null without one. */
+function firstPair(theirs: DailyPrices | undefined, ours: Step[]): Pair | null {
+	for (const date of Object.keys(theirs ?? {}).sort()) {
+		if (date < OWN_HISTORY_SINCE) continue;
+		const mine = valueAt(ours, date);
+		const price = Math.round((theirs?.[date] ?? 0) * 100);
+		if (mine != null && mine > 0 && price > 0) return { ours: mine, theirs: price };
+	}
+	return null;
+}
+
+const percent = (value: number | null) => (value === null ? '-' : `${(value * 100).toFixed(1)}%`);
 
 export async function runBackfill(options: BackfillOptions): Promise<BackfillResult> {
 	const { sql, pricesPath, minSample = 1000, maxMedian = 0.05, log = () => {} } = options;
@@ -65,71 +92,99 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRes
 				FROM cardmarket_price_history GROUP BY id_product`
 		).map((r) => [r.product, r.first])
 	);
-	const recent = await sql<{ product: number; date: string; trend: number | null }[]>`
-		SELECT id_product AS product, date::text AS date, trend
+	const recent = await sql<
+		{ product: number; date: string; trend: number | null; trendFoil: number | null }[]
+	>`
+		SELECT id_product AS product, date::text AS date, trend, trend_foil AS "trendFoil"
 		FROM cardmarket_price_history WHERE date >= ${OWN_HISTORY_SINCE} ORDER BY date`;
-	const ours = new Map<number, Step[]>();
+	const ours = new Map<number, { normal: Step[]; foil: Step[] }>();
 	for (const r of recent) {
-		const steps = ours.get(r.product) ?? [];
-		steps.push({ date: r.date, value: r.trend || null });
+		const steps = ours.get(r.product) ?? { normal: [], foil: [] };
+		// a zero trend is Cardmarket's "no sales"
+		steps.normal.push({ date: r.date, value: r.trend || null });
+		steps.foil.push({ date: r.date, value: r.trendFoil || null });
 		ours.set(r.product, steps);
 	}
 
-	const rowsOf = (product: number, series: MtgjsonSeries) =>
-		backfillRows(series, cutoffFor(firstOwn.get(product) ?? null));
+	const rowsOf = (product: number, series: MtgjsonSeries, withFoil: boolean) =>
+		backfillRows(
+			withFoil ? series : { normal: series.normal },
+			cutoffFor(firstOwn.get(product) ?? null)
+		);
 
-	// pass 1: mapping, conflicts, the check, the months to partition
+	// pass 1: mapping, conflicts, the checks, the months to partition
 	const firstUuid = new Map<number, { uuid: string; digest: string }>();
-	const pairs: Array<{ ours: number; theirs: number }> = [];
-	const months = new Set<string>();
+	const pairs: { normal: Pair[]; foil: Pair[] } = { normal: [], foil: [] };
+	const months = { normal: new Set<string>(), all: new Set<string>() };
+	const products = { normal: 0, all: 0 };
 	let unmapped = 0;
 	let conflicts = 0;
-	let products = 0;
+	let withoutOwn = 0;
 	for await (const { uuid, series } of readCardmarketPrices(pricesPath)) {
 		const product = productOfUuid(uuid);
 		if (product === undefined) {
 			unmapped++;
 			continue;
 		}
-		const rows = rowsOf(product, series);
+		const all = rowsOf(product, series, true);
 		const seen = firstUuid.get(product);
 		if (seen) {
-			if (seen.digest !== digest(rows)) conflicts++;
+			if (seen.digest !== digest(all)) conflicts++;
 			continue;
 		}
-		firstUuid.set(product, { uuid, digest: digest(rows) });
-		if (rows.length > 0) products++;
-		for (const row of rows) months.add(`${row.date.slice(0, 7)}-01`);
-
-		// one pair per product: its first MTGJSON day from OWN_HISTORY_SINCE that we also priced
-		const steps = compactSteps(ours.get(product) ?? []);
-		for (const date of Object.keys(series.normal ?? {}).sort()) {
-			if (date < OWN_HISTORY_SINCE) continue;
-			const mine = valueAt(steps, date);
-			const theirs = Math.round((series.normal?.[date] ?? 0) * 100);
-			if (mine == null || mine <= 0 || theirs <= 0) continue;
-			pairs.push({ ours: mine, theirs });
-			break;
+		firstUuid.set(product, { uuid, digest: digest(all) });
+		if (!firstOwn.has(product)) {
+			withoutOwn++;
+			continue;
 		}
+		const normal = rowsOf(product, series, false);
+		if (normal.length > 0) products.normal++;
+		if (all.length > 0) products.all++;
+		for (const row of normal) months.normal.add(`${row.date.slice(0, 7)}-01`);
+		for (const row of all) months.all.add(`${row.date.slice(0, 7)}-01`);
+
+		const steps = ours.get(product);
+		const normalPair = steps && firstPair(series.normal, compactSteps(steps.normal));
+		const foilPair = steps && firstPair(series.foil, compactSteps(steps.foil));
+		if (normalPair) pairs.normal.push(normalPair);
+		if (foilPair) pairs.foil.push(foilPair);
 	}
 
-	const check = { compared: pairs.length, median: median(relativeDiffs(pairs)) };
+	const check = { compared: pairs.normal.length, median: median(relativeDiffs(pairs.normal)) };
+	const foilMedian = median(relativeDiffs(pairs.foil));
+	const foilCompared = pairs.foil.length;
 	log(
-		`[backfill] ${products} prodotti da scrivere, ${unmapped} senza corrispondenza, ${conflicts} conflitti; ` +
-			`verifica su ${check.compared} prodotti, differenza mediana ${check.median ?? '-'}`
+		`[backfill] ${unmapped} senza corrispondenza, ${conflicts} conflitti, ${withoutOwn} senza storico nostro; ` +
+			`verifica su ${check.compared} prodotti (differenza mediana ${percent(check.median)}), ` +
+			`foil su ${foilCompared} (${percent(foilMedian)})`
 	);
-	if (check.compared < minSample || check.median === null || check.median > maxMedian) {
-		throw new BackfillCheckError(
-			`Verifica MTGJSON non superata: ${check.compared} prodotti confrontabili (minimo ${minSample}), ` +
-				`differenza mediana ${check.median === null ? '-' : `${(check.median * 100).toFixed(1)}%`} ` +
-				`(massimo ${(maxMedian * 100).toFixed(1)}%). Nessuna riga scritta.`
+	const stop = (what: string, compared: number, value: number | null) =>
+		new BackfillCheckError(
+			`Verifica MTGJSON non superata (${what}): ${compared} prodotti confrontabili (minimo ${minSample}), ` +
+				`differenza mediana ${percent(value)} (massimo ${percent(maxMedian)}). Nessuna riga scritta.`
 		);
-	}
-	const result = { products, rows: 0, unmapped, conflicts, check };
+	if (check.compared < minSample || check.median === null || check.median > maxMedian)
+		throw stop('normale', check.compared, check.median);
+	// enough foil to tell, and a different measure: stop; too little to tell: no foil written
+	if (foilCompared >= minSample && foilMedian !== null && foilMedian > maxMedian)
+		throw stop('foil', foilCompared, foilMedian);
+	const withFoil = foilCompared >= minSample;
+	const foilCheck = { compared: foilCompared, median: foilMedian, written: withFoil };
+
+	const result: BackfillResult = {
+		products: withFoil ? products.all : products.normal,
+		rows: 0,
+		unmapped,
+		conflicts,
+		withoutOwn,
+		check,
+		foilCheck
+	};
+	log(`[backfill] ${result.products} prodotti da scrivere${withFoil ? '' : ', senza i foil'}`);
 	if (options.checkOnly) return result;
 
 	// pass 2: the rows of each product's first MTGJSON card, in one transaction
-	for (const month of [...months].sort())
+	for (const month of [...(withFoil ? months.all : months.normal)].sort())
 		await ensureMonthPartitions(sql, month, 'cardmarket_price_history');
 	result.rows = await sql.begin(async (tx) => {
 		let inserted = 0;
@@ -149,8 +204,9 @@ export async function runBackfill(options: BackfillOptions): Promise<BackfillRes
 		};
 		for await (const { uuid, series } of readCardmarketPrices(pricesPath)) {
 			const product = productOfUuid(uuid);
-			if (product === undefined || firstUuid.get(product)?.uuid !== uuid) continue;
-			for (const row of rowsOf(product, series)) {
+			if (product === undefined || !firstOwn.has(product)) continue;
+			if (firstUuid.get(product)?.uuid !== uuid) continue;
+			for (const row of rowsOf(product, series, withFoil)) {
 				batch.push({
 					id_product: product,
 					trend: row.trend,

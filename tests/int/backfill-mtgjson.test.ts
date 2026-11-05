@@ -55,10 +55,15 @@ describe('runBackfill', () => {
 		await ensureMonthPartitions(ctx.sql, '2026-10-01', 'cardmarket_price_history');
 	});
 
-	async function ours(product: number, date: string, trend: number) {
+	async function ours(
+		product: number,
+		date: string,
+		trend: number,
+		trendFoil: number | null = null
+	) {
 		await seeded().ctx.sql`
-			INSERT INTO cardmarket_price_history (id_product, low, trend, avg30, date)
-			VALUES (${product}, 150, ${trend}, 190, ${date})`;
+			INSERT INTO cardmarket_price_history (id_product, low, trend, avg30, trend_foil, date)
+			VALUES (${product}, 150, ${trend}, 190, ${trendFoil}, ${date})`;
 	}
 
 	async function rowsOf(product: number) {
@@ -83,7 +88,9 @@ describe('runBackfill', () => {
 			rows: 2,
 			unmapped: 2,
 			conflicts: 0,
-			check: { compared: 1, median: 0 }
+			withoutOwn: 0,
+			check: { compared: 1, median: 0 },
+			foilCheck: { compared: 0, median: null, written: false }
 		});
 		expect(await rowsOf(FDC_163.product)).toEqual([
 			{ date: '2026-08-01', low: null, trend: 180, avg30: null, trend_foil: null },
@@ -169,5 +176,47 @@ describe('runBackfill', () => {
 			/unexpected end of file/i
 		);
 		expect(await rowsOf(FDC_163.product)).toHaveLength(1);
+	});
+	it('products without any history of ours are skipped', async () => {
+		await ours(FDC_163.product, '2026-10-28', 200);
+		const paths = await files({ u1: FDC_163.id, u2: SLZ_305.id }, { u1: bolt, u2: bolt });
+		const result = await runBackfill({ sql: seeded().ctx.sql, ...paths, minSample: 1 });
+		expect(result).toMatchObject({ products: 1, withoutOwn: 1 });
+		expect(await rowsOf(SLZ_305.product)).toEqual([]);
+	});
+
+	it('foil is written once checked against our foil trend', async () => {
+		await ours(FDC_163.product, '2026-10-28', 200, 500);
+		const paths = await files(
+			{ u1: FDC_163.id },
+			{ u1: { ...bolt, foil: { '2026-08-01': 4.5, '2026-10-28': 5 } } }
+		);
+		const result = await runBackfill({ sql: seeded().ctx.sql, ...paths, minSample: 1 });
+		expect(result.foilCheck).toEqual({ compared: 1, median: 0, written: true });
+		expect((await rowsOf(FDC_163.product)).map((r) => [r.date, r.trend, r.trend_foil])).toEqual([
+			['2026-08-01', 180, 450],
+			['2026-08-03', 190, 450],
+			['2026-10-28', 200, 500]
+		]);
+	});
+
+	it('a foil difference above 5% stops before any write', async () => {
+		await ours(FDC_163.product, '2026-10-28', 200, 500);
+		const paths = await files(
+			{ u1: FDC_163.id },
+			{ u1: { ...bolt, foil: { '2026-08-01': 4.5, '2026-10-28': 9 } } }
+		);
+		await expect(
+			runBackfill({ sql: seeded().ctx.sql, ...paths, minSample: 1 })
+		).rejects.toBeInstanceOf(BackfillCheckError);
+		expect(await rowsOf(FDC_163.product)).toHaveLength(1);
+	});
+
+	it('without enough foil to compare, foil stays empty', async () => {
+		await ours(FDC_163.product, '2026-10-28', 200);
+		const paths = await files({ u1: FDC_163.id }, { u1: { ...bolt, foil: { '2026-08-01': 4.5 } } });
+		const result = await runBackfill({ sql: seeded().ctx.sql, ...paths, minSample: 1 });
+		expect(result.foilCheck.written).toBe(false);
+		expect((await rowsOf(FDC_163.product)).map((r) => r.trend_foil)).toEqual([null, null, null]);
 	});
 });

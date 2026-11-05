@@ -69,12 +69,14 @@ COPY --chown=node:node package.json ./
 #   deploy/start.ts      -> the Drizzle migrations in src/lib/server/db/migrations
 #   worker/import.ts     -> src/lib/server/{db,import,scryfall} (no runtime import of src/lib/query)
 #   worker/prices.ts     -> src/lib/server/prices and the shipping model in src/lib/buy
+#   worker/backfill-mtgjson.ts -> src/lib/server/prices and the history helpers in src/lib/prices
 #   deploy/measure-p95.ts -> src/lib/server/{index,search} and the query engine in src/lib/query
 # The app itself only needs build/: its server code, query engine included, is bundled there.
 # tests/unit/deploy/image-files.test.ts checks that these copies cover what the scripts import.
 COPY --chown=node:node src/lib/server ./src/lib/server
 COPY --chown=node:node src/lib/query ./src/lib/query
 COPY --chown=node:node src/lib/buy ./src/lib/buy
+COPY --chown=node:node src/lib/prices ./src/lib/prices
 COPY --chown=node:node worker ./worker
 COPY --chown=node:node deploy/start.ts deploy/measure-p95.ts deploy/crontab deploy/backup.sh deploy/restore.sh ./deploy/
 # The latency queries run by deploy/measure-p95.ts (docs/deploy.md, "Verifica prestazioni").
