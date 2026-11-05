@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { valuePeriods, type ItemSeries } from '../../../src/lib/collection/value-history.ts';
+import {
+	changeLabel,
+	valuePeriods,
+	type ItemSeries
+} from '../../../src/lib/collection/value-history.ts';
 import { addDays } from '../../../src/lib/prices/history.ts';
 
 const TO = '2026-11-05';
@@ -79,5 +83,20 @@ describe('valuePeriods', () => {
 		const out = valuePeriods([item('x', 1, series(null, null))], DAYS, FIRST)[30];
 		expect(out).toMatchObject({ counted: 0, total: 1, change: null, up: [], down: [] });
 		expect(valuePeriods([], DAYS, FIRST)[90]).toMatchObject({ counted: 0, total: 0, change: null });
+	});
+
+	it('a period of a single day has no change', () => {
+		const out = valuePeriods([item('a', 1, series(100, 100))], DAYS, TO)[30];
+		expect(out.days).toEqual([TO]);
+		expect(out.change).toBeNull();
+	});
+});
+
+describe('changeLabel', () => {
+	it('arrow and signed whole percent, a change that rounds to 0 is flat', () => {
+		expect(changeLabel(0.2)).toBe('▲ +20%');
+		expect(changeLabel(-0.125)).toBe('▼ −12%');
+		expect(changeLabel(0.003)).toBe('→ 0%');
+		expect(changeLabel(0)).toBe('→ 0%');
 	});
 });

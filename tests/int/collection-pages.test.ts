@@ -80,6 +80,7 @@ type Page = {
 	rows: { name: string; finish: string; lang: string }[];
 	error: unknown;
 	warnings: unknown[];
+	value: unknown;
 };
 const load = async (path: string, viewer: SessionUser) =>
 	(await collection.load(event(path, viewer) as never)) as unknown as Page;
@@ -157,6 +158,27 @@ describe('/collection and its import', () => {
 			redirect: '/it/collection'
 		});
 		expect(await listItems(db, alice.id)).toEqual([]);
+	});
+
+	it('a failure of the value over time leaves the collection page working', async () => {
+		const alice = await user('carla');
+		await importPage.actions
+			.import(event('/it/collection/import', alice, fileForm(fixture('manabox.csv'))) as never)
+			.catch(() => {});
+		// a new index (no cached dates) and a database that fails
+		state.index = { ...state.index!, builtAt: new Date() };
+		state.sql = (() => {
+			throw new Error('database gone');
+		}) as unknown;
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const page = await load('/it/collection', alice);
+			expect(page.totals.copies).toBeGreaterThan(0);
+			expect(page.value).toBeNull();
+			expect(errors).toHaveBeenCalled();
+		} finally {
+			errors.mockRestore();
+		}
 	});
 
 	it('shows each user only their own collection', async () => {

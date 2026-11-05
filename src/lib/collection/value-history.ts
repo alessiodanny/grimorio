@@ -4,6 +4,7 @@
  * Only the rows priced on every day of the period count: a card that gets its first price halfway
  * would otherwise look like a rise.
  */
+import { percentOf } from '../prices/history.ts';
 import type { Finish } from './types.ts';
 
 export const VALUE_RANGES = [30, 90, 365] as const;
@@ -39,7 +40,7 @@ export interface PeriodView {
 	/** Copies counted (priced every day) and all copies. */
 	counted: number;
 	total: number;
-	/** (last − first) / first of `market`; null when nothing is counted or the first is 0. */
+	/** (last − first) / first of `market`; null when nothing is counted, the first is 0 or the period is one day. */
 	change: number | null;
 	up: Mover[];
 	down: Mover[];
@@ -81,7 +82,8 @@ export function valuePeriods(
 			market,
 			counted,
 			total,
-			change: counted > 0 && first > 0 ? (market.at(-1)! - first) / first : null,
+			change:
+				counted > 0 && first > 0 && period.length > 1 ? (market.at(-1)! - first) / first : null,
 			up: deltas
 				.filter((m) => m.delta > 0)
 				.sort((a, b) => b.delta - a.delta)
@@ -93,4 +95,11 @@ export function valuePeriods(
 		};
 	}
 	return out;
+}
+
+/** «▲ +4%», «▼ −12%», «→ 0%»: arrow and sign, never the colour alone (spec fase 10 §2). */
+export function changeLabel(change: number): string {
+	const percent = percentOf(change);
+	if (percent === 0) return '→ 0%';
+	return change > 0 ? `▲ +${percent}%` : `▼ −${percent}%`;
 }

@@ -21,7 +21,11 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 		loading: false as const,
 		...collectionPage(index, items, url.searchParams),
 		// the value over time (fase 10 §5), drawn by the server like the card page chart
-		value: await collectionValue(sql, index, user.id, items)
+		// a failure here costs the chart, never the collection
+		value: await collectionValue(sql, index, user.id, items).catch((err: unknown) => {
+			console.error('[collection] value over time failed:', err);
+			return null;
+		})
 	};
 };
 

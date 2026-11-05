@@ -86,6 +86,66 @@ describe('collectionValue', () => {
 		expect(view.periods[365].from).toBe('2026-09-20');
 	});
 
+	it('one mover per printing and finish, whatever the language or condition', async () => {
+		const [a] = await twoPrintings();
+		const user = await newUser();
+		await add(user, a, 'nonfoil', 1);
+		await setItem(seeded().ctx.db, user, {
+			printingId: a.id,
+			oracleId: a.oracleId,
+			cardName: a.name,
+			finish: 'nonfoil',
+			lang: 'en',
+			condition: 'SP',
+			quantity: 2
+		});
+		await sqlOf()`
+			INSERT INTO cardmarket_price_history (id_product, trend, date)
+			VALUES (${a.product}, 100, '2026-09-20'), (${a.product}, 150, '2026-10-25')`;
+		await sqlOf()`
+			INSERT INTO cardmarket_prices_current (id_product, trend, date) VALUES (${a.product}, 150, ${TO})`;
+		const index = await loadIndex(seeded().ctx.db);
+		const view = (await collectionValue(
+			sqlOf(),
+			index,
+			user,
+			await listItems(seeded().ctx.db, user)
+		))!;
+		expect(view.periods[30].up).toEqual([
+			{
+				key: `${a.id}:nonfoil`,
+				name: a.name,
+				set: expect.any(String),
+				cn: expect.any(String),
+				finish: 'nonfoil',
+				delta: 150
+			}
+		]);
+	});
+
+	it('computed once per collection and price update: paging and filters reuse it', async () => {
+		const [a] = await twoPrintings();
+		const user = await newUser();
+		await add(user, a, 'nonfoil', 1);
+		await sqlOf()`
+			INSERT INTO cardmarket_prices_current (id_product, trend, date) VALUES (${a.product}, 150, ${TO})`;
+		await sqlOf()`
+			INSERT INTO cardmarket_price_history (id_product, trend, date) VALUES (${a.product}, 150, ${TO})`;
+		const index = await loadIndex(seeded().ctx.db);
+		const items = () => listItems(seeded().ctx.db, user);
+		const first = await collectionValue(sqlOf(), index, user, await items());
+		expect(await collectionValue(sqlOf(), index, user, await items())).toBe(first);
+		// the collection changed: worked out again
+		await add(user, a, 'nonfoil', 2);
+		const changed = await collectionValue(sqlOf(), index, user, await items());
+		expect(changed).not.toBe(first);
+		expect(changed!.today).toBe(300);
+		// the prices changed (a new index): worked out again
+		expect(
+			await collectionValue(sqlOf(), await loadIndex(seeded().ctx.db), user, await items())
+		).not.toBe(changed);
+	});
+
 	it('null for an empty collection or without current prices', async () => {
 		const user = await newUser();
 		const index = await loadIndex(seeded().ctx.db);

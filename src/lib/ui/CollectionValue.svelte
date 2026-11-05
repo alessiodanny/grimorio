@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
-	import { VALUE_RANGES, type Mover, type ValueRange } from '#lib/collection/value-history.ts';
-	import { percentOf } from '#lib/prices/history.ts';
+	import {
+		changeLabel,
+		VALUE_RANGES,
+		type Mover,
+		type ValueRange
+	} from '#lib/collection/value-history.ts';
 	import type { CollectionValueView } from '#lib/server/pages/collection-value.ts';
 	import DailyChart from './DailyChart.svelte';
 	import { localized } from './localized.ts';
@@ -25,20 +29,22 @@
 
 	const money = $derived(new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }));
 	const euro = (cents: number) => money.format(cents / 100);
-	const signed = (cents: number) => `${cents > 0 ? '+' : '−'}${euro(Math.abs(cents))}`;
+	const signed = (cents: number) => `${cents > 0 ? '▲ +' : '▼ −'}${euro(Math.abs(cents))}`;
+	const FINISH = { nonfoil: m.finish_nonfoil, foil: m.finish_foil, etched: m.finish_etched };
 	const longFormat = $derived(
 		new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' })
 	);
 	const dateOf = (d: string) => new Date(`${d}T00:00:00Z`);
 
 	// the change of the market line, with arrow and sign: never the colour alone
-	const change = $derived.by(() => {
-		const c = period.change;
-		if (c === null) return null;
-		const arrow = c > 0 ? '▲' : c < 0 ? '▼' : '→';
-		const sign = c > 0 ? '+' : c < 0 ? '−' : '';
-		return `${arrow} ${m.collection_value_change({ change: `${sign}${percentOf(c)}%`, days: period.days.length })}`;
-	});
+	const change = $derived(
+		period.change === null
+			? null
+			: m.collection_value_change({
+					change: changeLabel(period.change),
+					days: period.days.length
+				})
+	);
 
 	const series = $derived([
 		{
@@ -67,11 +73,11 @@
 		'rounded px-2 py-1 text-sm aria-pressed:bg-surface aria-pressed:text-text text-text-2';
 </script>
 
-{#snippet movers(title: string, list: Mover[])}
+{#snippet movers(title: string, list: Mover[], empty: string)}
 	<div class="min-w-0 flex-1">
 		<h3 class="text-sm font-semibold">{title}</h3>
 		{#if list.length === 0}
-			<p class="mt-1 text-sm text-text-2">{m.collection_value_none()}</p>
+			<p class="mt-1 text-sm text-text-2">{empty}</p>
 		{:else}
 			<ul class="mt-1 text-sm">
 				{#each list as mover (mover.key)}
@@ -79,6 +85,9 @@
 						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() in href -->
 						<a class="min-w-0 truncate hover:text-accent" href={href(mover)}>{mover.name}</a>
 						<span class="shrink-0 text-xs text-text-2 uppercase">{mover.set} {mover.cn}</span>
+						{#if mover.finish !== 'nonfoil'}
+							<span class="shrink-0 text-xs">{FINISH[mover.finish]()}</span>
+						{/if}
 						<span class="ml-auto shrink-0 tabular-nums">{signed(mover.delta)}</span>
 					</li>
 				{/each}
@@ -123,7 +132,7 @@
 		</DailyChart>
 	</div>
 	<div class="mt-4 flex flex-col gap-4 sm:flex-row">
-		{@render movers(m.collection_value_up(), period.up)}
-		{@render movers(m.collection_value_down(), period.down)}
+		{@render movers(m.collection_value_up(), period.up, m.collection_value_none_up())}
+		{@render movers(m.collection_value_down(), period.down, m.collection_value_none_down())}
 	</div>
 </section>

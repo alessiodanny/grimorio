@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import * as m from '#lib/paraglide/messages.js';
+	import { euroScale } from './chart-scale.ts';
 
 	/**
 	 * Daily series on one euro axis (spec fase 7 §5), shared by the card page and the collection: step
@@ -44,23 +45,7 @@
 	const plotH = HEIGHT - M.top - M.bottom;
 	const values = $derived(series.map((s) => s.values));
 	const known = $derived(values.flat().filter((v): v is number => v !== null));
-	const scale = $derived.by(() => {
-		if (!known.length) return { min: 0, max: 100, ticks: [0, 50, 100] };
-		let lo = Math.min(...known);
-		let hi = Math.max(...known);
-		if (lo === hi) {
-			lo = Math.max(0, lo - Math.max(10, lo * 0.1));
-			hi = hi + Math.max(10, hi * 0.1);
-		}
-		const raw = (hi - lo) / 3;
-		const mag = 10 ** Math.floor(Math.log10(raw));
-		const step = [1, 2, 2.5, 5, 10].map((f) => f * mag).find((s) => s >= raw)!;
-		const min = Math.max(0, Math.floor(lo / step) * step);
-		const max = Math.ceil(hi / step) * step;
-		const ticks: number[] = [];
-		for (let t = min; t <= max + step / 2; t += step) ticks.push(Math.round(t));
-		return { min, max, ticks };
-	});
+	const scale = $derived(euroScale(known));
 	const x = (i: number) => M.left + (days.length > 1 ? (i / (days.length - 1)) * plotW : plotW / 2);
 	const y = (v: number) => M.top + plotH - ((v - scale.min) / (scale.max - scale.min || 1)) * plotH;
 
