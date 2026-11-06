@@ -73,7 +73,7 @@ export const setSearchAlert = (db: Db, userId: string, id: number, alert: boolea
 
 /** «Ho visto»: the new cards found so far are cleared. */
 export const markSearchSeen = (db: Db, userId: string, id: number) =>
-	change(db, userId, id, { newCount: 0, newCards: [] });
+	change(db, userId, id, { newCount: 0, newCards: [], notifiedCount: 0 });
 
 export async function deleteSearch(db: Db, userId: string, id: number): Promise<boolean> {
 	const rows = await db

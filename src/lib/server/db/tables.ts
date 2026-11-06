@@ -308,7 +308,12 @@ export const users = pgTable(
 		id: uuid('id').primaryKey().defaultRandom(),
 		displayName: text('display_name').notNull(),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+		/** Fase 10 §7.5: i tipi di avviso; spenti, non se ne creano (e non si accumulano). */
+		alertsWishlist: boolean('alerts_wishlist').notNull().default(true),
+		alertsSearches: boolean('alerts_searches').notNull().default(true),
+		/** Il giorno dell'ultima push: al massimo una al giorno (§7.2). */
+		lastPushOn: date('last_push_on', { mode: 'string' })
 	},
 	(t) => [check('users_display_name_len', sql`char_length(${t.displayName}) BETWEEN 1 AND 40`)]
 );
@@ -486,6 +491,8 @@ export const wishlistItems = pgTable(
 		priceDate: date('price_date', { mode: 'string' }),
 		triggered: boolean('triggered').notNull().default(false),
 		triggeredAt: timestamp('triggered_at', { withTimezone: true }),
+		/** Lo scatto già trasformato in avviso (fase 10 §7): uguale a `triggered_at` dopo il passo degli avvisi. */
+		notifiedAt: timestamp('notified_at', { withTimezone: true }),
 		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 	},
@@ -524,6 +531,8 @@ export const savedSearches = pgTable(
 		newCount: integer('new_count').notNull().default(0),
 		newCards: jsonb('new_cards').$type<NewCardRef[]>().notNull().default([]),
 		newAt: timestamp('new_at', { withTimezone: true }),
+		/** Quante delle carte nuove sono già in un avviso (fase 10 §7). */
+		notifiedCount: integer('notified_count').notNull().default(0),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 	},
@@ -535,6 +544,56 @@ export const savedSearches = pgTable(
 );
 
 export type SavedSearchRow = typeof savedSearches.$inferSelect;
+
+/** What an alert says (fase 10 §7): the page renders it in the reader's language. */
+export type NotificationPayload =
+	| {
+			kind: 'wishlist';
+			wishId: number;
+			name: string;
+			priceCents: number;
+			anyPrinting: boolean;
+			set: string | null;
+			cn: string | null;
+	  }
+	| { kind: 'search'; searchId: number; name: string; count: number; cards: NewCardRef[] };
+
+/** Il centro avvisi (spec fase 10 §7.1): uno per evento; si tengono 90 giorni. */
+export const notifications = pgTable(
+	'notifications',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		kind: text('kind').$type<NotificationPayload['kind']>().notNull(),
+		payload: jsonb('payload').$type<NotificationPayload>().notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		readAt: timestamp('read_at', { withTimezone: true })
+	},
+	(t) => [
+		index('notifications_user_created_idx').on(t.userId, t.createdAt),
+		check('notifications_kind', sql`${t.kind} IN ('wishlist', 'search')`)
+	]
+);
+
+export type NotificationRow = typeof notifications.$inferSelect;
+
+/**
+ * Le iscrizioni Web Push (spec fase 10 §7.2), una per dispositivo: l'indirizzo e le chiavi che il browser
+ * dà, e la lingua della pagina che le ha attivate. Nessun user agent.
+ */
+export const pushSubscriptions = pgTable('push_subscriptions', {
+	id: serial('id').primaryKey(),
+	userId: uuid('user_id')
+		.notNull()
+		.references(() => users.id, { onDelete: 'cascade' }),
+	endpoint: text('endpoint').notNull().unique(),
+	p256dh: text('p256dh').notNull(),
+	auth: text('auth').notNull(),
+	locale: text('locale').notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});
 
 export type CollectionItemRow = typeof collectionItems.$inferSelect;
 export type NewCollectionItem = typeof collectionItems.$inferInsert;

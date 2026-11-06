@@ -167,6 +167,29 @@ describe('account functions', () => {
 		});
 	});
 
+	it('export the notifications and how many push devices (fase 10 §7)', async () => {
+		await withTestDb(async (ctx) => {
+			const user = await newUser(ctx, 'alice', 'Alice');
+			await ctx.sql`
+				INSERT INTO notifications (user_id, kind, payload)
+				VALUES (${user.id}, 'search', ${JSON.stringify({ kind: 'search', searchId: 1, name: 'Draghi', count: 2, cards: [] })}::jsonb)`;
+			await ctx.sql`
+				INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, locale)
+				VALUES (${user.id}, 'https://push.example/x', 'p', 'a', 'it')`;
+			const data = await exportUser(ctx.db as Db, user.id);
+			expect(data.notifications).toEqual([
+				{
+					kind: 'search',
+					payload: { kind: 'search', searchId: 1, name: 'Draghi', count: 2, cards: [] },
+					createdAt: expect.any(String),
+					readAt: null
+				}
+			]);
+			expect(data.pushDevices).toBe(1);
+			expect(JSON.stringify(data)).not.toContain('push.example');
+		});
+	});
+
 	it('export the saved searches too (fase 10 §9)', async () => {
 		await withTestDb(async (ctx) => {
 			const user = await newUser(ctx, 'alice', 'Alice');

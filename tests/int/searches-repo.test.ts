@@ -53,7 +53,11 @@ describe('saved searches repository (fase 10 §9)', () => {
 
 			await ctx.sql`
 				UPDATE saved_searches SET new_count = 3, new_cards = ${JSON.stringify([{ oracleId: 'x', name: 'X', set: 's', cn: '1', lang: 'en' }])}::jsonb`;
+			await ctx.sql`UPDATE saved_searches SET notified_count = 3`;
 			expect(await markSearchSeen(db, alice, saved.id)).toBe(true);
+			const [{ notified }] = await ctx.sql<{ notified: number }[]>`
+				SELECT notified_count AS notified FROM saved_searches`;
+			expect(notified).toBe(0);
 			expect((await listSearches(db, alice))[0]).toMatchObject({ newCount: 0, newCards: [] });
 
 			expect(await deleteSearch(db, alice, saved.id)).toBe(true);

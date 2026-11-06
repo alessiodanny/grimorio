@@ -9,6 +9,8 @@ import {
 	collectionItems,
 	wishlistItems,
 	savedSearches,
+	notifications,
+	pushSubscriptions,
 	deckCards,
 	decks,
 	feedback,
@@ -165,6 +167,14 @@ export interface UserExport {
 		dropPercent: number | null;
 		addedAt: string;
 	}>;
+	/** Fase 10 §7: the alerts, and how many devices receive push (never their addresses). */
+	notifications: Array<{
+		kind: string;
+		payload: unknown;
+		createdAt: string;
+		readAt: string | null;
+	}>;
+	pushDevices: number;
 	/** Fase 10 §9: the saved searches. */
 	savedSearches: Array<{ name: string; query: string; alert: boolean; createdAt: string }>;
 	/** Phase 8: the suggestions and reports sent while signed in. */
@@ -244,6 +254,15 @@ export async function exportUser(
 		.from(savedSearches)
 		.where(eq(savedSearches.userId, userId))
 		.orderBy(savedSearches.createdAt, savedSearches.id);
+	const alertRows = await db
+		.select()
+		.from(notifications)
+		.where(eq(notifications.userId, userId))
+		.orderBy(notifications.createdAt, notifications.id);
+	const devices = await db
+		.select({ id: pushSubscriptions.id })
+		.from(pushSubscriptions)
+		.where(eq(pushSubscriptions.userId, userId));
 	const feedbackRows = await db
 		.select()
 		.from(feedback)
@@ -302,6 +321,13 @@ export async function exportUser(
 			dropPercent: w.dropPercent,
 			addedAt: w.addedAt.toISOString()
 		})),
+		notifications: alertRows.map((n) => ({
+			kind: n.kind,
+			payload: n.payload,
+			createdAt: n.createdAt.toISOString(),
+			readAt: n.readAt?.toISOString() ?? null
+		})),
+		pushDevices: devices.length,
 		savedSearches: searchRows.map((s) => ({
 			name: s.name,
 			query: s.query,

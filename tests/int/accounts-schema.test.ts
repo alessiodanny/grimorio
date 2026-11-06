@@ -41,7 +41,10 @@ describe('account and deck tables', () => {
 				'id uuid',
 				'display_name text',
 				'created_at timestamp with time zone',
-				'updated_at timestamp with time zone'
+				'updated_at timestamp with time zone',
+				'alerts_wishlist boolean',
+				'alerts_searches boolean',
+				'last_push_on date'
 			]);
 			expect(await columnsOf(ctx, 'accounts')).toEqual([
 				'provider text',
