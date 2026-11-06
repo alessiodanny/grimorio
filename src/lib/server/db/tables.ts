@@ -99,6 +99,15 @@ export const printings = pgTable(
 	]
 );
 
+/**
+ * Il giorno in cui l'import ha visto ogni oracle per la prima volta (spec fase 10 §9): le carte nuove
+ * delle ricerche salvate. NULL: c'era già al primo avvio. Nessuna FK: l'import riscrive `oracle_cards`.
+ */
+export const oracleFirstSeen = pgTable('oracle_first_seen', {
+	oracleId: uuid('oracle_id').primaryKey(),
+	firstSeen: date('first_seen', { mode: 'string' })
+});
+
 export const sets = pgTable('sets', {
 	code: text('code').primaryKey(),
 	name: text('name').notNull(),

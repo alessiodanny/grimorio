@@ -15,6 +15,7 @@ import {
 	loadSets,
 	swapStaging
 } from './staging.ts';
+import { recordFirstSeen } from './first-seen.ts';
 
 export type ImportStatus = 'succeeded' | 'failed' | 'skipped';
 export interface ImportResult {
@@ -154,6 +155,8 @@ async function runLocked(deps: ImportDeps): Promise<ImportResult> {
 
 			await ensureMonthPartitions(sql, today);
 			const counts = await swapStaging(sql); // sanity check runs inside its transaction
+			// fase 10 §9: the day each card shows up, for the new cards of the saved searches
+			await recordFirstSeen(sql, today);
 
 			result = { status: 'succeeded', counts };
 			await db
