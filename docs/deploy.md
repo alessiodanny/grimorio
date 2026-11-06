@@ -495,6 +495,32 @@ Postgres, Caddy e il worker. Se i dati crescono molto o cambi taglia di VPS:
 
 `deploy/measure-p95.ts` (lanciato con `run ... app`) eredita lo stesso `NODE_OPTIONS`.
 
+## 13. Avvisi e notifiche push
+
+Ogni notte, finiti i prezzi (05:00 UTC, fino a ~95 minuti), il `worker` lancia `worker/alerts.ts`: controlla le soglie
+della lista dei desideri e le carte nuove delle ricerche salvate, crea gli avvisi del centro avvisi, manda al massimo
+una notifica push al giorno a persona e cancella gli avvisi più vecchi di 90 giorni. Parte qualunque sia l'esito dei
+prezzi; se fallisce non tocca i prezzi; rilanciato non crea avvisi doppi né manda una seconda push.
+
+Le push hanno bisogno di tre variabili in `deploy/.env` (senza, restano spente e il centro avvisi funziona lo stesso):
+
+```sh
+npx web-push generate-vapid-keys   # una volta sola: stampa la chiave pubblica e quella privata
+```
+
+```env
+VAPID_PUBLIC_KEY=...
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:tuo@indirizzo
+```
+
+Non cambiare le chiavi dopo il rilascio: le iscrizioni dei dispositivi sono legate alla chiave pubblica, e con una
+chiave nuova ognuno dovrebbe riattivare le notifiche dall'account. Per rilanciare il passo a mano:
+
+```sh
+docker compose -f deploy/docker-compose.prod.yml exec worker node /app/worker/alerts.ts
+```
+
 ## Note di sicurezza
 
 - `deploy/.env` contiene password e chiavi: `chmod 600`, mai nel repository (è già in `.gitignore`).

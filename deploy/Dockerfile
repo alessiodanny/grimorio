@@ -79,6 +79,7 @@ COPY --chown=node:node src/lib/buy ./src/lib/buy
 COPY --chown=node:node src/lib/prices ./src/lib/prices
 COPY --chown=node:node src/lib/wishlist ./src/lib/wishlist
 COPY --chown=node:node src/lib/searches ./src/lib/searches
+COPY --chown=node:node src/lib/alerts ./src/lib/alerts
 COPY --chown=node:node worker ./worker
 COPY --chown=node:node deploy/start.ts deploy/measure-p95.ts deploy/crontab deploy/backup.sh deploy/restore.sh ./deploy/
 # The latency queries run by deploy/measure-p95.ts (docs/deploy.md, "Verifica prestazioni").

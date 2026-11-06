@@ -27,6 +27,7 @@
 		"db:studio": "drizzle-kit studio",
 		"import": "node --env-file-if-exists=.env worker/import.ts",
 		"prices": "node --env-file-if-exists=.env worker/prices.ts",
+		"alerts": "node --env-file-if-exists=.env worker/alerts.ts",
 		"backfill:mtgjson": "node --env-file-if-exists=.env worker/backfill-mtgjson.ts",
 		"seed:fixtures": "node --env-file-if-exists=.env scripts/seed-fixtures.ts",
 		"compat:refresh": "node --env-file-if-exists=.env scripts/compat.ts",

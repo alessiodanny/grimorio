@@ -1,6 +1,7 @@
 # Read by supercronic in the `worker` container (times are UTC).
 # Nightly database backup first (03:30), then the Scryfall import (04:00), then the prices (05:00):
 # Cardmarket in seconds, CardTrader 20-95 minutes (~10 GB downloaded, docs/deploy.md).
+# The alerts step (fase 10 §7.4) starts when the prices end, whatever their outcome.
 30 3 * * * /app/deploy/backup.sh
 0 4 * * * node /app/worker/import.ts
-0 5 * * * node /app/worker/prices.ts
+0 5 * * * node /app/worker/prices.ts; node /app/worker/alerts.ts

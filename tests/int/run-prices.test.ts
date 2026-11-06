@@ -270,55 +270,17 @@ describe('runPrices', () => {
 		});
 	});
 
-	it('checks the wishlist after CardTrader, and survives its failure', async () => {
+	it('leaves the wishlist and the saved searches to the alerts step (fase 10 §7.4)', async () => {
 		await withImported(async (ctx) => {
-			const events: string[] = [];
-			const result = await run(ctx, both(), {
-				wishlist: async (_sql: unknown, today: string) => {
-					events.push(`wishlist ${today}`);
-					throw new Error('boom');
-				}
-			});
-			expect(events).toEqual([`wishlist ${TODAY}`]);
-			expect(result.cardtrader.status).toBe('succeeded');
-		});
-	});
-
-	it('does not check the wishlist when CardTrader failed', async () => {
-		await withImported(async (ctx) => {
-			let called = false;
-			await run(
-				ctx,
-				{ ...both(), cardtrader: createFakeCardTrader({ failAfterProductCalls: 0 }) },
-				{
-					wishlist: async () => {
-						called = true;
-						return { checked: 0, fired: 0, date: null };
-					}
-				}
-			);
-			expect(called).toBe(false);
-		});
-	});
-
-	it('checks the saved searches even when the price sources failed, and survives its failure', async () => {
-		await withImported(async (ctx) => {
-			const events: string[] = [];
-			const result = await run(
-				ctx,
-				{
-					cardmarket: async () => Promise.reject(new Error('down')),
-					cardtrader: createFakeCardTrader({ failAfterProductCalls: 0 })
-				},
-				{
-					savedSearches: async () => {
-						events.push('searches');
-						throw new Error('boom');
-					}
-				}
-			);
-			expect(events).toEqual(['searches']);
-			expect(result.cardmarket.status).toBe('failed');
+			const [{ id: user }] = await ctx.sql<{ id: string }[]>`
+				INSERT INTO users (display_name) VALUES ('w') RETURNING id`;
+			await ctx.sql`
+				INSERT INTO wishlist_items (user_id, oracle_id, foil, card_name, below_cents)
+				SELECT ${user}, oracle_id, false, name, 100000 FROM oracle_cards LIMIT 1`;
+			await run(ctx, both());
+			const [row] = await ctx.sql<{ price_date: string | null }[]>`
+				SELECT price_date::text AS price_date FROM wishlist_items`;
+			expect(row.price_date).toBeNull();
 		});
 	});
 
