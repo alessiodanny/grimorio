@@ -3,7 +3,9 @@ import {
 	createDeckApi,
 	importApi,
 	meRoute,
+	deletePushApi,
 	moveCardApi,
+	savePushApi,
 	removeWishApi,
 	saveWishApi,
 	previewImportApi,
@@ -358,6 +360,49 @@ describe('wishlist API (fase 10 §8)', () => {
 					drop: ''
 				})
 			).toMatchObject({ status: 422, body: { error: { code: 'limit' } } });
+		});
+	});
+});
+
+describe('push devices API (fase 10 §7.2)', () => {
+	const device = (endpoint = 'https://push.example/abc') => ({
+		endpoint,
+		keys: { p256dh: 'BPk', auth: 'auth' },
+		locale: 'it'
+	});
+
+	it("saves a device and deletes only one's own", async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const bob = await ctxFor(ctx, 'bob');
+			expect(await savePushApi(alice, device())).toEqual({ status: 200, body: { ok: true } });
+			const rows = () => ctx.sql<{ locale: string }[]>`SELECT locale FROM push_subscriptions`;
+			expect(await rows()).toEqual([{ locale: 'it' }]);
+			expect(await deletePushApi(bob, 'https://push.example/abc')).toMatchObject({ status: 404 });
+			expect(await deletePushApi(alice, 'https://push.example/abc')).toEqual({
+				status: 200,
+				body: { ok: true }
+			});
+			expect(await rows()).toEqual([]);
+		});
+	});
+
+	it('refuses what is not a push subscription', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			for (const body of [
+				device('http://push.example/abc'),
+				device(`https://push.example/${'x'.repeat(2000)}`),
+				{ ...device(), keys: { p256dh: '', auth: 'a' } },
+				{ ...device(), keys: undefined },
+				{ ...device(), locale: 'xx' }
+			])
+				expect(
+					await savePushApi(alice, body as never),
+					JSON.stringify(body).slice(0, 80)
+				).toMatchObject({
+					status: 400
+				});
 		});
 	});
 });

@@ -70,6 +70,11 @@ export const variables = defineEnvVars({
 		schema: (value) => value?.trim() || undefined,
 		description: 'Sign-in accounts of the site owner, as provider:id separated by commas.'
 	},
+	// Notifiche push (fase 10 §7.2): la pagina dell'account usa la chiave pubblica; senza, le push sono spente.
+	VAPID_PUBLIC_KEY: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Public VAPID key for Web Push notifications; push is off without it.'
+	},
 	PUBLIC_CONTACT_EMAIL: {
 		public: true,
 		// Facoltativa: senza, la pagina privacy non mostra il contatto.

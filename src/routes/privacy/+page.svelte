@@ -57,6 +57,11 @@
 			{ name: 'Discord', url: 'https://discord.com/privacy' }
 		]
 	};
+	// fase 10 §2, §7.2: what push keeps and who delivers it, with the accounts
+	const pushSection = {
+		heading: m.privacy_push_heading,
+		text: m.privacy_push
+	};
 	type Section = {
 		heading: () => string;
 		text: () => string;
@@ -64,7 +69,7 @@
 	};
 	const sections: Section[] = $derived([
 		...baseSections,
-		...(data.authEnabled ? [accountSection] : []),
+		...(data.authEnabled ? [accountSection, pushSection] : []),
 		...(data.nlEnabled ? [nlSection] : [])
 	]);
 </script>

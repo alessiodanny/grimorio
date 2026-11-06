@@ -29,6 +29,7 @@ import {
 } from '../deck/repo.ts';
 import { foilChoices, parseEuroCents, parsePercent, wishPrice } from '#lib/wishlist/rules.ts';
 import { removeWish, saveWish } from '../wishlist/repo.ts';
+import { deletePushSubscription, savePushSubscription } from '../alerts/repo.ts';
 import type { ApiResult } from './handlers.ts';
 
 export interface MeContext {
@@ -377,5 +378,40 @@ export async function removeWishApi(ctx: MeContext, id: string): Promise<ApiResu
 	if (!/^\d{1,9}$/.test(id)) return error(400, 'invalid', 'id non valido');
 	if (!(await removeWish(ctx.db, ctx.user.id, Number(id))))
 		return error(404, 'not_found', 'Carta non trovata nella lista');
+	return { status: 200, body: { ok: true } };
+}
+
+const PUSH_LOCALES = ['it', 'en'];
+
+/**
+ * `{ endpoint, keys: { p256dh, auth }, locale }`: this device receives push (fase 10 §7.2), in the
+ * language of the page that turned it on.
+ */
+export async function savePushApi(ctx: MeContext, body: Body): Promise<ApiResult> {
+	const { endpoint, keys, locale } = body;
+	const { p256dh, auth } = (keys ?? {}) as Record<string, unknown>;
+	const short = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 200;
+	if (
+		typeof endpoint !== 'string' ||
+		!endpoint.startsWith('https://') ||
+		endpoint.length > 2000 ||
+		!short(p256dh) ||
+		!short(auth) ||
+		!PUSH_LOCALES.includes(locale as string)
+	)
+		return error(400, 'invalid', 'Iscrizione push non valida');
+	await savePushSubscription(ctx.db, ctx.user.id, {
+		endpoint,
+		p256dh: p256dh as string,
+		auth: auth as string,
+		locale: locale as string
+	});
+	return { status: 200, body: { ok: true } };
+}
+
+/** This device no longer receives push; `endpoint` comes from the query string. */
+export async function deletePushApi(ctx: MeContext, endpoint: string): Promise<ApiResult> {
+	if (!(await deletePushSubscription(ctx.db, ctx.user.id, endpoint)))
+		return error(404, 'not_found', 'Dispositivo non trovato');
 	return { status: 200, body: { ok: true } };
 }

@@ -980,5 +980,19 @@
 	"alerts_new": "New",
 	"alerts_wishlist": "{name}: {price} on CardTrader, below your threshold",
 	"alerts_wishlist_open": "Open the wishlist",
-	"alerts_search_open": "Open the search"
+	"alerts_search_open": "Open the search",
+	"alerts_kind_wishlist": "Wishlist thresholds",
+	"alerts_kind_searches": "New cards of the saved searches",
+	"alerts_save": "Save",
+	"alerts_saved": "Saved.",
+	"push_heading": "Notifications on this device",
+	"push_on": "Turn notifications on for this device",
+	"push_off": "Turn off on this device",
+	"push_denied": "The browser did not give permission: you can change it in the site settings.",
+	"push_error": "The notifications could not be changed: try again.",
+	"push_ios_home": "On iPhone notifications only come from the site added to the Home Screen: tap «Share», then «Add to Home Screen», and open Tapped from there.",
+	"push_unsupported": "This browser does not receive notifications.",
+	"push_once_a_day": "At most one notification a day, with a summary.",
+	"privacy_push_heading": "Push notifications",
+	"privacy_push": "If you turn notifications on for a device, we keep the address the browser gives for that device, its keys and the language of the page, until you turn them off, delete the account or the service says they expired. They are delivered by your browser's service (Google for Chrome, Apple for Safari, Mozilla for Firefox): they travel encrypted and that service cannot read them. At most one a day."
 }

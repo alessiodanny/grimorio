@@ -980,5 +980,19 @@
 	"alerts_new": "Nuovo",
 	"alerts_wishlist": "{name}: {price} su CardTrader, sotto la tua soglia",
 	"alerts_wishlist_open": "Apri la lista dei desideri",
-	"alerts_search_open": "Apri la ricerca"
+	"alerts_search_open": "Apri la ricerca",
+	"alerts_kind_wishlist": "Soglie della lista dei desideri",
+	"alerts_kind_searches": "Carte nuove delle ricerche salvate",
+	"alerts_save": "Salva",
+	"alerts_saved": "Salvato.",
+	"push_heading": "Notifiche su questo dispositivo",
+	"push_on": "Attiva le notifiche su questo dispositivo",
+	"push_off": "Disattiva su questo dispositivo",
+	"push_denied": "Il browser non ha dato il permesso: puoi cambiarlo nelle impostazioni del sito.",
+	"push_error": "Non è stato possibile cambiare le notifiche: riprova.",
+	"push_ios_home": "Su iPhone le notifiche arrivano solo dal sito aggiunto alla schermata Home: tocca «Condividi», poi «Aggiungi alla schermata Home», e apri Tapped da lì.",
+	"push_unsupported": "Questo browser non riceve notifiche.",
+	"push_once_a_day": "Al massimo una notifica al giorno, con un riepilogo.",
+	"privacy_push_heading": "Notifiche push",
+	"privacy_push": "Se attivi le notifiche su un dispositivo, salviamo l'indirizzo che il browser dà per quel dispositivo, le sue chiavi e la lingua della pagina, finché non le disattivi, non cancelli l'account o il servizio non le dichiara scadute. Le notifiche le consegna il servizio del tuo browser (Google per Chrome, Apple per Safari, Mozilla per Firefox): arrivano cifrate e quel servizio non può leggerle. Al massimo una al giorno."
 }

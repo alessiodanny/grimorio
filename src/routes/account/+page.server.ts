@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { ADMIN_ACCOUNTS } from '$app/env/private';
+import { ADMIN_ACCOUNTS, VAPID_PUBLIC_KEY } from '$app/env/private';
+import { alertSettings, setAlertSettings } from '#lib/server/alerts/repo.ts';
 import { isAdmin, parseAdminAccounts } from '#lib/server/auth/admin.ts';
 import { requireUser } from '#lib/server/auth/guard.ts';
 import { deleteSessionCookie } from '#lib/server/auth/handle.ts';
@@ -35,6 +36,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		error: ACCOUNT_ERRORS.includes(raw as AccountError) ? (raw as AccountError) : null,
 		// fase 8: il proprietario raggiunge da qui la pagina riservata
 		admin: await isAdmin(db, user.id, parseAdminAccounts(ADMIN_ACCOUNTS)),
+		// fase 10 §7: i tipi di avviso, e la chiave per attivare le push su questo dispositivo (null: spente)
+		alerts: await alertSettings(db, user.id),
+		pushKey: VAPID_PUBLIC_KEY || null,
 		// fase 10 §9: le ricerche salvate, con le carte nuove trovate
 		searches: (await listSearches(db, user.id)).map((s) => ({
 			id: s.id,
@@ -57,6 +61,16 @@ const searchId = (form: FormData) => {
 const home = (url: URL) => `/${localeOfPath(url.pathname) ?? 'en'}`;
 
 export const actions: Actions = {
+	/** Fase 10 §7.5: which kinds of alert; a checkbox not sent is off. */
+	alerts: async ({ locals, url, request }) => {
+		const user = requireUser(locals, url);
+		const form = await request.formData();
+		await setAlertSettings(db, user.id, {
+			wishlist: form.get('wishlist') === 'on',
+			searches: form.get('searches') === 'on'
+		});
+		return { action: 'alerts' as const, ok: true };
+	},
 	// fase 10 §9: the saved searches; a search of somebody else changes nothing
 	searchRename: async ({ locals, url, request }) => {
 		const user = requireUser(locals, url);

@@ -28,6 +28,7 @@ vi.mock('$app/env/private', () => ({
 	CARDMARKET_AFFILIATE_PARAMS: undefined,
 	CARDTRADER_AFFILIATE_PARAMS: undefined,
 	ADMIN_ACCOUNTS: undefined,
+	VAPID_PUBLIC_KEY: undefined,
 	// the search page (fase 10 §9): natural-language mode off
 	ANTHROPIC_API_KEY: undefined,
 	NL_DAILY_BUDGET_USD: undefined,
@@ -99,6 +100,15 @@ const id = (c: Ctx) => ({ id: c.deckId });
 
 const TABLE: Row[] = [
 	{ file: 'account/+page.server.ts', handler: 'load', path: () => '/it/account', expect: own },
+	// alert settings (fase 10 §7.5): one's own
+	{
+		file: 'account/+page.server.ts',
+		handler: 'actions.alerts',
+		method: 'POST',
+		path: () => '/it/account',
+		form: { wishlist: 'on' },
+		expect: own
+	},
 	// saved searches (fase 10 §9): a search of nobody changes nothing, for anyone
 	...(['searchRename', 'searchAlert', 'searchSeen', 'searchDelete'].map((action) => ({
 		file: 'account/+page.server.ts',
@@ -369,6 +379,25 @@ const TABLE: Row[] = [
 		handler: 'DELETE',
 		path: () => '/api/me/collection',
 		expect: api
+	},
+	// push devices (fase 10 §7.2): one's own
+	{
+		file: 'api/me/push/+server.ts',
+		handler: 'PUT',
+		path: () => '/api/me/push',
+		json: () => ({
+			endpoint: 'https://push.example/perm',
+			keys: { p256dh: 'p', auth: 'a' },
+			locale: 'it'
+		}),
+		expect: api
+	},
+	{
+		file: 'api/me/push/+server.ts',
+		handler: 'DELETE',
+		path: () => '/api/me/push?endpoint=https%3A%2F%2Fpush.example%2Fnobody',
+		// a device of nobody: «not found» for everyone signed in
+		expect: { anon: 401, owner: 404, other: 404 }
 	},
 	// the wishlist is always one's own (fase 10 §8)
 	{

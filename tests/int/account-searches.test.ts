@@ -13,7 +13,8 @@ vi.mock('$app/env/private', () => ({
 	DISCORD_CLIENT_ID: undefined,
 	DISCORD_CLIENT_SECRET: undefined,
 	TAPPED_FAKE_OAUTH: '1',
-	ADMIN_ACCOUNTS: undefined
+	ADMIN_ACCOUNTS: undefined,
+	VAPID_PUBLIC_KEY: undefined
 }));
 vi.mock('#lib/server/db/index.ts', () => ({
 	get db() {
