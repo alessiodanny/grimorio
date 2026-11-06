@@ -13,6 +13,8 @@ export interface EditorRow extends DeckEntry {
 	printingId: string | null;
 	/** Added a moment ago: the server has not sent its facts yet. */
 	pending?: boolean;
+	/** Key card of the trial hand (fase 10 §6.3): main deck only. */
+	isKey?: boolean;
 }
 
 export interface DeckFields {
@@ -30,6 +32,7 @@ interface RowJson {
 	printingId: string | null;
 	cardName: string;
 	quantity: number;
+	isKey?: boolean;
 	card: DeckCardFacts | null;
 }
 
@@ -150,6 +153,7 @@ export class DeckEditor {
 							printingId: row.printingId,
 							cardName: row.cardName,
 							quantity: row.quantity,
+							isKey: row.isKey ?? false,
 							card: row.card
 						}
 					]
@@ -239,9 +243,26 @@ export class DeckEditor {
 					target.quantity += row.quantity;
 					target.printingId ??= row.printingId;
 					this.rows = this.rows.filter((r) => r !== row);
-				} else row.board = to;
+				} else {
+					row.board = to;
+					// only the main deck has key cards: the server takes the star away too
+					if (to !== 'main') row.isKey = false;
+				}
 			},
 			() => this.#send('/cards/move', 'POST', { oracleId, from, to })
+		);
+	}
+
+	/** The star of a key card of the main deck; refused (at most 5), it goes back. */
+	setKey(oracleId: string, key: boolean): Promise<void> {
+		const row = this.row('main', oracleId);
+		if (!row) return Promise.resolve();
+		return this.#change(
+			oracleId,
+			() => {
+				row.isKey = key;
+			},
+			() => this.#send('/key', 'PUT', { oracleId, key })
 		);
 	}
 

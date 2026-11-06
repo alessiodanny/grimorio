@@ -84,10 +84,11 @@ test('collezione: import, ricerca, scheda carta, risultati, carte mancanti, svuo
 
 	// un deck con una carta che manca
 	await open(page, '/it/decks/import');
+	// «Prova» is the trial-hand page next to the slug (fase 10 §6.1): the slug is `deck`
 	await page.getByLabel('Nome').fill('Prova');
 	await page.getByLabel('Lista').fill('4 Lightning Bolt\n2 Counterspell');
 	await page.getByRole('button', { name: 'Crea il deck' }).click();
-	await page.waitForURL(/\/it\/deck\/[0-9A-Za-z]{10}\/prova$/);
+	await page.waitForURL(/\/it\/deck\/[0-9A-Za-z]{10}\/deck$/);
 	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
 	const missing = page.getByText(/^Mancano 2 carte, circa/);
 	await expect(missing).toBeVisible();
