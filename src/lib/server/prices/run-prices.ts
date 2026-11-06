@@ -20,6 +20,7 @@ import {
 import { purgeSessions } from '../auth/session.ts';
 import { purgeFeedback } from '../feedback/repo.ts';
 import { purgeNl } from '../nl/retention.ts';
+import { purgeScans } from '../scan/retention.ts';
 import { abandonOffers, finishOffers, refreshShipping, startOffers } from './offers-store.ts';
 import { compactHistory } from './retention.ts';
 import { storeCardmarket, storeCardTrader } from './store.ts';
@@ -285,6 +286,10 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 			// the natural-language search log (180 days) and cache (7 days) ride the same nightly job
 			await purgeNl(sql).catch((err) =>
 				console.error(`Natural-language log retention failed: ${messageOf(err)}`)
+			);
+			// the card scan log (180 days) and yesterday's per-person counters (fase 10 parte H §4)
+			await purgeScans(sql).catch((err) =>
+				console.error(`Card scan retention failed: ${messageOf(err)}`)
 			);
 			// suggestions and reports (phase 8): 12 months
 			await purgeFeedback(sql).catch((err) =>

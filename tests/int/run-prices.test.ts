@@ -321,6 +321,22 @@ describe('runPrices', () => {
 		});
 	});
 
+	it("purges the card scan log and yesterday's counters (fase 10 parte H §4)", async () => {
+		await withImported(async (ctx) => {
+			const [{ id }] = await ctx.sql<{ id: string }[]>`
+				INSERT INTO users (display_name) VALUES ('Jace') RETURNING id`;
+			await ctx.sql`
+				INSERT INTO scan_requests (created_at, status, model)
+				VALUES (now() - interval '181 days', 'recognized', 'm'), (now(), 'recognized', 'm')`;
+			await ctx.sql`
+				INSERT INTO scan_usage (user_id, day, count)
+				VALUES (${id}, (now() AT TIME ZONE 'UTC')::date - 1, 3)`;
+			await run(ctx, both());
+			expect(await count(ctx, 'scan_requests')).toBe(1);
+			expect(await count(ctx, 'scan_usage')).toBe(0);
+		});
+	});
+
 	it('skips everything while another price job holds the lock', async () => {
 		await withImported(async (ctx) => {
 			const other = postgres(ctx.url, { max: 1 });

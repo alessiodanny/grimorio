@@ -298,6 +298,30 @@ export const nlCache = pgTable(
 	(t) => [primaryKey({ columns: [t.normalizedText, t.locale, t.model, t.promptVersion] })]
 );
 
+/** Esito di una lettura della scansione (spec fase 10 parte H §4). */
+export type ScanStatus = 'recognized' | 'uncertain' | 'unrecognized' | 'error';
+
+/**
+ * Registro della scansione delle carte (spec fase 10 parte H §4): una riga per lettura, per il budget
+ * del giorno e le statistiche. Né foto né utente. Si conserva 180 giorni.
+ */
+export const scanRequests = pgTable(
+	'scan_requests',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		status: text('status').$type<ScanStatus>().notNull(),
+		model: text('model').notNull(),
+		promptVersion: text('prompt_version'),
+		inputTokens: integer('input_tokens').notNull().default(0),
+		outputTokens: integer('output_tokens').notNull().default(0),
+		costUsd: numeric('cost_usd', { precision: 10, scale: 6, mode: 'number' }).notNull().default(0),
+		latencyMs: integer('latency_ms').notNull().default(0),
+		matchMs: integer('match_ms').notNull().default(0)
+	},
+	(t) => [index('scan_requests_created_at_idx').on(t.createdAt)]
+);
+
 /**
  * Account (spec fase 4 §5.1). Nessuna email, IP o user agent. Tutto dipende da `users` con `ON DELETE
  * CASCADE`: cancellare l'utente cancella provider, sessioni e deck (§8).
@@ -316,6 +340,22 @@ export const users = pgTable(
 		lastPushOn: date('last_push_on', { mode: 'string' })
 	},
 	(t) => [check('users_display_name_len', sql`char_length(${t.displayName}) BETWEEN 1 AND 40`)]
+);
+
+/**
+ * Foto lette oggi da ogni persona (spec fase 10 parte H §4: 300 al giorno). Solo il giorno in corso:
+ * il job notturno cancella i giorni passati.
+ */
+export const scanUsage = pgTable(
+	'scan_usage',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		day: date('day', { mode: 'string' }).notNull(),
+		count: integer('count').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.day] })]
 );
 
 /** Un provider OAuth collegato a un utente: al più uno per provider. */
