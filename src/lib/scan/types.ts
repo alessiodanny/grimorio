@@ -35,8 +35,8 @@ export interface Candidate {
 export type ScanResult =
 	| { status: 'recognized'; candidate: Candidate; foil: boolean }
 	| { status: 'uncertain'; candidates: Candidate[]; foil: boolean }
-	/** `name`: the name read, to fill the search field of the row. */
-	| { status: 'unrecognized'; name: string | null };
+	/** `name` and `lang`: what was read, for the row's search by name (and the language it keeps). */
+	| { status: 'unrecognized'; name: string | null; lang?: string | null };
 
 /** A recognized row sent to `POST /api/me/scan/confirm`, oldest first. */
 export interface ConfirmRow {

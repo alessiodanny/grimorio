@@ -9,6 +9,7 @@
 	import { createQueue } from '#lib/scan/queue.ts';
 	import {
 		addReading,
+		afterConfirm,
 		applyError,
 		applyResult,
 		choose,
@@ -202,8 +203,8 @@
 		<ScanFinish
 			{rows}
 			decks={data.decks}
-			ondone={() => {
-				rows = rows.filter((r) => r.state !== 'recognized');
+			ondone={(sent) => {
+				rows = afterConfirm(rows, sent);
 			}}
 			onclear={() => {
 				rows = [];

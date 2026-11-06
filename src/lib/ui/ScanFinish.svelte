@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
-	import { confirmRows, totals, type ScanRow } from '#lib/scan/rows.ts';
+	import { confirmable, confirmRows, totals, type ScanRow } from '#lib/scan/rows.ts';
 	import { localized } from './localized.ts';
 
 	/**
@@ -16,8 +16,8 @@
 	}: {
 		rows: ScanRow[];
 		decks: { id: string; name: string }[];
-		/** The burst went where it was sent: the list empties. */
-		ondone: () => void;
+		/** `sent` was saved: those rows leave the list (what changed meanwhile stays). */
+		ondone: (sent: ScanRow[]) => void;
 		onclear: () => void;
 	} = $props();
 
@@ -40,7 +40,10 @@
 		if (!target || busy || ready.length === 0) return;
 		busy = true;
 		message = null;
-		const copies = ready.reduce((n, r) => n + r.quantity, 0);
+		// a snapshot: readings that end during the request, and changes made meanwhile, stay in the list
+		const sent = confirmable(rows);
+		const body = confirmRows(sent);
+		const copies = body.reduce((n, r) => n + r.quantity, 0);
 		try {
 			const res = await fetch(resolve('/api/me/scan/confirm'), {
 				method: 'POST',
@@ -48,12 +51,12 @@
 				body: JSON.stringify({
 					target,
 					...(target === 'deck' ? { deckId, alsoCollection } : {}),
-					rows: ready
+					rows: body
 				})
 			});
-			const body = await res.json().catch(() => null);
+			const answer = await res.json().catch(() => null);
 			if (!res.ok) {
-				const code = body?.error?.code;
+				const code = answer?.error?.code;
 				message = {
 					text:
 						code === 'limit'
@@ -71,7 +74,7 @@
 					? {
 							text:
 								m.scan_done_deck({ deck: deck?.name ?? '', count: copies }) +
-								(body?.collection === 'limit' ? ` ${m.scan_collection_limit()}` : ''),
+								(answer?.collection === 'limit' ? ` ${m.scan_collection_limit()}` : ''),
 							href: resolve(localized(`/deck/${deckId}`)),
 							link: m.scan_open_deck()
 						}
@@ -81,7 +84,7 @@
 							link: m.scan_open_collection()
 						};
 			target = null;
-			ondone();
+			ondone(sent);
 		} catch {
 			message = { text: m.scan_confirm_failed(), error: true };
 		} finally {

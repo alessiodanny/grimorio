@@ -146,10 +146,15 @@ describe('matchReading', () => {
 	});
 
 	it('gives unrecognized for nothing or an unknown name', () => {
-		expect(matchReading(index, null)).toEqual({ status: 'unrecognized', name: null });
+		expect(matchReading(index, null)).toEqual({ status: 'unrecognized', name: null, lang: null });
 		expect(matchReading(index, reading({ name: 'Xyzzy Foo' }))).toEqual({
 			status: 'unrecognized',
-			name: 'Xyzzy Foo'
+			name: 'Xyzzy Foo',
+			lang: 'en'
+		});
+		// the language read stays with the row, for the search by name
+		expect(matchReading(index, reading({ name: 'Xyzzy Foo', lang: 'it' }))).toMatchObject({
+			lang: 'it'
 		});
 	});
 

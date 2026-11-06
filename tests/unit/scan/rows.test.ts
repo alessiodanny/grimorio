@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	addReading,
+	afterConfirm,
+	confirmable,
 	applyError,
 	applyResult,
 	choose,
@@ -87,6 +89,11 @@ describe('rows of the burst', () => {
 		expect(rows[0].quantity).toBe(2);
 	});
 
+	it('keeps the language read on an unrecognized row', () => {
+		const [row] = burst({ status: 'unrecognized', name: 'Anelo Solare', lang: 'it' });
+		expect(row).toMatchObject({ state: 'unrecognized', lang: 'it' });
+	});
+
 	it('keeps the name read of an unrecognized row, and errors', () => {
 		let rows = burst({ status: 'unrecognized', name: 'Sol Rnig' });
 		expect(rows[0]).toMatchObject({ state: 'unrecognized', readName: 'Sol Rnig' });
@@ -156,5 +163,30 @@ describe('finishFor', () => {
 		expect(finishFor(candidate({ finishes: ['nonfoil', 'etched'] }), true)).toBe('etched');
 		expect(finishFor(candidate({ finishes: ['foil'] }), false)).toBe('foil');
 		expect(finishFor(candidate(), false)).toBe('nonfoil');
+	});
+});
+
+describe('afterConfirm', () => {
+	it('removes only what was sent, and keeps what changed or arrived meanwhile', () => {
+		let rows = burst(recognized(), recognized({ printingId: 'trc-499' }));
+		rows = addReading(rows, 'late', 9);
+		const sent = confirmable(rows);
+		expect(sent.map((r) => r.id).sort()).toEqual(['r0', 'r1']);
+		// during the request: the late photo is read, a copy of r0 arrives, r1 changes condition
+		rows = applyResult(rows, 'late', recognized({ printingId: 'other' }));
+		rows = addReading(rows, 'dup', 10);
+		rows = applyResult(rows, 'dup', recognized());
+		rows = setCondition(rows, 'r1', 'SP');
+		const left = afterConfirm(rows, sent);
+		expect(left.map((r) => [r.id, r.quantity, r.condition])).toEqual([
+			['late', 1, 'NM'],
+			['r1', 1, 'SP'],
+			['r0', 1, 'NM']
+		]);
+	});
+
+	it('empties the rows sent unchanged', () => {
+		const rows = burst(recognized());
+		expect(afterConfirm(rows, confirmable(rows))).toEqual([]);
 	});
 });

@@ -49,6 +49,13 @@ describe('parseReading', () => {
 		});
 	});
 
+	it('drops a language that is not a Scryfall code', () => {
+		for (const lang of ['italian', 'zh-hans', 'pt-br', 'jp', 'IT!'])
+			expect(parseReading(JSON.stringify({ ...full, lang }))?.lang, lang).toBeNull();
+		expect(parseReading(JSON.stringify({ ...full, lang: 'IT' }))?.lang).toBe('it');
+		expect(parseReading(JSON.stringify({ ...full, lang: 'zhs' }))?.lang).toBe('zhs');
+	});
+
 	it('keeps the number before the slash', () => {
 		expect(parseReading(JSON.stringify({ ...full, number: ' 0163/280 ' }))?.number).toBe('0163');
 	});
@@ -119,6 +126,10 @@ describe('createClaudeReader', () => {
 			media_type: 'image/jpeg',
 			data: Buffer.from(photo).toString('base64')
 		});
+		expect(
+			(body.output_config.format.schema as unknown as { properties: { lang: { enum: string[] } } })
+				.properties.lang.enum
+		).toEqual(expect.arrayContaining(['', 'en', 'it', 'ja', 'zhs']));
 		expect(body.output_config.format.schema.required).toEqual([
 			'readable',
 			'name',

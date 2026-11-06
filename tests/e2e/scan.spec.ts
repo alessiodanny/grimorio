@@ -173,3 +173,31 @@ test('scansione verso un deck, anche nella collezione', async ({ page }) => {
 		{ finish: 'nonfoil', quantity: 1 }
 	]);
 });
+
+test('la fotocamera si spegne in background e quando la perde, e si riaccende al ritorno', async ({
+	page
+}) => {
+	await signIn(page, 'Notturno');
+	const shoot = page.getByRole('button', { name: 'Scatta' });
+	await expect(shoot).toBeEnabled();
+
+	const visibility = (hidden: boolean) =>
+		page.evaluate((value) => {
+			Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
+			document.dispatchEvent(new Event('visibilitychange'));
+		}, hidden);
+	await visibility(true);
+	await expect(shoot).toHaveCount(0);
+	expect(await page.evaluate(() => document.querySelector('video'))).toBeNull();
+	await visibility(false);
+	await expect(shoot).toBeEnabled();
+
+	// another app takes the camera: the track ends, and the page offers to start it again
+	await page.evaluate(() =>
+		(document.querySelector('video')!.srcObject as MediaStream)
+			.getVideoTracks()[0]
+			.dispatchEvent(new Event('ended'))
+	);
+	await expect(shoot).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'Usa la fotocamera' })).toBeVisible();
+});

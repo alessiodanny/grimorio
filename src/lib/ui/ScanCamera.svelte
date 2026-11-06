@@ -26,10 +26,13 @@
 		}
 		status = 'starting';
 		try {
-			stream = await navigator.mediaDevices.getUserMedia({
+			const opened = await navigator.mediaDevices.getUserMedia({
 				video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } },
 				audio: false
 			});
+			// another app took the camera, or the phone ended it: no stale frames behind «Scatta»
+			for (const track of opened.getVideoTracks()) track.addEventListener('ended', stop);
+			stream = opened;
 			status = 'on';
 		} catch {
 			status = 'unavailable';
@@ -50,7 +53,20 @@
 		}
 	});
 
+	// in the background (another app, a locked phone) the camera goes off, and comes back on return
+	let resume = false;
+	function visibility() {
+		if (document.hidden) {
+			resume = status === 'on' || status === 'starting';
+			if (resume) stop();
+		} else if (resume) {
+			resume = false;
+			void start();
+		}
+	}
+
 	onMount(async () => {
+		document.addEventListener('visibilitychange', visibility);
 		try {
 			const permission = await navigator.permissions?.query({ name: 'camera' as PermissionName });
 			if (permission?.state === 'granted') await start();
@@ -58,10 +74,14 @@
 			// browsers without the camera permission query: the button is there
 		}
 	});
-	onDestroy(stop);
+	onDestroy(() => {
+		if (typeof document !== 'undefined')
+			document.removeEventListener('visibilitychange', visibility);
+		stop();
+	});
 
 	async function shoot() {
-		if (!video || !guide || !video.videoWidth) return;
+		if (!video || !guide || !video.videoWidth || video.paused || video.readyState < 2) return;
 		const view = video.getBoundingClientRect();
 		const box = guide.getBoundingClientRect();
 		const crop = coverCrop(

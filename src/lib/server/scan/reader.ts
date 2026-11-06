@@ -20,6 +20,28 @@ export interface ScanReader {
 	read(photo: Uint8Array): Promise<ReaderCall>;
 }
 
+/** Scryfall's language codes: anything else the model answers is dropped, never stored. */
+const LANGS = [
+	'en',
+	'es',
+	'fr',
+	'de',
+	'it',
+	'pt',
+	'ja',
+	'ko',
+	'ru',
+	'zhs',
+	'zht',
+	'he',
+	'la',
+	'grc',
+	'ar',
+	'sa',
+	'ph',
+	'qya'
+];
+
 const SCHEMA = {
 	type: 'object',
 	properties: {
@@ -27,7 +49,7 @@ const SCHEMA = {
 		name: { type: 'string' },
 		set: { type: 'string' },
 		number: { type: 'string' },
-		lang: { type: 'string' },
+		lang: { type: 'string', enum: ['', ...LANGS] },
 		foil: { type: 'boolean' }
 	},
 	required: ['readable', 'name', 'set', 'number', 'lang', 'foil'],
@@ -52,7 +74,7 @@ export function parseReading(raw: string): Reading | null {
 		name: text(name as string),
 		set: text(set as string)?.toLowerCase() ?? null,
 		number: text((number as string).split('/')[0].replace(/\s+/g, '')),
-		lang: text(lang as string)?.toLowerCase() ?? null,
+		lang: LANGS.find((code) => code === (lang as string).trim().toLowerCase()) ?? null,
 		foil
 	};
 	if (!reading.name && !(reading.set && reading.number)) return null;

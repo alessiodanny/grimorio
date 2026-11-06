@@ -109,6 +109,7 @@ export function applyResult(rows: ScanRow[], id: string, result: ScanResult): Sc
 		candidate: null,
 		candidates: [],
 		readName: result.name ?? row.readName,
+		lang: result.lang ?? row.lang,
 		error: null
 	}));
 }
@@ -187,4 +188,29 @@ export function confirmRows(rows: ScanRow[]): ConfirmRow[] {
 			condition: row.condition,
 			quantity: row.quantity
 		}));
+}
+
+/** The rows a confirmation sends, as they are now: a snapshot, since the burst goes on meanwhile. */
+export const confirmable = (rows: ScanRow[]): ScanRow[] =>
+	rows.filter((row) => row.state === 'recognized' && row.candidate).map((row) => ({ ...row }));
+
+/**
+ * The list once `sent` is saved: a row still as it was sent leaves; one that got more copies keeps
+ * only the new ones; one changed otherwise (finish, language, condition, printing) stays, and so does
+ * everything read during the request.
+ */
+export function afterConfirm(rows: ScanRow[], sent: ScanRow[]): ScanRow[] {
+	const byId = new Map(sent.map((row) => [row.id, row]));
+	return rows.flatMap((row) => {
+		const was = byId.get(row.id);
+		if (!was) return [row];
+		const same =
+			row.state === 'recognized' &&
+			row.candidate?.printingId === was.candidate?.printingId &&
+			row.finish === was.finish &&
+			row.lang === was.lang &&
+			row.condition === was.condition;
+		if (!same) return [row];
+		return row.quantity > was.quantity ? [{ ...row, quantity: row.quantity - was.quantity }] : [];
+	});
 }

@@ -56,12 +56,12 @@ function byName(
 	first: { card: IndexedCard; printing: IndexedPrinting } | null = null
 ): ScanResult {
 	const cards = name ? cardsByName(index, normalize(name)) : first ? [first.card] : [];
-	if (cards.length === 0) return { status: 'unrecognized', name };
+	if (cards.length === 0) return { status: 'unrecognized', name, lang };
 	const all = cards.flatMap((card) => card.printings.filter(paper).map((p) => ({ card, p })));
 	let pool = all.filter(({ p }) => p.lang === lang);
 	if (pool.length === 0) pool = all.filter(({ p }) => p.lang === 'en');
 	if (pool.length === 0) pool = all;
-	if (pool.length === 0) return { status: 'unrecognized', name };
+	if (pool.length === 0) return { status: 'unrecognized', name, lang };
 	const recognized = (card: IndexedCard, p: IndexedPrinting): ScanResult => ({
 		status: 'recognized',
 		candidate: candidateOf(card, p, lang),
@@ -86,7 +86,7 @@ function byName(
 }
 
 export function matchReading(index: SearchIndex, reading: Reading | null): ScanResult {
-	if (!reading) return { status: 'unrecognized', name: null };
+	if (!reading) return { status: 'unrecognized', name: null, lang: null };
 	const lang = reading.lang ?? 'en';
 	const { name, set, number, foil } = reading;
 	if (set && number) {

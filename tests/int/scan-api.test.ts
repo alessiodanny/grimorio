@@ -81,7 +81,8 @@ describe('POST /api/me/scan', () => {
 			expect(uncertain.candidates).toHaveLength(3);
 			expect(await (await scanPhotoApi(upload(me, fixture('w640.jpg')), scan)).json()).toEqual({
 				status: 'unrecognized',
-				name: null
+				name: null,
+				lang: null
 			});
 		});
 	});
