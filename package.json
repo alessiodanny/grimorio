@@ -32,6 +32,7 @@
 		"seed:fixtures": "node --env-file-if-exists=.env scripts/seed-fixtures.ts",
 		"compat:refresh": "node --env-file-if-exists=.env scripts/compat.ts",
 		"nl:eval": "node --env-file-if-exists=.env scripts/nl-eval.ts",
+		"scan:eval": "node --env-file-if-exists=.env scripts/scan-eval.ts",
 		"symbols:refresh": "node --env-file-if-exists=.env scripts/symbols.ts"
 	},
 	"devDependencies": {
@@ -53,6 +54,7 @@
 		"prettier": "^3.8.3",
 		"prettier-plugin-svelte": "^4.1.0",
 		"prettier-plugin-tailwindcss": "^0.8.0",
+		"sharp": "^0.35.5",
 		"svelte": "^5.57.1",
 		"svelte-check": "^4.6.0",
 		"tailwindcss": "^4.3.0",
