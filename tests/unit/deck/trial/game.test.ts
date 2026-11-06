@@ -7,7 +7,6 @@ const island = trialCard('Island', {}, land(['U']));
 const gate = trialCard('Gate', {}, land(['G', 'W'], true));
 const big = trialCard('Big', { '9': 1 }); // never castable in these games
 const one = trialCard('One', { G: 1 });
-const two = trialCard('Two', { '1': 1, G: 1 });
 const three = trialCard('Three', { '2': 1, G: 1 });
 const solRing = trialCard('Sol Ring', { '1': 1 }, { kind: 'rock', colors: ['C'], amount: 2 });
 const elves = trialCard('Elves', { G: 1 }, { kind: 'dork', colors: ['G'], amount: 1 });
