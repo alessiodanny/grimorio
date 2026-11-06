@@ -132,7 +132,8 @@ test('deck pubblico per tutti, privato per nessun altro; export; cancellazione',
 
 	// cancellazione dell'account: il deck pubblico sparisce
 	await open(page, '/it/account');
-	await page.getByRole('checkbox').check();
+	// the account has other checkboxes now (fase 10 §7.5): the one of the deletion
+	await page.locator('section[aria-labelledby=delete-heading]').getByRole('checkbox').check();
 	await page.getByRole('button', { name: "Cancella l'account" }).click();
 	await expect(page.getByText('Account cancellato, con tutti i tuoi dati.')).toBeVisible();
 	expect((await guest.page.goto(url))?.status()).toBe(404);

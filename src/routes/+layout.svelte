@@ -74,7 +74,8 @@
 
 <div class="flex min-h-dvh flex-col">
 	<header class="relative border-b border-border px-4 py-3">
-		<div class="mx-auto flex max-w-6xl items-center gap-2 sm:gap-4">
+		<!-- min-h-8: the same height with or without the search lens (32px) -->
+		<div class="mx-auto flex min-h-8 max-w-6xl items-center gap-2 sm:gap-4">
 			<a
 				class="flex items-center gap-2 text-lg font-semibold tracking-tight text-text"
 				href={resolve(localized('/'))}
@@ -99,24 +100,25 @@
 				<ul class="flex items-center gap-0.5 text-sm sm:gap-1">
 					<li>
 						<a
-							class="rounded px-1.5 py-1 text-text-2 hover:text-text sm:px-2"
+							class="rounded px-1 py-1 text-text-2 hover:text-text sm:px-2"
 							href={resolve(localized('/sets'))}>{m.nav_sets()}</a
 						>
 					</li>
-					<li>
+					<!-- on the narrowest phones the header keeps the bell and the menu: «Sintassi» is also linked from the home page -->
+					<li class="max-[359px]:hidden">
 						<a
-							class="rounded px-1.5 py-1 text-text-2 hover:text-text sm:px-2"
+							class="rounded px-1 py-1 text-text-2 hover:text-text sm:px-2"
 							href={resolve(localized('/syntax'))}>{m.nav_syntax()}</a
 						>
 					</li>
 				</ul>
 			</nav>
-			<nav aria-label={m.nav_language()}>
+			<nav aria-label={m.nav_language()} class="shrink-0">
 				<ul class="flex items-center gap-0.5 text-sm sm:gap-1">
 					{#each locales as target (target)}
 						<li>
 							<a
-								class="rounded px-1.5 py-1 text-text-2 hover:text-text aria-[current=true]:bg-surface aria-[current=true]:text-text sm:px-2"
+								class="rounded px-1 py-1 text-text-2 hover:text-text aria-[current=true]:bg-surface aria-[current=true]:text-text sm:px-2"
 								href={href(target)}
 								hreflang={target}
 								data-sveltekit-reload

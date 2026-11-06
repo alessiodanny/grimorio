@@ -10,7 +10,7 @@
 </script>
 
 <a
-	class="relative flex size-8 items-center justify-center rounded-full text-text-2 hover:text-accent"
+	class="relative flex size-7 shrink-0 items-center justify-center rounded-full text-text-2 hover:text-accent sm:size-8"
 	href={resolve(localized('/notifications'))}
 	aria-label={unread > 0
 		? unread === 1

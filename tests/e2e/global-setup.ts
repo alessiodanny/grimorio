@@ -145,6 +145,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 		await waitUntilReady(baseURL, server);
 
 		process.env.E2E_BASE_URL = baseURL;
+		// fase 10 §7: the alerts test writes an alert for its user, as the nightly step would
+		process.env.E2E_DATABASE_URL = databaseUrl;
 		return teardown;
 	} catch (err) {
 		await teardown();
