@@ -56,7 +56,8 @@ const event = (viewer: SessionUser | null) => ({
 	url: new URL('/it/notifications', ORIGIN),
 	params: {},
 	locals: { user: viewer, sessionId: null },
-	setHeaders: () => {}
+	setHeaders: () => {},
+	depends: () => {}
 });
 
 describe('the bell and /notifications (fase 10 §7.1)', () => {

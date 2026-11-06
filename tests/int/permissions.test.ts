@@ -386,7 +386,7 @@ const TABLE: Row[] = [
 		handler: 'PUT',
 		path: () => '/api/me/push',
 		json: () => ({
-			endpoint: 'https://push.example/perm',
+			endpoint: 'https://fcm.googleapis.com/fcm/send/perm',
 			keys: { p256dh: 'p', auth: 'a' },
 			locale: 'it'
 		}),

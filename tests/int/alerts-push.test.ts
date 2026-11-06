@@ -72,6 +72,21 @@ describe('sendDailyPushes (fase 10 §7.2)', () => {
 		});
 	});
 
+	it('an alert made later on a day that already had its push goes out the next day', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await user(ctx, 'alice');
+			await alert(ctx, alice, 'wishlist', `${TODAY}T06:40:00Z`);
+			await device(ctx, alice, 'https://push.example/a1');
+			const { send, sent } = fakeSender();
+			await sendDailyPushes(ctx.sql, TODAY, send);
+			// the step run again by hand at 10:00: the search alerts come now
+			await alert(ctx, alice, 'search', `${TODAY}T10:00:00Z`);
+			expect(await sendDailyPushes(ctx.sql, TODAY, send)).toMatchObject({ sent: 0 });
+			expect(await sendDailyPushes(ctx.sql, '2026-11-07', send)).toMatchObject({ sent: 1 });
+			expect(sent.at(-1)!.payload.body).toBe('1 ricerca con carte nuove');
+		});
+	});
+
 	it('an expired device (404/410) is removed; another error keeps it; others still receive', async () => {
 		await withTestDb(async (ctx) => {
 			const alice = await user(ctx, 'alice');

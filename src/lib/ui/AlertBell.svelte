@@ -18,6 +18,7 @@
 			: m.alerts_bell_many({ count: unread })
 		: m.alerts_bell()}
 	data-testid="alert-bell"
+	data-sveltekit-preload-data="off"
 >
 	<svg
 		viewBox="0 0 24 24"

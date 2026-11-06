@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -8,6 +10,9 @@
 
 	/** The alert centre (spec fase 10 §7.1). */
 	let { data }: PageProps = $props();
+
+	// the alerts are read now: the bell of every page follows (fase 10 §7.1)
+	onMount(() => void invalidate('app:alerts'));
 
 	const money = $derived(
 		new Intl.NumberFormat(getLocale(), { style: 'currency', currency: 'EUR' })

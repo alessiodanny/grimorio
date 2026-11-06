@@ -6,6 +6,8 @@
  * click, nothing else. No `fetch` handler and no cache of the pages: a wrong cache would show an
  * old site.
  */
+import { openAlerts } from './lib/alerts/sw-click.ts';
+
 const sw = self as unknown as ServiceWorkerGlobalScope;
 
 sw.addEventListener('install', () => void sw.skipWaiting());
@@ -26,11 +28,8 @@ sw.addEventListener('notificationclick', (event) => {
 	event.notification.close();
 	const url = new URL((event.notification.data?.url as string) ?? '/', sw.location.origin).href;
 	event.waitUntil(
-		(async () => {
-			const windows = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
-			const open = windows.find((w) => w.url === url);
-			if (open) return open.focus();
-			return sw.clients.openWindow(url);
-		})()
+		sw.clients
+			.matchAll({ type: 'window', includeUncontrolled: true })
+			.then((windows) => openAlerts(windows, url, (to) => sw.clients.openWindow(to)))
 	);
 });

@@ -61,9 +61,9 @@ export async function checkSavedSearches(
 			}
 			if (!result || result.count === 0) continue;
 			const known = new Set(row.newCards.map((c) => c.oracleId));
+			// the newest stay: an alert lists the cards it announces (fase 10 §7)
 			const cards = [...row.newCards, ...result.cards.filter((c) => !known.has(c.oracleId))].slice(
-				0,
-				SEARCH_LIMITS.newCards
+				-SEARCH_LIMITS.newCards
 			);
 			updates.push({ id: row.id, count: result.count, cards });
 			found += result.count;

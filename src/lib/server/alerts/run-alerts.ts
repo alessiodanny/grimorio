@@ -25,7 +25,26 @@ export interface AlertsDeps {
 	};
 }
 
+/** One alerts step at a time: a manual run during the night's run does nothing (no double counts). */
+export const ALERTS_LOCK_KEY = 7_364_203;
+
 export async function runAlerts(deps: AlertsDeps) {
+	const lock = await deps.sql.reserve();
+	try {
+		const [{ locked }] = await lock<{ locked: boolean }[]>`
+			SELECT pg_try_advisory_lock(${ALERTS_LOCK_KEY}) AS locked`;
+		if (!locked) return { skipped: true as const, errors: [] as string[] };
+		try {
+			return { skipped: false as const, ...(await steps(deps)) };
+		} finally {
+			await lock`SELECT pg_advisory_unlock(${ALERTS_LOCK_KEY})`;
+		}
+	} finally {
+		lock.release();
+	}
+}
+
+async function steps(deps: AlertsDeps) {
 	const { db, sql, today, send } = deps;
 	const now = deps.now ?? new Date();
 	const errors: string[] = [];

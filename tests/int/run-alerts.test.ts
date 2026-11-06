@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Db } from '../../src/lib/server/db/client.ts';
-import { runAlerts } from '../../src/lib/server/alerts/run-alerts.ts';
+import { ALERTS_LOCK_KEY, runAlerts } from '../../src/lib/server/alerts/run-alerts.ts';
 import type { PushSender } from '../../src/lib/server/alerts/push.ts';
 import { withTestDb, type TestDbContext } from './setup';
 
@@ -76,6 +76,30 @@ describe('runAlerts (fase 10 §7.4)', () => {
 			expect(result.errors).toEqual(['wishlist', 'searches']);
 			expect(await count(ctx)).toBe(2);
 			expect(sent).toHaveLength(1);
+		});
+	});
+
+	it('one alerts step at a time: a second one, while the first runs, does nothing', async () => {
+		await withTestDb(async (ctx) => {
+			await setup(ctx);
+			const holder = await ctx.sql.reserve();
+			try {
+				await holder`SELECT pg_advisory_lock(${ALERTS_LOCK_KEY})`;
+				const { send, sent } = sender();
+				const result = await runAlerts({
+					db: ctx.db as Db,
+					sql: ctx.sql,
+					today: TODAY,
+					now: NOW,
+					send
+				});
+				expect(result.skipped).toBe(true);
+				expect(await count(ctx)).toBe(0);
+				expect(sent).toEqual([]);
+			} finally {
+				await holder`SELECT pg_advisory_unlock(${ALERTS_LOCK_KEY})`;
+				holder.release();
+			}
 		});
 	});
 

@@ -569,7 +569,9 @@ export const notifications = pgTable(
 		kind: text('kind').$type<NotificationPayload['kind']>().notNull(),
 		payload: jsonb('payload').$type<NotificationPayload>().notNull(),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-		readAt: timestamp('read_at', { withTimezone: true })
+		readAt: timestamp('read_at', { withTimezone: true }),
+		/** Già in una push (§7.2): un avviso fatto dopo la push del giorno va in quella del giorno dopo. */
+		pushedAt: timestamp('pushed_at', { withTimezone: true })
 	},
 	(t) => [
 		index('notifications_user_created_idx').on(t.userId, t.createdAt),

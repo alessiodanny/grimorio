@@ -382,6 +382,9 @@ export async function removeWishApi(ctx: MeContext, id: string): Promise<ApiResu
 }
 
 const PUSH_LOCALES = ['it', 'en'];
+/** The push services of the browsers (Chrome, Firefox, Safari, Edge): the worker posts only there. */
+const PUSH_HOSTS =
+	/^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\//;
 
 /**
  * `{ endpoint, keys: { p256dh, auth }, locale }`: this device receives push (fase 10 §7.2), in the
@@ -393,7 +396,7 @@ export async function savePushApi(ctx: MeContext, body: Body): Promise<ApiResult
 	const short = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 200;
 	if (
 		typeof endpoint !== 'string' ||
-		!endpoint.startsWith('https://') ||
+		!PUSH_HOSTS.test(endpoint) ||
 		endpoint.length > 2000 ||
 		!short(p256dh) ||
 		!short(auth) ||

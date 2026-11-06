@@ -2,7 +2,7 @@
  * The alert centre and the push devices in the database (spec fase 10 §7). Every function takes the
  * user id and filters by owner in the same query.
  */
-import { and, count, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sql } from 'drizzle-orm';
 import type postgres from 'postgres';
 import type { Db } from '../db/client.ts';
 import { notifications, pushSubscriptions, users, type NotificationRow } from '../db/schema.ts';
@@ -51,19 +51,30 @@ export interface PushSubscriptionInput {
 	locale: string;
 }
 
+/** Devices per person: past these, the oldest gives way. */
+export const MAX_PUSH_DEVICES = 10;
+
 /** A device turns push on; an endpoint already known goes to whoever saves it now. */
 export async function savePushSubscription(
 	db: Db,
 	userId: string,
 	input: PushSubscriptionInput
 ): Promise<void> {
-	await db
-		.insert(pushSubscriptions)
-		.values({ ...input, userId })
-		.onConflictDoUpdate({
-			target: pushSubscriptions.endpoint,
-			set: { userId, p256dh: input.p256dh, auth: input.auth, locale: input.locale }
-		});
+	await db.transaction(async (tx) => {
+		await tx
+			.insert(pushSubscriptions)
+			.values({ ...input, userId })
+			.onConflictDoUpdate({
+				target: pushSubscriptions.endpoint,
+				set: { userId, p256dh: input.p256dh, auth: input.auth, locale: input.locale }
+			});
+		await tx.execute(sql`
+			DELETE FROM ${pushSubscriptions} WHERE ${pushSubscriptions.userId} = ${userId}
+				AND ${pushSubscriptions.id} NOT IN (
+					SELECT id FROM ${pushSubscriptions} WHERE ${pushSubscriptions.userId} = ${userId}
+					ORDER BY id DESC LIMIT ${MAX_PUSH_DEVICES}
+				)`);
+	});
 }
 
 export async function deletePushSubscription(

@@ -18,5 +18,8 @@ describe('privacy and account copy', () => {
 			expect(it_[key], `it ${key}`).toMatch(/ricerche salvate/i);
 			expect(en[key], `en ${key}`).toMatch(/saved searches/i);
 		}
+		// fase 10 §7.5: what the alert centre keeps
+		expect(it_.privacy_account).toMatch(/avvisi.*90 giorni/i);
+		expect(en.privacy_account).toMatch(/alerts.*90 days/i);
 	});
 });

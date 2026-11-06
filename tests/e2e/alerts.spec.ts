@@ -36,6 +36,12 @@ test('avvisi: campanella, pagina, impostazioni', async ({ page }) => {
 	const bell = page.getByTestId('alert-bell');
 	await expect(bell).toHaveAttribute('aria-label', 'Avvisi: 1 non letto');
 	await expect(bell).toContainText('1');
+	// passing over the bell does not mark the alerts read (no preload of the page)
+	await bell.hover();
+	await page.waitForTimeout(500);
+	await page.reload();
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+	await expect(bell).toHaveAttribute('aria-label', 'Avvisi: 1 non letto');
 	await bell.click();
 	await page.waitForURL('**/it/notifications');
 	await expect(page.getByTestId('alerts')).toContainText(
@@ -44,6 +50,10 @@ test('avvisi: campanella, pagina, impostazioni', async ({ page }) => {
 	await expect(page.getByTestId('alerts')).toContainText('Nuovo');
 	await expect(bell).toHaveAttribute('aria-label', 'Avvisi');
 
+	// moving on inside the site (no full reload), the bell stays at 0
+	await page.getByRole('link', { name: 'Apri la lista dei desideri' }).click();
+	await page.waitForURL('**/it/wishlist');
+	await expect(page.getByTestId('alert-bell')).toHaveAttribute('aria-label', 'Avvisi');
 	await page.goto('/it');
 	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
 	await expect(page.getByTestId('alert-bell')).toHaveAttribute('aria-label', 'Avvisi');

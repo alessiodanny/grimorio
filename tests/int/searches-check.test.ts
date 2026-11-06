@@ -99,6 +99,34 @@ describe('checkSavedSearches (fase 10 §9)', () => {
 		expect(await check()).toMatchObject({ found: 0 });
 	});
 
+	it('a search full of unseen cards keeps the newest 20', async () => {
+		const dragon = await oracle('%dragon%');
+		const s = await search('t:dragon');
+		const old = Array.from({ length: 18 }, (_, i) => ({
+			oracleId: `old${i}`,
+			name: `Old ${i}`,
+			set: 's',
+			cn: String(i),
+			lang: 'en'
+		}));
+		await sqlOf()`UPDATE saved_searches SET new_count = 18, new_cards = ${JSON.stringify(old)}::jsonb WHERE id = ${s.id}`;
+		await arrives(dragon.oracle_id);
+		const fresh = Array.from({ length: 5 }, (_, i) => ({
+			oracleId: `new${i}`,
+			name: `New ${i}`,
+			set: 's',
+			cn: String(i),
+			lang: 'en'
+		}));
+		const find = () => ({ count: 5, cards: fresh });
+		await checkSavedSearches(dbOf(), sqlOf(), { now: NOW, find });
+		const [r] = await sqlOf()<{ new_count: number; new_cards: Array<{ oracleId: string }> }[]>`
+			SELECT new_count, new_cards FROM saved_searches WHERE id = ${s.id}`;
+		expect(r.new_count).toBe(23);
+		expect(r.new_cards).toHaveLength(20);
+		expect(r.new_cards.slice(-5).map((c) => c.oracleId)).toEqual(fresh.map((c) => c.oracleId));
+	});
+
 	it('a broken search, or one that throws, is skipped; the others are checked', async () => {
 		const dragon = await oracle('%dragon%');
 		const broken = await search('t:(');
