@@ -19,6 +19,7 @@ import {
 	smallint,
 	text,
 	timestamp,
+	unique,
 	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
@@ -445,6 +446,45 @@ export const collectionItems = pgTable(
 		check('collection_items_quantity', sql`${t.quantity} BETWEEN 1 AND 9999`)
 	]
 );
+
+/**
+ * Lista dei desideri (spec fase 10 §8): una riga per carta, stampa (NULL: qualsiasi stampa) e finitura,
+ * con le soglie facoltative e lo stato dell'avviso. `triggered_at` è l'ultima volta che una soglia è
+ * scattata: il centro avvisi della parte E parte da lì.
+ */
+export const wishlistItems = pgTable(
+	'wishlist_items',
+	{
+		id: serial('id').primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		oracleId: uuid('oracle_id').notNull(),
+		printingId: uuid('printing_id'),
+		foil: boolean('foil').notNull(),
+		cardName: text('card_name').notNull(),
+		belowCents: integer('below_cents'),
+		dropPercent: smallint('drop_percent'),
+		/** Prezzo CardTrader all'aggiunta, o il primo comparso dopo: la base del calo in percentuale. */
+		baseCents: integer('base_cents'),
+		/** L'ultimo controllo notturno. */
+		priceCents: integer('price_cents'),
+		priceDate: date('price_date', { mode: 'string' }),
+		triggered: boolean('triggered').notNull().default(false),
+		triggeredAt: timestamp('triggered_at', { withTimezone: true }),
+		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		unique('wishlist_items_key_uq')
+			.on(t.userId, t.oracleId, t.printingId, t.foil)
+			.nullsNotDistinct(),
+		check('wishlist_items_below', sql`${t.belowCents} > 0`),
+		check('wishlist_items_drop', sql`${t.dropPercent} BETWEEN 1 AND 90`)
+	]
+);
+
+export type WishlistRow = typeof wishlistItems.$inferSelect;
 
 export type CollectionItemRow = typeof collectionItems.$inferSelect;
 export type NewCollectionItem = typeof collectionItems.$inferInsert;

@@ -167,6 +167,28 @@ describe('account functions', () => {
 		});
 	});
 
+	it('export the wishlist too (fase 10 §8)', async () => {
+		await withTestDb(async (ctx) => {
+			const user = await newUser(ctx, 'alice', 'Alice');
+			await ctx.sql`
+				INSERT INTO wishlist_items (user_id, oracle_id, printing_id, foil, card_name, below_cents, drop_percent)
+				VALUES (${user.id}, gen_random_uuid(), NULL, true, 'Sol Ring', 450, 20)`;
+			const data = await exportUser(ctx.db as Db, user.id);
+			expect(data.wishlist).toEqual([
+				{
+					cardName: 'Sol Ring',
+					printingId: null,
+					set: null,
+					collectorNumber: null,
+					foil: true,
+					belowCents: 450,
+					dropPercent: 20,
+					addedAt: expect.any(String)
+				}
+			]);
+		});
+	});
+
 	it('delete a user with everything, leaving the others alone', async () => {
 		await withTestDb(async (ctx) => {
 			const alice = await newUser(ctx, 'alice', 'Alice');

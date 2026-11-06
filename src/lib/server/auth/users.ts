@@ -7,6 +7,7 @@ import type { Db } from '../db/client.ts';
 import {
 	accounts,
 	collectionItems,
+	wishlistItems,
 	deckCards,
 	decks,
 	feedback,
@@ -152,6 +153,17 @@ export interface UserExport {
 		addedAt: string;
 		updatedAt: string;
 	}>;
+	/** Fase 10 §8: the wishlist, with its thresholds (cents, percent). */
+	wishlist: Array<{
+		cardName: string;
+		printingId: string | null;
+		set: string | null;
+		collectorNumber: string | null;
+		foil: boolean;
+		belowCents: number | null;
+		dropPercent: number | null;
+		addedAt: string;
+	}>;
 	/** Phase 8: the suggestions and reports sent while signed in. */
 	feedback: Array<{
 		createdAt: string;
@@ -209,6 +221,21 @@ export async function exportUser(
 		.leftJoin(printings, eq(printings.id, collectionItems.printingId))
 		.where(eq(collectionItems.userId, userId))
 		.orderBy(collectionItems.cardName, collectionItems.id);
+	const wishRows = await db
+		.select({
+			cardName: wishlistItems.cardName,
+			printingId: wishlistItems.printingId,
+			set: printings.setCode,
+			cn: printings.collectorNumber,
+			foil: wishlistItems.foil,
+			belowCents: wishlistItems.belowCents,
+			dropPercent: wishlistItems.dropPercent,
+			addedAt: wishlistItems.addedAt
+		})
+		.from(wishlistItems)
+		.leftJoin(printings, eq(printings.id, wishlistItems.printingId))
+		.where(eq(wishlistItems.userId, userId))
+		.orderBy(wishlistItems.cardName, wishlistItems.id);
 	const feedbackRows = await db
 		.select()
 		.from(feedback)
@@ -256,6 +283,16 @@ export async function exportUser(
 			quantity: i.quantity,
 			addedAt: i.addedAt.toISOString(),
 			updatedAt: i.updatedAt.toISOString()
+		})),
+		wishlist: wishRows.map((w) => ({
+			cardName: w.cardName,
+			printingId: w.printingId,
+			set: w.set,
+			collectorNumber: w.cn,
+			foil: w.foil,
+			belowCents: w.belowCents,
+			dropPercent: w.dropPercent,
+			addedAt: w.addedAt.toISOString()
 		})),
 		feedback: feedbackRows.map((f) => ({
 			createdAt: f.createdAt.toISOString(),
