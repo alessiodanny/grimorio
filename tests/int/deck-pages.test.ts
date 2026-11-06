@@ -5,7 +5,7 @@ import { deleteUser, signIn } from '../../src/lib/server/auth/users.ts';
 import type { Db } from '../../src/lib/server/db/client.ts';
 import type { SearchIndex } from '../../src/lib/server/index/build.ts';
 import { setItem } from '../../src/lib/server/collection/repo.ts';
-import { createDeck, updateDeck } from '../../src/lib/server/deck/repo.ts';
+import { createDeck, setKey, updateDeck } from '../../src/lib/server/deck/repo.ts';
 import { useSeededDb } from './seed';
 
 const state = vi.hoisted(() => ({
@@ -34,6 +34,7 @@ const importPage = await import('../../src/routes/decks/import/+page.server.ts')
 const deckView = await import('../../src/routes/deck/[id]/[[slug]]/+page.server.ts');
 const editorPage = await import('../../src/routes/deck/[id]/edit/+page.server.ts');
 const exportRoute = await import('../../src/routes/deck/[id]/export/+server.ts');
+const trialRoute = await import('../../src/routes/deck/[id]/prova/+page.server.ts');
 const decksSitemap = await import('../../src/routes/sitemap/decks.xml/+server.ts');
 const sitemapIndex = await import('../../src/routes/sitemap.xml/+server.ts');
 
@@ -374,5 +375,96 @@ describe('decks sitemap', () => {
 		expect(await (await call(decksSitemap.GET, '/sitemap/decks.xml')).text()).not.toContain(
 			open.id
 		);
+	});
+});
+
+describe('/deck/[id]/prova', () => {
+	const row = (
+		name: string,
+		quantity: number,
+		board: 'main' | 'side' | 'commander' | 'maybe' = 'main'
+	) => {
+		const card = state.index!.cards.find((c) => c.name === name)!;
+		return { board, oracleId: card.oracleId, printingId: null, cardName: name, quantity };
+	};
+	const trial = (id: string, viewer: SessionUser | null) =>
+		outcome(() => trialRoute.load(event(`/it/deck/${id}/prova`, viewer, { id }) as never));
+	type Card = { name: string; image: string | null; mana: unknown; key: boolean; quantity: number };
+	type Page = {
+		trial: { cards: Card[]; commanders: Card[]; colors: string[] };
+		copies: number;
+		unknown: number;
+		isOwner: boolean;
+	};
+
+	it('a public deck for anyone: the main deck only, what makes mana, small images', async () => {
+		const alice = await user('alice');
+		const deck = await createDeck(db, alice.id, { name: 'Anelli', visibility: 'public' }, [
+			row('Sol Ring', 4),
+			row('Lightning Bolt', 4),
+			row('Forest', 20),
+			row('Counterspell', 2, 'side'),
+			row('Shivan Dragon', 1, 'maybe')
+		]);
+		if (deck === 'limit') throw new Error('limit');
+		const e = event(`/it/deck/${deck.id}/prova`, null, { id: deck.id });
+		const { value } = await outcome(() => trialRoute.load(e as never));
+		const page = value as Page;
+		expect(page).toMatchObject({ loading: false, isOwner: false, copies: 28, unknown: 0 });
+		expect(page.trial.cards.map((c) => c.name).sort()).toEqual([
+			'Forest',
+			'Lightning Bolt',
+			'Sol Ring'
+		]);
+		const sol = page.trial.cards.find((c) => c.name === 'Sol Ring')!;
+		expect(sol.mana).toEqual({ kind: 'rock', colors: ['C'], amount: 2 });
+		expect(sol.image).toMatch(/\/small\//);
+		expect(page.trial.commanders).toEqual([]);
+		expect(e.headers['cache-control']).toBe('private, no-store');
+	});
+
+	it("somebody else's private deck is a 404", async () => {
+		const alice = await user('alice');
+		const bob = await user('bob');
+		const deck = await createDeck(db, alice.id, { name: 'Segreto' }, [row('Forest', 10)]);
+		if (deck === 'limit') throw new Error('limit');
+		expect(await trial(deck.id, bob)).toEqual({ error: 404 });
+		expect(await trial(deck.id, null)).toEqual({ error: 404 });
+		expect((await trial(deck.id, alice)).value).toMatchObject({ isOwner: true });
+		expect(await trial('nope', alice)).toEqual({ error: 404 });
+	});
+
+	it('stars, the commander aside, cards no longer in the index', async () => {
+		const alice = await user('alice');
+		const gone = '00000000-0000-4000-8000-00000000dead';
+		const deck = await createDeck(db, alice.id, { name: 'Atraxa' }, [
+			row("Atraxa, Praetors' Voice", 1, 'commander'),
+			row('Sol Ring', 1),
+			row('Forest', 30),
+			{ board: 'main', oracleId: gone, printingId: null, cardName: 'Gone', quantity: 3 }
+		]);
+		if (deck === 'limit') throw new Error('limit');
+		await setKey(db, alice.id, deck.id, row('Sol Ring', 1).oracleId, true);
+		const page = (await trial(deck.id, alice)).value as Page;
+		expect(page.trial.commanders.map((c) => c.name)).toEqual(["Atraxa, Praetors' Voice"]);
+		expect(page.trial.commanders[0].key).toBe(false);
+		expect(page.trial.cards.find((c) => c.name === 'Sol Ring')!.key).toBe(true);
+		expect(page.unknown).toBe(3);
+		expect(page.copies).toBe(31);
+		// the colours of the deck: Atraxa's identity
+		expect([...page.trial.colors].sort()).toEqual(['B', 'G', 'U', 'W']);
+	});
+
+	it('a deck with only a sideboard: no cards, no error', async () => {
+		const alice = await user('alice');
+		const deck = await createDeck(db, alice.id, { name: 'Solo side' }, [
+			row('Counterspell', 4, 'side')
+		]);
+		if (deck === 'limit') throw new Error('limit');
+		expect((await trial(deck.id, alice)).value).toMatchObject({
+			copies: 0,
+			unknown: 0,
+			trial: { cards: [], commanders: [], colors: ['C'] }
+		});
 	});
 });

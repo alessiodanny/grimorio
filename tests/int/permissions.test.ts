@@ -172,6 +172,13 @@ const TABLE: Row[] = [
 		expect: ownedDeck
 	},
 	{
+		file: 'deck/[id]/prova/+page.server.ts',
+		handler: 'load',
+		path: (c) => `/it/deck/${c.deckId}/prova`,
+		params: id,
+		expect: ownedDeck
+	},
+	{
 		file: 'deck/[id]/budget/+page.server.ts',
 		handler: 'actions.save',
 		method: 'POST',
