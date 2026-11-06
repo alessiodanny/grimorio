@@ -301,6 +301,27 @@ describe('runPrices', () => {
 		});
 	});
 
+	it('checks the saved searches even when the price sources failed, and survives its failure', async () => {
+		await withImported(async (ctx) => {
+			const events: string[] = [];
+			const result = await run(
+				ctx,
+				{
+					cardmarket: async () => Promise.reject(new Error('down')),
+					cardtrader: createFakeCardTrader({ failAfterProductCalls: 0 })
+				},
+				{
+					savedSearches: async (_db: unknown, _sql: unknown, today: string) => {
+						events.push(`searches ${today}`);
+						throw new Error('boom');
+					}
+				}
+			);
+			expect(events).toEqual([`searches ${TODAY}`]);
+			expect(result.cardmarket.status).toBe('failed');
+		});
+	});
+
 	it('by default writes price_trends from the history', async () => {
 		await withImported(async (ctx) => {
 			await run(ctx, both());
