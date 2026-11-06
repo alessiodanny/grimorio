@@ -1,4 +1,4 @@
-import { eq, getTableColumns, sql } from 'drizzle-orm';
+import { eq, getTableColumns, inArray, sql } from 'drizzle-orm';
 import { directionOf, type PriceTrend, type TrendSource } from '../../prices/history.ts';
 import type { CardFace, IndexedCard, IndexedPrinting, Localized } from '../../query/types.ts';
 import { maskFromLetters } from '../../query/colors.ts';
@@ -446,7 +446,10 @@ function printingColumns() {
  * prezzi dell'ultimo snapshot, e costruisce l'indice. Durante la ricarica notturna l'indice vecchio
  * resta in memoria: meno righe lette, picco di heap più basso.
  */
-export async function loadIndex(db: Db): Promise<SearchIndex> {
+export async function loadIndex(db: Db, opts: { oracleIds?: string[] } = {}): Promise<SearchIndex> {
+	// fase 10 §9: an index of a few cards only (the new ones of the saved searches)
+	const only = opts.oracleIds;
+	if (only && only.length === 0) return buildIndex([], [], new Map());
 	const [oracles, printingRows, priceRows, cmRows, ctRows, trendRows] = await Promise.all([
 		db
 			.select({
@@ -457,6 +460,7 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 				)`
 			})
 			.from(oracleCards)
+			.where(only ? inArray(oracleCards.oracleId, only) : undefined)
 			.orderBy(oracleCards.name),
 		db
 			.select({
@@ -469,7 +473,8 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 				setType: sets.setType
 			})
 			.from(printings)
-			.leftJoin(sets, eq(sets.code, printings.setCode)),
+			.leftJoin(sets, eq(sets.code, printings.setCode))
+			.where(only ? inArray(printings.oracleId, only) : undefined),
 		db
 			.select({
 				printingId: priceSnapshots.printingId,

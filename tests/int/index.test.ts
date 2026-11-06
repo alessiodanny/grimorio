@@ -102,6 +102,24 @@ describe('loadIndex', () => {
 		});
 	});
 
+	it('can be built for a few cards only (fase 10 §9: the new cards)', async () => {
+		await withTestDb(async (ctx) => {
+			expect((await importMini(ctx)).status).toBe('succeeded');
+			const full = await loadIndex(ctx.db);
+			const two = full.cards.slice(0, 2);
+			const small = await loadIndex(ctx.db, { oracleIds: two.map((c) => c.oracleId) });
+			expect(small.cards.map((c) => c.oracleId).sort()).toEqual(two.map((c) => c.oracleId).sort());
+			for (const card of two)
+				expect(
+					small.byOracleId
+						.get(card.oracleId)!
+						.printings.map((p) => p.id)
+						.sort()
+				).toEqual(card.printings.map((p) => p.id).sort());
+			expect((await loadIndex(ctx.db, { oracleIds: [] })).cards).toEqual([]);
+		});
+	});
+
 	it('carries the Cardmarket trend price: plain else foil, a zero trend is no price', async () => {
 		await withTestDb(async (ctx) => {
 			expect((await importMini(ctx)).status).toBe('succeeded');
