@@ -946,5 +946,13 @@
 	"buy_from_wishlist": "Dalla tua lista dei desideri: una copia di ogni carta. Stampa e finitura scelte nella lista non vengono imposte.",
 	"wish_edit": "Modifica",
 	"wish_edit_label": "Modifica nella lista: {what}",
-	"wish_row_other": "Un'altra stampa"
+	"wish_row_other": "Un'altra stampa",
+	"saved_save": "Salva ricerca",
+	"saved_name": "Nome",
+	"saved_submit": "Salva",
+	"saved_done": "Ricerca salvata. La trovi nell'account e in home.",
+	"saved_open_account": "Vai all'account",
+	"saved_invalid": "Questa ricerca non si può salvare: è vuota o ha un errore.",
+	"saved_name_long": "Il nome può avere al massimo 60 caratteri.",
+	"saved_limit": "Hai già {max} ricerche salvate: eliminane una dall'account."
 }

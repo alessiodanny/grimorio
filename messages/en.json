@@ -946,5 +946,13 @@
 	"buy_from_wishlist": "From your wishlist: one copy of each card. The printing and finish chosen in the list are not imposed.",
 	"wish_edit": "Edit",
 	"wish_edit_label": "Edit in the list: {what}",
-	"wish_row_other": "Another printing"
+	"wish_row_other": "Another printing",
+	"saved_save": "Save search",
+	"saved_name": "Name",
+	"saved_submit": "Save",
+	"saved_done": "Search saved. You will find it in your account and on the home page.",
+	"saved_open_account": "Go to the account",
+	"saved_invalid": "This search cannot be saved: it is empty or has an error.",
+	"saved_name_long": "The name can be at most 60 characters.",
+	"saved_limit": "You already have {max} saved searches: delete one from your account."
 }

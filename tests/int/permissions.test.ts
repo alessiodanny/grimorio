@@ -27,7 +27,14 @@ vi.mock('$app/env/private', () => ({
 	TAPPED_FAKE_OAUTH: '1',
 	CARDMARKET_AFFILIATE_PARAMS: undefined,
 	CARDTRADER_AFFILIATE_PARAMS: undefined,
-	ADMIN_ACCOUNTS: undefined
+	ADMIN_ACCOUNTS: undefined,
+	// the search page (fase 10 §9): natural-language mode off
+	ANTHROPIC_API_KEY: undefined,
+	NL_DAILY_BUDGET_USD: undefined,
+	NL_EFFORT: undefined,
+	NL_MODEL: undefined,
+	NL_RATE_LIMIT_PER_HOUR: undefined,
+	TAPPED_FAKE_TRANSLATOR: undefined
 }));
 vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({
@@ -40,7 +47,17 @@ vi.mock('#lib/server/db/index.ts', () => ({
 }));
 
 const ROUTES_DIR = join(import.meta.dirname, '../../src/routes');
-const DIRS = ['account', 'decks', 'deck', 'collection', 'wishlist', 'api/me', 'feedback', 'admin'];
+const DIRS = [
+	'account',
+	'decks',
+	'deck',
+	'collection',
+	'wishlist',
+	'search',
+	'api/me',
+	'feedback',
+	'admin'
+];
 
 /** Route files of accounts and decks, relative to src/routes. */
 function routeFiles(): string[] {
@@ -282,6 +299,21 @@ const TABLE: Row[] = [
 		method: 'POST',
 		path: () => '/it/collection',
 		form: { confirm: 'yes' },
+		expect: own
+	},
+	// saved searches (fase 10 §9): everyone saves for themselves only
+	{
+		file: 'search/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/search?q=t:elf',
+		expect: { anon: 'ok', owner: 'ok', other: 'ok' }
+	},
+	{
+		file: 'search/+page.server.ts',
+		handler: 'actions.save',
+		method: 'POST',
+		path: () => '/it/search',
+		form: { q: 't:elf', name: 'Elfi' },
 		expect: own
 	},
 	// the wishlist is always one's own (fase 10 §8)
