@@ -171,8 +171,8 @@ describe('account functions', () => {
 		await withTestDb(async (ctx) => {
 			const user = await newUser(ctx, 'alice', 'Alice');
 			await ctx.sql`
-				INSERT INTO saved_searches (user_id, name, query, alert, checked_through)
-				VALUES (${user.id}, 'Draghi', 't:dragon', true, '2026-11-06')`;
+				INSERT INTO saved_searches (user_id, name, query, alert)
+				VALUES (${user.id}, 'Draghi', 't:dragon', true)`;
 			const data = await exportUser(ctx.db as Db, user.id);
 			expect(data.savedSearches).toEqual([
 				{ name: 'Draghi', query: 't:dragon', alert: true, createdAt: expect.any(String) }

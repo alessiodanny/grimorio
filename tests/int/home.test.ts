@@ -72,13 +72,8 @@ describe('homeShortcuts', () => {
 			]);
 			expect(shortcuts.collection).toMatchObject({ copies: 3 });
 			// fase 10 §9: the saved searches, with their new cards
-			const saved = await saveSearch(
-				db,
-				r.userId,
-				{ name: 'Draghi', query: 't:dragon' },
-				'2026-11-01'
-			);
-			await saveSearch(db, other.userId, { name: 'Non sue', query: 't:elf' }, '2026-11-01');
+			const saved = await saveSearch(db, r.userId, { name: 'Draghi', query: 't:dragon' });
+			await saveSearch(db, other.userId, { name: 'Non sue', query: 't:elf' });
 			await ctx.sql`UPDATE saved_searches SET new_count = 3 WHERE name = 'Draghi'`;
 			expect((await homeShortcuts(db, index, r.userId)).searches).toEqual([
 				{

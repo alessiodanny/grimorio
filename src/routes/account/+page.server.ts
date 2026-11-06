@@ -72,14 +72,7 @@ export const actions: Actions = {
 		const user = requireUser(locals, url);
 		const form = await request.formData();
 		const id = searchId(form);
-		if (id !== null)
-			await setSearchAlert(
-				db,
-				user.id,
-				id,
-				form.get('alert') === 'on',
-				new Date().toISOString().slice(0, 10)
-			);
+		if (id !== null) await setSearchAlert(db, user.id, id, form.get('alert') === 'on');
 		return { action: 'searchAlert' as const, ok: true };
 	},
 	searchSeen: async ({ locals, url, request }) => {

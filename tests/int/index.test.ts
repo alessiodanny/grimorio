@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { eq, getTableColumns } from 'drizzle-orm';
-import { buildIndex, loadIndex } from '../../src/lib/server/index/build.ts';
+import { buildIndex, loadIndex, loadPriceRows } from '../../src/lib/server/index/build.ts';
 import { runImport } from '../../src/lib/server/import/run-import.ts';
 import { runPrices } from '../../src/lib/server/prices/run-prices.ts';
 import {
@@ -117,6 +117,14 @@ describe('loadIndex', () => {
 						.sort()
 				).toEqual(card.printings.map((p) => p.id).sort());
 			expect((await loadIndex(ctx.db, { oracleIds: [] })).cards).toEqual([]);
+			// and only their prices are read, never the whole price tables
+			const mine = new Set(two.flatMap((c) => c.printings.map((p) => p.id)));
+			const few = await loadPriceRows(
+				ctx.db,
+				two.map((c) => c.oracleId)
+			);
+			expect(few.flat().every((r) => mine.has(r.printingId))).toBe(true);
+			expect((await loadPriceRows(ctx.db)).flat().some((r) => !mine.has(r.printingId))).toBe(true);
 		});
 	});
 

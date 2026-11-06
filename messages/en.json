@@ -380,7 +380,7 @@
 	"account_sessions_help": "Sign out of Tapped on every device you signed in on, this one included.",
 	"account_logout_all": "Sign out everywhere",
 	"account_data_heading": "Your data",
-	"account_data_help": "Download everything we keep about you as a JSON file: account, linked sign-ins, decks and collection.",
+	"account_data_help": "Download everything we keep about you as a JSON file: account, linked sign-ins, decks, collection, wishlist and saved searches.",
 	"account_export": "Download my data",
 	"account_delete_heading": "Delete account",
 	"account_delete_help": "Deletes your account, linked sign-ins, all your decks, your collection, your wishlist and your saved searches right away and for good: public decks will no longer be visible. To keep them, download your data first.",

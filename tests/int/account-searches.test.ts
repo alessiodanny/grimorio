@@ -51,21 +51,16 @@ const event = (viewer: SessionUser, form?: Record<string, string>) => ({
 });
 const row = async (id: number) => {
 	const [r] = await seeded().ctx.sql<
-		{ name: string; alert: boolean; checked_through: string; new_count: number }[]
+		{ name: string; alert: boolean; checked_seq: string; new_count: number }[]
 	>`
-		SELECT name, alert, checked_through::text AS checked_through, new_count FROM saved_searches WHERE id = ${id}`;
+		SELECT name, alert, checked_seq::text AS checked_seq, new_count FROM saved_searches WHERE id = ${id}`;
 	return r;
 };
 
 describe('saved searches in the account (fase 10 §9)', () => {
 	it('lists them with the link to the results and their new cards', async () => {
 		const alice = await user('alice');
-		const saved = await saveSearch(
-			db,
-			alice.id,
-			{ name: 'Draghi', query: 't:dragon c:r' },
-			'2026-11-01'
-		);
+		const saved = await saveSearch(db, alice.id, { name: 'Draghi', query: 't:dragon c:r' });
 		if (saved.result !== 'ok') throw new Error('limit');
 		await seeded().ctx.sql`
 			UPDATE saved_searches SET new_count = 2, new_at = now(),
@@ -88,18 +83,14 @@ describe('saved searches in the account (fase 10 §9)', () => {
 	it("alert on (from today), rename, seen, delete — one's own only", async () => {
 		const alice = await user('alice');
 		const bob = await user('bob');
-		const saved = await saveSearch(
-			db,
-			alice.id,
-			{ name: 'Draghi', query: 't:dragon' },
-			'2026-11-01'
-		);
+		const saved = await saveSearch(db, alice.id, { name: 'Draghi', query: 't:dragon' });
 		if (saved.result !== 'ok') throw new Error('limit');
 		const id = String(saved.id);
-		const today = new Date().toISOString().slice(0, 10);
 
 		await accountPage.actions.searchAlert(event(alice, { id, alert: 'on' }) as never);
-		expect(await row(saved.id)).toMatchObject({ alert: true, checked_through: today });
+		const [{ max }] = await seeded().ctx.sql<{ max: string }[]>`
+			SELECT coalesce(max(seq), 0)::text AS max FROM oracle_first_seen`;
+		expect(await row(saved.id)).toMatchObject({ alert: true, checked_seq: max });
 		await accountPage.actions.searchAlert(event(alice, { id, alert: 'off' }) as never);
 		expect((await row(saved.id)).alert).toBe(false);
 

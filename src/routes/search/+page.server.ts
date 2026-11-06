@@ -49,8 +49,7 @@ export const actions: Actions = {
 			return fail(400, { save: 'invalid' as const });
 		if (typed.length > SEARCH_LIMITS.nameLength) return fail(400, { save: 'name' as const });
 		const name = typed || query.slice(0, SEARCH_LIMITS.nameLength).trim();
-		const today = new Date().toISOString().slice(0, 10);
-		const saved = await saveSearch(db, user.id, { name, query }, today);
+		const saved = await saveSearch(db, user.id, { name, query });
 		if (saved.result === 'limit')
 			return fail(422, { save: 'limit' as const, max: SEARCH_LIMITS.perUser });
 		return { save: 'ok' as const, id: saved.id };

@@ -12,8 +12,6 @@ import {
 import { SEARCH_LIMITS } from '../../src/lib/searches/limits.ts';
 import { withTestDb, type TestDbContext } from './setup';
 
-const TODAY = '2026-11-06';
-
 async function user(ctx: TestDbContext, name: string) {
 	const [{ id }] = await ctx.sql<
 		{ id: string }[]
@@ -27,12 +25,7 @@ describe('saved searches repository (fase 10 §9)', () => {
 			const db = ctx.db as Db;
 			const alice = await user(ctx, 'alice');
 			const bob = await user(ctx, 'bob');
-			const saved = await saveSearch(
-				db,
-				alice,
-				{ name: 'Draghi rossi', query: 't:dragon c:r' },
-				TODAY
-			);
+			const saved = await saveSearch(db, alice, { name: 'Draghi rossi', query: 't:dragon c:r' });
 			if (saved.result !== 'ok') throw new Error('limit');
 			const [row] = await listSearches(db, alice);
 			expect(row).toMatchObject({
@@ -40,14 +33,14 @@ describe('saved searches repository (fase 10 §9)', () => {
 				name: 'Draghi rossi',
 				query: 't:dragon c:r',
 				alert: false,
-				checkedThrough: TODAY,
+				checkedSeq: expect.any(Number),
 				newCount: 0,
 				newCards: []
 			});
 
 			for (const run of [
 				() => renameSearch(db, bob, saved.id, 'Mio'),
-				() => setSearchAlert(db, bob, saved.id, true, TODAY),
+				() => setSearchAlert(db, bob, saved.id, true),
 				() => markSearchSeen(db, bob, saved.id),
 				() => deleteSearch(db, bob, saved.id)
 			])
@@ -55,12 +48,8 @@ describe('saved searches repository (fase 10 §9)', () => {
 			expect(await listSearches(db, alice)).toHaveLength(1);
 
 			expect(await renameSearch(db, alice, saved.id, 'Draghi')).toBe(true);
-			expect(await setSearchAlert(db, alice, saved.id, true, '2026-11-07')).toBe(true);
-			expect((await listSearches(db, alice))[0]).toMatchObject({
-				name: 'Draghi',
-				alert: true,
-				checkedThrough: '2026-11-07'
-			});
+			expect(await setSearchAlert(db, alice, saved.id, true)).toBe(true);
+			expect((await listSearches(db, alice))[0]).toMatchObject({ name: 'Draghi', alert: true });
 
 			await ctx.sql`
 				UPDATE saved_searches SET new_count = 3, new_cards = ${JSON.stringify([{ oracleId: 'x', name: 'X', set: 's', cn: '1', lang: 'en' }])}::jsonb`;
@@ -77,10 +66,8 @@ describe('saved searches repository (fase 10 §9)', () => {
 			const db = ctx.db as Db;
 			const alice = await user(ctx, 'alice');
 			for (let i = 0; i < SEARCH_LIMITS.perUser; i++)
-				expect((await saveSearch(db, alice, { name: `S${i}`, query: 't:elf' }, TODAY)).result).toBe(
-					'ok'
-				);
-			expect(await saveSearch(db, alice, { name: 'Troppe', query: 't:elf' }, TODAY)).toEqual({
+				expect((await saveSearch(db, alice, { name: `S${i}`, query: 't:elf' })).result).toBe('ok');
+			expect(await saveSearch(db, alice, { name: 'Troppe', query: 't:elf' })).toEqual({
 				result: 'limit'
 			});
 			await deleteUser(db, alice);

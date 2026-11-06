@@ -76,8 +76,7 @@ export interface PricesDeps {
 	/** The new cards of the saved searches (fase 10 §9; default `checkSavedSearches`; injectable in the tests). */
 	savedSearches?: (
 		db: Db,
-		sql: postgres.Sql,
-		today: string
+		sql: postgres.Sql
 	) => Promise<{ newOracles: number; searches: number; found: number }>;
 }
 
@@ -298,7 +297,7 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 			}
 			// the new cards of the saved searches (fase 10 §9): they come from the import, so whatever the
 			// price sources did
-			await (deps.savedSearches ?? checkSavedSearches)(db, sql, today).catch((err) =>
+			await (deps.savedSearches ?? checkSavedSearches)(db, sql).catch((err) =>
 				console.error(`Saved searches check failed: ${messageOf(err)}`)
 			);
 			// once a day with the job; a failure here costs only disk space, so it is just logged

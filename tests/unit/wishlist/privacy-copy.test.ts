@@ -6,6 +6,7 @@ import it_ from '../../../messages/it.json';
 describe('privacy and account copy', () => {
 	it('names the wishlist wherever the kept data are listed', () => {
 		for (const key of [
+			'account_data_help',
 			'privacy_account',
 			'privacy_intro_accounts',
 			'privacy_description_accounts',

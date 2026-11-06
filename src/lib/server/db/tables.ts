@@ -105,7 +105,12 @@ export const printings = pgTable(
  */
 export const oracleFirstSeen = pgTable('oracle_first_seen', {
 	oracleId: uuid('oracle_id').primaryKey(),
-	firstSeen: date('first_seen', { mode: 'string' })
+	firstSeen: date('first_seen', { mode: 'string' }),
+	/**
+	 * Cresce a ogni carta registrata: le ricerche salvate ricordano fin dove hanno guardato con questo
+	 * numero, non con una data (un import rifatto a mano dopo il controllo non perde carte).
+	 */
+	seq: bigserial('seq', { mode: 'number' }).notNull()
 });
 
 export const sets = pgTable('sets', {
@@ -500,7 +505,7 @@ export type NewCardRef = { oracleId: string; name: string; set: string; cn: stri
 
 /**
  * Ricerche salvate (spec fase 10 §9): la sintassi già tradotta, un nome, l'avviso delle carte nuove.
- * `checked_through`: le carte comparse fino a quel giorno sono già state guardate. Le carte nuove
+ * `checked_seq`: le carte registrate fino a quel numero sono già state guardate. Le carte nuove
  * trovate restano finché la persona non le segna come viste; `new_at` è l'ultima volta che ne sono
  * state trovate (il centro avvisi della parte E parte da lì).
  */
@@ -514,7 +519,8 @@ export const savedSearches = pgTable(
 		name: text('name').notNull(),
 		query: text('query').notNull(),
 		alert: boolean('alert').notNull().default(false),
-		checkedThrough: date('checked_through', { mode: 'string' }).notNull(),
+		/** Le carte con `oracle_first_seen.seq` fino a questo numero sono già state guardate. */
+		checkedSeq: bigint('checked_seq', { mode: 'number' }).notNull().default(0),
 		newCount: integer('new_count').notNull().default(0),
 		newCards: jsonb('new_cards').$type<NewCardRef[]>().notNull().default([]),
 		newAt: timestamp('new_at', { withTimezone: true }),

@@ -311,13 +311,13 @@ describe('runPrices', () => {
 					cardtrader: createFakeCardTrader({ failAfterProductCalls: 0 })
 				},
 				{
-					savedSearches: async (_db: unknown, _sql: unknown, today: string) => {
-						events.push(`searches ${today}`);
+					savedSearches: async () => {
+						events.push('searches');
 						throw new Error('boom');
 					}
 				}
 			);
-			expect(events).toEqual([`searches ${TODAY}`]);
+			expect(events).toEqual(['searches']);
 			expect(result.cardmarket.status).toBe('failed');
 		});
 	});

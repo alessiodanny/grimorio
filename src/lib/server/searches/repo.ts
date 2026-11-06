@@ -3,21 +3,24 @@
  * owner in the same query: someone else's search is "not found".
  */
 import { and, count, desc, eq, sql } from 'drizzle-orm';
+import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import { SEARCH_LIMITS } from '#lib/searches/limits.ts';
 import type { Db } from '../db/client.ts';
-import { savedSearches, users, type SavedSearchRow } from '../db/schema.ts';
+import { oracleFirstSeen, savedSearches, users, type SavedSearchRow } from '../db/schema.ts';
 
 export type { SavedSearchRow };
 
+/** The last card the import recorded: what a search has «already seen» from now on. */
+const seenSoFar = sql<number>`(SELECT coalesce(max(${oracleFirstSeen.seq}), 0) FROM ${oracleFirstSeen})`;
+
 /**
- * A new saved search, alert off; the cards that show up after `today` will be its new cards.
+ * A new saved search, alert off; the cards the import records from now on will be its new cards.
  * `limit` at `SEARCH_LIMITS.perUser`.
  */
 export async function saveSearch(
 	db: Db,
 	userId: string,
-	input: { name: string; query: string },
-	today: string
+	input: { name: string; query: string }
 ): Promise<{ result: 'ok'; id: number } | { result: 'limit' }> {
 	return db.transaction(async (tx) => {
 		// one creation at a time per user, so two parallel requests cannot pass the limit together
@@ -29,7 +32,7 @@ export async function saveSearch(
 		if (n >= SEARCH_LIMITS.perUser) return { result: 'limit' };
 		const [row] = await tx
 			.insert(savedSearches)
-			.values({ ...input, userId, checkedThrough: today })
+			.values({ ...input, userId, checkedSeq: seenSoFar })
 			.returning({ id: savedSearches.id });
 		return { result: 'ok', id: row.id };
 	});
@@ -48,7 +51,7 @@ async function change(
 	db: Db,
 	userId: string,
 	id: number,
-	set: Partial<typeof savedSearches.$inferInsert>
+	set: PgUpdateSetSource<typeof savedSearches>
 ): Promise<boolean> {
 	const rows = await db
 		.update(savedSearches)
@@ -65,8 +68,8 @@ export const renameSearch = (db: Db, userId: string, id: number, name: string) =
  * The alert on or off. Turned on, it looks only at the cards that show up from now on: the ones
  * that appeared while it was off are not «new» for it.
  */
-export const setSearchAlert = (db: Db, userId: string, id: number, alert: boolean, today: string) =>
-	change(db, userId, id, alert ? { alert, checkedThrough: today } : { alert });
+export const setSearchAlert = (db: Db, userId: string, id: number, alert: boolean) =>
+	change(db, userId, id, alert ? { alert, checkedSeq: seenSoFar } : { alert });
 
 /** «Ho visto»: the new cards found so far are cleared. */
 export const markSearchSeen = (db: Db, userId: string, id: number) =>

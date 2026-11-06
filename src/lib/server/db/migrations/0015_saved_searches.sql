@@ -1,10 +1,16 @@
+CREATE TABLE "oracle_first_seen" (
+	"oracle_id" uuid PRIMARY KEY NOT NULL,
+	"first_seen" date,
+	"seq" bigserial NOT NULL
+);
+--> statement-breakpoint
 CREATE TABLE "saved_searches" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"user_id" uuid NOT NULL,
 	"name" text NOT NULL,
 	"query" text NOT NULL,
 	"alert" boolean DEFAULT false NOT NULL,
-	"checked_through" date NOT NULL,
+	"checked_seq" bigint DEFAULT 0 NOT NULL,
 	"new_count" integer DEFAULT 0 NOT NULL,
 	"new_cards" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"new_at" timestamp with time zone,

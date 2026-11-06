@@ -380,7 +380,7 @@
 	"account_sessions_help": "Esci da Tapped su tutti i dispositivi in cui sei entrato, compreso questo.",
 	"account_logout_all": "Esci da tutti i dispositivi",
 	"account_data_heading": "I tuoi dati",
-	"account_data_help": "Scarica in un file JSON tutto quello che conserviamo su di te: account, accessi collegati, deck e collezione.",
+	"account_data_help": "Scarica in un file JSON tutto quello che conserviamo su di te: account, accessi collegati, deck, collezione, lista dei desideri e ricerche salvate.",
 	"account_export": "Scarica i miei dati",
 	"account_delete_heading": "Cancella l'account",
 	"account_delete_help": "Cancella subito e per sempre l'account, gli accessi collegati, tutti i tuoi deck, la collezione, la lista dei desideri e le ricerche salvate: i deck pubblici non saranno più visibili. Se vuoi tenerli, prima scarica i tuoi dati.",
