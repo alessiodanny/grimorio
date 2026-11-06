@@ -35,7 +35,10 @@ export async function checkWishlist(
 			) ELSE (
 				SELECT min(c.min) FROM printings p
 				JOIN cardtrader_prices_current c ON c.printing_id = p.id AND c.foil = w.foil
+				JOIN sets s ON s.code = p.set_code
 				WHERE p.oracle_id = w.oracle_id AND p.lang = 'en' AND NOT p.digital
+					-- those the index hides: memorabilia, tokens, playtest cards (as wishPrice)
+					AND s.set_type NOT IN ('memorabilia', 'token') AND NOT 'playtest' = ANY(p.promo_types)
 			) END AS price
 		FROM wishlist_items w`;
 	if (rows.length === 0) return { checked: 0, fired: 0, date: today };

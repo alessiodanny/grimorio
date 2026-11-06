@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import en from '../../../messages/en.json';
+import it_ from '../../../messages/it.json';
+
+/** Fase 10 §2: the privacy page and the account page name the wishlist with the other data kept. */
+describe('privacy and account copy', () => {
+	it('names the wishlist wherever the kept data are listed', () => {
+		for (const key of [
+			'privacy_account',
+			'privacy_intro_accounts',
+			'privacy_description_accounts',
+			'account_delete_help'
+		] as const) {
+			expect(it_[key], `it ${key}`).toMatch(/lista dei desideri/i);
+			expect(en[key], `en ${key}`).toMatch(/wishlist/i);
+		}
+	});
+});

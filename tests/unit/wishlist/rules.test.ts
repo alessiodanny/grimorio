@@ -14,7 +14,9 @@ const trend: PriceTrend = { change: 0.2, days: 30, source: 'cardmarket' };
 const en = makePrinting({
 	lang: 'en',
 	ct: 3,
+	ctNonfoil: 3,
 	trendPrice: 3.5,
+	trendPriceNonfoil: 3.5,
 	priceTrend: trend,
 	finishes: ['nonfoil']
 });
@@ -22,12 +24,16 @@ const enFoil = makePrinting({ lang: 'en', ctFoil: 2, trendPriceFoil: 2.2, finish
 const it_ = makePrinting({
 	lang: 'it',
 	ct: 1,
+	ctNonfoil: 1,
 	trendPrice: 1.4,
+	trendPriceNonfoil: 1.4,
 	priceTrend: trend,
 	finishes: ['nonfoil', 'foil']
 });
-const digital = makePrinting({ lang: 'en', ct: 0.5, digital: true });
-const card = makeCard({ printings: [en, enFoil, it_, digital] });
+const digital = makePrinting({ lang: 'en', ct: 0.5, ctNonfoil: 0.5, digital: true });
+// memorabilia (gold borders, square corners): hidden in the index, never «any printing»
+const gold = makePrinting({ lang: 'en', ct: 0.4, ctNonfoil: 0.4, hidden: true });
+const card = makeCard({ printings: [en, enFoil, it_, digital, gold] });
 
 describe('wishPrice', () => {
 	it('any printing: the cheapest English paper printing of that finish, no trend sign', () => {
@@ -41,10 +47,32 @@ describe('wishPrice', () => {
 	});
 
 	it('without a CardTrader price: the Cardmarket trend as a reference', () => {
-		const bare = makePrinting({ lang: 'en', trendPrice: 4.1 });
+		const bare = makePrinting({ lang: 'en', trendPrice: 4.1, trendPriceNonfoil: 4.1 });
 		const other = makeCard({ printings: [bare] });
 		expect(wishPrice(other, null, false)).toMatchObject({ ct: null, cmTrend: 4.1 });
 		expect(wishPrice(other, bare.id, false)).toMatchObject({ ct: null, cmTrend: 4.1 });
+	});
+
+	it('plain means plain: a printing with only foil listings has no plain price, nor a plain trend', () => {
+		const onlyFoil = makePrinting({
+			lang: 'en',
+			ct: 20, // the index's «plain, else foil»
+			ctFoil: 20,
+			ctNonfoil: null,
+			trendPrice: 25,
+			trendPriceFoil: 25,
+			trendPriceNonfoil: null,
+			priceTrend: trend,
+			finishes: ['nonfoil', 'foil']
+		});
+		const other = makeCard({ printings: [onlyFoil] });
+		expect(wishPrice(other, onlyFoil.id, false)).toMatchObject({
+			ct: null,
+			cmTrend: null,
+			trend: null
+		});
+		expect(wishPrice(other, null, false)).toMatchObject({ ct: null, cmTrend: null });
+		expect(wishPrice(other, onlyFoil.id, true)).toMatchObject({ ct: 20, cmTrend: 25 });
 	});
 
 	it('a printing that is not of the card: no price', () => {
@@ -82,6 +110,11 @@ describe('thresholdMet', () => {
 		const below = { belowCents: 500, dropPercent: null, baseCents: null };
 		expect(thresholdMet(below, 499)).toBe(true);
 		expect(thresholdMet(below, 500)).toBe(false);
+	});
+
+	it('a drop of exactly Y% fires (no floating-point rounding)', () => {
+		expect(thresholdMet({ belowCents: null, dropPercent: 80, baseCents: 500 }, 100)).toBe(true);
+		expect(thresholdMet({ belowCents: null, dropPercent: 30, baseCents: 1000 }, 700)).toBe(true);
 	});
 
 	it('a drop of Y% from the base', () => {

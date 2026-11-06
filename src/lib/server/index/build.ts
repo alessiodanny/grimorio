@@ -80,6 +80,8 @@ export type Price = {
 	priceTrendFoil?: PriceTrend | null;
 	trendPrice?: number | null;
 	trendPriceFoil?: number | null;
+	ctNonfoil?: number | null;
+	trendPriceNonfoil?: number | null;
 	cmProduct?: number | null;
 };
 export type PriceMap = Map<string, Price>;
@@ -259,6 +261,8 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		priceTrend: price?.priceTrend ?? null,
 		trendPrice: price?.trendPrice ?? null,
 		trendPriceFoil: price?.trendPriceFoil ?? null,
+		ctNonfoil: price?.ctNonfoil ?? null,
+		trendPriceNonfoil: price?.trendPriceNonfoil ?? null,
 		cmProduct: price?.cmProduct ?? null,
 		priceTrendFoil: price?.priceTrendFoil ?? null,
 		finishes: finishesOf(p.finishes),
@@ -501,7 +505,10 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 				) / 100.0)::float8`,
 				ctFoil: sql<
 					number | null
-				>`(min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil}) / 100.0)::float8`
+				>`(min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil}) / 100.0)::float8`,
+				ctNonfoil: sql<
+					number | null
+				>`(min(${cardtraderPricesCurrent.min}) FILTER (WHERE NOT ${cardtraderPricesCurrent.foil}) / 100.0)::float8`
 			})
 			.from(cardtraderPricesCurrent)
 			.groupBy(cardtraderPricesCurrent.printingId),
@@ -533,11 +540,16 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 			cmFoil: euro(lowFoil),
 			trendPrice: euro(row.trend || trendFoil),
 			trendPriceFoil: euro(trendFoil),
+			trendPriceNonfoil: euro(row.trend || null),
 			cmProduct: row.product
 		});
 	}
 	for (const row of ctRows)
-		Object.assign(entry(row.printingId), { ct: row.ct, ctFoil: row.ctFoil });
+		Object.assign(entry(row.printingId), {
+			ct: row.ct,
+			ctFoil: row.ctFoil,
+			ctNonfoil: row.ctNonfoil
+		});
 	const trends = new Map<string, { normal: PriceTrend | null; foil: PriceTrend | null }>();
 	for (const row of trendRows) {
 		const t = trends.get(row.printingId) ?? { normal: null, foil: null };

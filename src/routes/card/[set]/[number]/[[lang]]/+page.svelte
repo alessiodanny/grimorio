@@ -176,6 +176,7 @@
 					<WishBox
 						oracleId={detail.oracleId}
 						printingId={printing.id}
+						printing={{ set: printing.set, cn: printing.cn, lang: printing.lang }}
 						finishes={data.wishFinishes}
 						initial={data.wishes}
 					/>

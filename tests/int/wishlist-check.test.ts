@@ -97,6 +97,25 @@ describe('checkWishlist', () => {
 		expect((await row(id)).price_cents).toBe(250);
 	});
 
+	it('any printing: never a memorabilia printing (gold borders, square corners)', async () => {
+		const { en } = await pair();
+		const [gold] = await sqlOf()<{ id: string; set: string; type: string }[]>`
+			SELECT p.id, p.set_code AS set, s.set_type AS type FROM printings p JOIN sets s ON s.code = p.set_code
+			WHERE p.oracle_id = ${en.oracleId} AND p.lang = 'en' AND p.id <> ${en.id} AND NOT p.digital
+			LIMIT 1`;
+		if (!gold) throw new Error('the seed needs a second English printing of the card');
+		await sqlOf()`UPDATE sets SET set_type = 'memorabilia' WHERE code = ${gold.set}`;
+		try {
+			const id = await wish(en.oracleId, null, { below: 200 });
+			await ct(gold.id, 100);
+			await ct(en.id, 250);
+			expect(await checkWishlist(sqlOf(), TODAY, NOW)).toMatchObject({ fired: 0 });
+			expect((await row(id)).price_cents).toBe(250);
+		} finally {
+			await sqlOf()`UPDATE sets SET set_type = ${gold.type} WHERE code = ${gold.set}`;
+		}
+	});
+
 	it('the first price after adding becomes the base of the drop', async () => {
 		const { en } = await pair();
 		const id = await wish(en.oracleId, en.id, { drop: 20 });

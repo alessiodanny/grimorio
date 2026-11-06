@@ -29,6 +29,12 @@ export interface IndexedPrinting {
 	trendPrice: number | null;
 	/** Trend Cardmarket della versione foil. */
 	trendPriceFoil: number | null;
+	/**
+	 * Minimo CardTrader e trend Cardmarket della sola versione normale (fase 10 §8): mai il foil al suo
+	 * posto, come invece fanno `ct` e `trendPrice`.
+	 */
+	ctNonfoil: number | null;
+	trendPriceNonfoil: number | null;
 	/** Prodotto Cardmarket della stampa (quello dei prezzi di oggi), o null senza prezzi Cardmarket. */
 	cmProduct: number | null;
 	/** Tendenza a 30 giorni della stessa finitura di `cm` (fase 10 §4): foil quando `cm` è il minimo foil. */

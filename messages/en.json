@@ -383,13 +383,13 @@
 	"account_data_help": "Download everything we keep about you as a JSON file: account, linked sign-ins, decks and collection.",
 	"account_export": "Download my data",
 	"account_delete_heading": "Delete account",
-	"account_delete_help": "Deletes your account, linked sign-ins, all your decks and your collection right away and for good: public decks will no longer be visible. To keep them, download your data first.",
+	"account_delete_help": "Deletes your account, linked sign-ins, all your decks, your collection and your wishlist right away and for good: public decks will no longer be visible. To keep them, download your data first.",
 	"account_delete_confirm": "I understand: delete my account and all my data",
 	"account_delete": "Delete account",
 	"account_delete_error": "Tick the confirmation to delete the account.",
 	"account_deleted": "Account deleted, with all your data.",
-	"privacy_description_accounts": "What data Tapped handles when you use it: no tracking cookies, no visit statistics; with an account, only what your decks and collection need.",
-	"privacy_intro_accounts": "Tapped is a search engine for Magic cards. It works without an account; if you sign in, we keep only what your decks and collection need. We use no tracking cookies and collect no visit statistics. We never sell or share data with anyone.",
+	"privacy_description_accounts": "What data Tapped handles when you use it: no tracking cookies, no visit statistics; with an account, only what your decks, collection and wishlist need.",
+	"privacy_intro_accounts": "Tapped is a search engine for Magic cards. It works without an account; if you sign in, we keep only what your decks, collection and wishlist need. We use no tracking cookies and collect no visit statistics. We never sell or share data with anyone.",
 	"privacy_account_heading": "Account",
 	"privacy_account": "If you sign in with Google or Discord, we receive an identifier and the name of your account; we do not ask for your email. We keep your display name, linked sign-ins, your decks, your collection (cards, printings, quantities, finish, language and condition), your wishlist (cards, printings, finish and price thresholds) and your sessions (the session code only as a hash), with no IP address. Files you import into the collection are read and thrown away: we do not keep them. The tapped_session cookie is technical: it only keeps you signed in and needs no consent. We process this data to provide the service you asked for. Public decks are visible to everyone together with your display name; only you see your collection. From the Account page you can download all your data and delete your account, right away; backup copies expire within 14 days.",
 	"decks_title": "My decks",
@@ -943,5 +943,8 @@
 	"wishlist_edit_label": "Edit the thresholds of {name}",
 	"wishlist_remove_label": "Remove {name} from the list",
 	"wishlist_invalid": "Invalid threshold: write a price like 4.50 and a whole percentage from 1 to 90.",
-	"buy_from_wishlist": "From your wishlist: one copy of each card. The printing and finish chosen in the list are not imposed."
+	"buy_from_wishlist": "From your wishlist: one copy of each card. The printing and finish chosen in the list are not imposed.",
+	"wish_edit": "Edit",
+	"wish_edit_label": "Edit in the list: {what}",
+	"wish_row_other": "Another printing"
 }

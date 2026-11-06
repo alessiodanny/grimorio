@@ -20,11 +20,19 @@ export interface WishPrice {
 const hasFoil = (p: IndexedPrinting) =>
 	p.finishes.includes('foil') || p.finishes.includes('etched');
 const hasNonfoil = (p: IndexedPrinting) => p.finishes.includes('nonfoil');
-const ctOf = (p: IndexedPrinting, foil: boolean) => (foil ? p.ctFoil : p.ct);
-const trendOf = (p: IndexedPrinting, foil: boolean) => (foil ? p.trendPriceFoil : p.trendPrice);
-/** «Any printing» looks at the English paper printings only (§8). */
+// plain means plain: `ct` and `trendPrice` fall back to the foil prices, the wishlist never does
+const ctOf = (p: IndexedPrinting, foil: boolean) => (foil ? p.ctFoil : p.ctNonfoil);
+const trendOf = (p: IndexedPrinting, foil: boolean) =>
+	foil ? p.trendPriceFoil : p.trendPriceNonfoil;
+/** The 30-day sign of that finish's Cardmarket price (`priceTrend` follows the plain one when it exists). */
+const signOf = (p: IndexedPrinting, foil: boolean) =>
+	(foil ? p.priceTrendFoil : p.trendPriceNonfoil !== null ? p.priceTrend : null) ?? null;
+/**
+ * «Any printing» looks at the English paper printings only (§8), and never at those the index hides
+ * (memorabilia with gold borders or square corners, tokens, playtest cards).
+ */
 const englishPaper = (card: IndexedCard) =>
-	card.printings.filter((p) => p.lang === 'en' && !p.digital);
+	card.printings.filter((p) => p.lang === 'en' && !p.digital && !p.hidden);
 
 const minBy = <T>(items: T[], value: (item: T) => number | null): T | null => {
 	let best: T | null = null;
@@ -43,7 +51,7 @@ export function wishPrice(card: IndexedCard, printingId: string | null, foil: bo
 		return {
 			ct: ctOf(p, foil),
 			cmTrend: trendOf(p, foil),
-			trend: (foil ? p.priceTrendFoil : p.priceTrend) ?? null,
+			trend: signOf(p, foil),
 			printing: p
 		};
 	}
@@ -87,7 +95,8 @@ export function thresholdMet(t: Thresholds, priceCents: number): boolean {
 	return (
 		t.dropPercent !== null &&
 		t.baseCents !== null &&
-		priceCents <= t.baseCents * (1 - t.dropPercent / 100)
+		// in whole numbers: a drop of exactly Y% fires
+		priceCents * 100 <= t.baseCents * (100 - t.dropPercent)
 	);
 }
 

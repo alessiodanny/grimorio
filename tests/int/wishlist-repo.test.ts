@@ -5,6 +5,7 @@ import {
 	listWishlist,
 	removeWish,
 	saveWish,
+	updateThresholds,
 	wishesOfOracle,
 	type WishInput
 } from '../../src/lib/server/wishlist/repo.ts';
@@ -59,6 +60,24 @@ describe('wishlist repository', () => {
 			await saveWish(db, alice, wish({ printingId: null, foil: true }));
 			expect(await listWishlist(db, alice)).toHaveLength(3);
 			expect(await wishesOfOracle(db, alice, BOLT)).toHaveLength(3);
+		});
+	});
+
+	it('saving the same thresholds again does not arm the alert again; changing them does', async () => {
+		await withTestDb(async (ctx) => {
+			const db = ctx.db as Db;
+			const alice = await user(ctx, 'alice');
+			const saved = await saveWish(db, alice, wish());
+			if (saved.result !== 'ok') throw new Error('limit');
+			await ctx.sql`UPDATE wishlist_items SET triggered = true`;
+			await saveWish(db, alice, wish());
+			expect((await listWishlist(db, alice))[0].triggered).toBe(true);
+			expect(
+				await updateThresholds(db, alice, saved.id, { belowCents: 200, dropPercent: null })
+			).toBe(true);
+			expect((await listWishlist(db, alice))[0].triggered).toBe(true);
+			await updateThresholds(db, alice, saved.id, { belowCents: 150, dropPercent: null });
+			expect((await listWishlist(db, alice))[0].triggered).toBe(false);
 		});
 	});
 

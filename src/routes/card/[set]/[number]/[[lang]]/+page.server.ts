@@ -71,15 +71,21 @@ async function collectionOf(userId: string, oracleId: string, printingId: string
 	};
 }
 
+/** The rows of this card; a row of a given printing carries its set and number for the label. */
 async function wishesOf(userId: string, oracleId: string) {
+	const card = getIndex()?.byOracleId.get(oracleId);
 	return (await wishesOfOracle(db, userId, oracleId)).map(
-		({ id, printingId, foil, belowCents, dropPercent }) => ({
-			id,
-			printingId,
-			foil,
-			belowCents,
-			dropPercent
-		})
+		({ id, printingId, foil, belowCents, dropPercent }) => {
+			const p = printingId ? card?.printings.find((x) => x.id === printingId) : undefined;
+			return {
+				id,
+				printingId,
+				printing: p ? { set: p.set, cn: p.cn, lang: p.lang } : null,
+				foil,
+				belowCents,
+				dropPercent
+			};
+		}
 	);
 }
 

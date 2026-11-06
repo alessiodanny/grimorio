@@ -9,6 +9,15 @@ import { WISHLIST_LIMITS } from './limits.ts';
 
 export type { WishlistRow };
 
+/**
+ * The alert stays fired when the thresholds stay the same, and is armed again when one changes:
+ * saving the same thresholds never makes it fire twice.
+ */
+const stillTriggered = (belowCents: number | null, dropPercent: number | null) =>
+	sql<boolean>`${wishlistItems.triggered}
+		AND ${wishlistItems.belowCents} IS NOT DISTINCT FROM ${belowCents}::int
+		AND ${wishlistItems.dropPercent} IS NOT DISTINCT FROM ${dropPercent}::smallint`;
+
 export interface WishInput {
 	oracleId: string;
 	/** null: any printing. */
@@ -55,7 +64,7 @@ export async function saveWish(
 					belowCents: input.belowCents,
 					dropPercent: input.dropPercent,
 					baseCents: sql`coalesce(${wishlistItems.baseCents}, ${input.baseCents})`,
-					triggered: false,
+					triggered: stillTriggered(input.belowCents, input.dropPercent),
 					updatedAt: new Date()
 				})
 				.where(eq(wishlistItems.id, existing.id));
@@ -109,7 +118,11 @@ export async function updateThresholds(
 ): Promise<boolean> {
 	const rows = await db
 		.update(wishlistItems)
-		.set({ ...thresholds, triggered: false, updatedAt: new Date() })
+		.set({
+			...thresholds,
+			triggered: stillTriggered(thresholds.belowCents, thresholds.dropPercent),
+			updatedAt: new Date()
+		})
 		.where(and(eq(wishlistItems.id, id), eq(wishlistItems.userId, userId)))
 		.returning({ id: wishlistItems.id });
 	return rows.length === 1;

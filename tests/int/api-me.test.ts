@@ -274,8 +274,8 @@ describe('wishlist API (fase 10 §8)', () => {
 			const alice = await ctxFor(ctx, 'alice');
 			const bolt = oracle('Lightning Bolt');
 			const printing = bolt.printings.find((p) => p.finishes.includes('nonfoil'))!;
-			const before = printing.ct;
-			printing.ct = 1.25;
+			const before = printing.ctNonfoil;
+			printing.ctNonfoil = 1.25;
 			try {
 				const body = {
 					oracleId: bolt.oracleId,
@@ -293,7 +293,7 @@ describe('wishlist API (fase 10 §8)', () => {
 				expect(await saveWishApi(alice, { ...body, below: '', drop: '20' })).toEqual(saved);
 				expect(await wishRows(ctx)).toMatchObject([{ below_cents: null, drop_percent: 20 }]);
 			} finally {
-				printing.ct = before;
+				printing.ctNonfoil = before;
 			}
 		});
 	});

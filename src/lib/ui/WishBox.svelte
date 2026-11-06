@@ -3,6 +3,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { localized } from './localized.ts';
+	import { cardPath } from './results.ts';
 	import { useToasts } from './toast.svelte.ts';
 
 	/**
@@ -13,6 +14,8 @@
 	type Wish = {
 		id: number;
 		printingId: string | null;
+		/** Set and number of the row's printing (null: any printing). */
+		printing: { set: string; cn: string; lang: string } | null;
 		foil: boolean;
 		belowCents: number | null;
 		dropPercent: number | null;
@@ -21,11 +24,14 @@
 	let {
 		oracleId,
 		printingId,
+		printing,
 		finishes,
 		initial
 	}: {
 		oracleId: string;
 		printingId: string;
+		/** The printing of this page. */
+		printing: { set: string; cn: string; lang: string };
 		finishes: { here: Finishes; any: Finishes };
 		initial: Wish[];
 	} = $props();
@@ -52,7 +58,14 @@
 		(cents / 100).toFixed(2).replace('.', getLocale() === 'it' ? ',' : '.');
 	const describe = (r: Wish) =>
 		[
-			r.printingId === null ? m.wish_row_any() : m.wish_row_this(),
+			// a row of another printing says which one: it is not «this printing» here
+			r.printingId === null
+				? m.wish_row_any()
+				: r.printingId === printingId
+					? m.wish_row_this()
+					: r.printing
+						? `${r.printing.set.toUpperCase()} ${r.printing.cn} · ${r.printing.lang.toUpperCase()}`
+						: m.wish_row_other(),
 			r.foil ? m.finish_foil() : m.finish_nonfoil(),
 			...(r.belowCents !== null
 				? [m.wish_below_value({ price: money.format(r.belowCents / 100) })]
@@ -71,6 +84,13 @@
 
 	// the thresholds of a row already in the list, from the start
 	fill();
+
+	/** «Modifica» on a row of this page: the form switches to it, with its thresholds. */
+	function edit(row: Wish) {
+		scope = row.printingId === null ? 'any' : 'here';
+		foil = row.foil;
+		fill();
+	}
 
 	async function save() {
 		if (busy) return;
@@ -100,6 +120,7 @@
 			const row: Wish = {
 				id,
 				printingId: target,
+				printing: target === null ? null : printing,
 				foil,
 				belowCents:
 					belowText === null ? null : Math.round(Number(belowText.replace(',', '.')) * 100),
@@ -147,6 +168,21 @@
 			{#each rows as row (row.id)}
 				<li class="flex flex-wrap items-center gap-2">
 					<span>{describe(row)}</span>
+					{#if row.printingId === null || row.printingId === printingId}
+						<button
+							type="button"
+							class="text-xs text-text-2 underline hover:text-accent"
+							aria-label={m.wish_edit_label({ what: describe(row) })}
+							onclick={() => edit(row)}>{m.wish_edit()}</button
+						>
+					{:else if row.printing}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() in localized -->
+						<a
+							class="text-xs text-text-2 underline hover:text-accent"
+							aria-label={m.wish_edit_label({ what: describe(row) })}
+							href={resolve(localized(cardPath(row.printing)))}>{m.wish_edit()}</a
+						>
+					{/if}
 					<button
 						type="button"
 						class="text-xs text-text-2 underline hover:text-accent"

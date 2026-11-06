@@ -25,6 +25,26 @@ test('lista dei desideri: Desidero, soglie, modifica, acquisto, rimozione', asyn
 	await expect(box.getByText('Nella tua lista dei desideri')).toBeVisible();
 	await expect(box.getByText(/Questa stampa · Normale · Sotto 100,00/)).toBeVisible();
 
+	// on another printing's page the row says which printing it is, and links to it
+	const other = page
+		.getByRole('region', { name: 'Stampe' })
+		.locator('a[href*="/it/card/"]:not([href*="/fdc/163"])')
+		.first();
+	await other.click();
+	await page.waitForURL(
+		(url) => url.pathname.startsWith('/it/card/') && !url.pathname.includes('/fdc/163')
+	);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+	const there = page.getByRole('region', { name: 'Desidero' });
+	await expect(there.getByText(/FDC 163 · EN · Normale · Sotto 100,00/)).toBeVisible();
+	await expect(there.getByText(/^Questa stampa ·/)).toHaveCount(0);
+	await expect(there.getByRole('link', { name: /Modifica nella lista: FDC 163/ })).toHaveAttribute(
+		'href',
+		/\/it\/card\/fdc\/163$/
+	);
+	await page.goto(CARD);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+
 	// from the user menu
 	await page.getByLabel('Menu di Desideri').click();
 	await page.getByRole('link', { name: 'Lista dei desideri', exact: true }).click();

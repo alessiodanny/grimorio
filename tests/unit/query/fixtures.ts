@@ -24,6 +24,8 @@ export function makePrinting(partial: Partial<IndexedPrinting> = {}): IndexedPri
 		priceTrendFoil: null,
 		trendPrice: null,
 		trendPriceFoil: null,
+		ctNonfoil: null,
+		trendPriceNonfoil: null,
 		cmProduct: null,
 		finishes: ['nonfoil'],
 		image: null,

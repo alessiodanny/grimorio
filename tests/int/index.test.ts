@@ -118,6 +118,19 @@ describe('loadIndex', () => {
 			expect(of(a.id)).toMatchObject({ trendPrice: 1.5, trendPriceFoil: 4, cmProduct: a.product });
 			expect(of(b.id)).toMatchObject({ trendPrice: 3, trendPriceFoil: 3 });
 			expect(of(c.id)).toMatchObject({ trendPrice: null, trendPriceFoil: null });
+			// fase 10 §8: the plain prices on their own, never the foil one in their place
+			expect(of(a.id)).toMatchObject({ trendPriceNonfoil: 1.5 });
+			expect(of(b.id)).toMatchObject({ trendPriceNonfoil: null });
+			await ctx.sql`DELETE FROM cardtrader_prices_current WHERE printing_id = ${c.id}`;
+			await ctx.sql`
+				INSERT INTO cardtrader_prices_current (printing_id, foil, min, count, blueprint_id, date)
+				VALUES (${c.id}, true, 2000, 1, 1, ${TODAY})`;
+			const again = (await loadIndex(ctx.db)).cards.flatMap((card) => card.printings);
+			expect(again.find((p) => p.id === c.id)).toMatchObject({
+				ct: 20,
+				ctFoil: 20,
+				ctNonfoil: null
+			});
 			// a printing without current Cardmarket prices has no product here
 			expect(all.find((p) => p.cmProduct === null)).toBeDefined();
 		});

@@ -109,11 +109,19 @@ describe('card page: in your wishlist (fase 10 §8)', () => {
 			{
 				id: expect.any(Number),
 				printingId: here.id,
+				printing: { set: 'fdc', cn: '163', lang: 'en' },
 				foil: false,
 				belowCents: 450,
 				dropPercent: null
 			},
-			{ id: expect.any(Number), printingId: null, foil: true, belowCents: null, dropPercent: 20 }
+			{
+				id: expect.any(Number),
+				printingId: null,
+				printing: null,
+				foil: true,
+				belowCents: null,
+				dropPercent: 20
+			}
 		]);
 		expect((await load(null)).wishes).toBeNull();
 	});

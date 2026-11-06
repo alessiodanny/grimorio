@@ -103,8 +103,13 @@ describe('/wishlist', () => {
 		const printing = bolt().printings.find(
 			(p) => p.lang === 'en' && p.finishes.includes('nonfoil')
 		)!;
-		const before = { ct: printing.ct, trend: printing.priceTrend };
-		printing.ct = 1.2;
+		const before = {
+			ct: printing.ctNonfoil,
+			cm: printing.trendPriceNonfoil,
+			trend: printing.priceTrend
+		};
+		printing.ctNonfoil = 1.2;
+		printing.trendPriceNonfoil = 1.5;
 		printing.priceTrend = { change: 0.25, days: 30, source: 'cardmarket' };
 		try {
 			await saveWish(db, alice.id, wishRow({ printingId: printing.id, belowCents: 450 }));
@@ -132,7 +137,8 @@ describe('/wishlist', () => {
 				trend: { change: 0.25 }
 			});
 		} finally {
-			printing.ct = before.ct;
+			printing.ctNonfoil = before.ct;
+			printing.trendPriceNonfoil = before.cm;
 			printing.priceTrend = before.trend;
 		}
 	});
