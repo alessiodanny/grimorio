@@ -28,6 +28,9 @@ const PRICES: Readonly<Record<string, { input: number; output: number; cacheRead
 };
 const CACHE_WRITE_FACTOR = 1.25;
 
+/** Whether `model` has a known price (only those can be configured, here and in the scan). */
+export const knownModel = (model: string): boolean => PRICES[model] !== undefined;
+
 const DEFAULTS = {
 	model: 'claude-haiku-5-5',
 	effort: 'low' as NlEffort,
