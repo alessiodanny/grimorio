@@ -43,7 +43,13 @@
 			>
 		</p>
 	{:else}
-		<form method="POST" action="?/save" use:enhance class="mt-2 flex flex-wrap items-end gap-2">
+		<!-- the query stays in the URL: the page comes back with the same results -->
+		<form
+			method="POST"
+			action={`?q=${encodeURIComponent(q)}&/save`}
+			use:enhance
+			class="mt-2 flex flex-wrap items-end gap-2"
+		>
 			<input type="hidden" name="q" value={q} />
 			<label class="flex flex-col gap-1 text-xs text-text-2">
 				{m.saved_name()}
