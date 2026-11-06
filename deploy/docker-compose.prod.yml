@@ -46,6 +46,10 @@ services:
       NL_EFFORT: ${NL_EFFORT:-}
       NL_RATE_LIMIT_PER_HOUR: ${NL_RATE_LIMIT_PER_HOUR:-}
       NL_DAILY_BUDGET_USD: ${NL_DAILY_BUDGET_USD:-}
+      # Card scan (fase 10 parte H): same key; defaults in src/lib/server/scan/config.ts.
+      SCAN_MODEL: ${SCAN_MODEL:-}
+      SCAN_EFFORT: ${SCAN_EFFORT:-}
+      SCAN_DAILY_BUDGET_USD: ${SCAN_DAILY_BUDGET_USD:-}
       # Sign-in (phase 4): a provider shows up only with both its id and secret; none = no sign-in.
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}

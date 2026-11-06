@@ -13,9 +13,11 @@
 
 	let video: HTMLVideoElement | undefined = $state();
 	let guide: HTMLDivElement | undefined = $state();
-	let stream: MediaStream | null = null;
+	let stream: MediaStream | null = $state.raw(null);
 	let status: 'off' | 'starting' | 'on' | 'unavailable' = $state('off');
 	let flash = $state(false);
+	// «Scatta» waits for the first frame: before it the video has no size and nothing to shoot
+	let ready = $state(false);
 
 	async function start() {
 		if (!navigator.mediaDevices?.getUserMedia) {
@@ -37,6 +39,7 @@
 	function stop() {
 		stream?.getTracks().forEach((track) => track.stop());
 		stream = null;
+		ready = false;
 		status = 'off';
 	}
 
@@ -96,6 +99,7 @@
 			class="h-full w-full object-cover"
 			playsinline
 			muted
+			onplaying={() => (ready = true)}
 			aria-label={m.scan_camera_label()}
 		></video>
 		<div class="pointer-events-none absolute inset-0 flex items-center justify-center">
@@ -110,7 +114,7 @@
 		<button
 			type="button"
 			class="rounded-full bg-accent px-8 py-3 text-lg font-semibold text-bg hover:opacity-90"
-			disabled={status !== 'on'}
+			disabled={status !== 'on' || !ready}
 			onclick={shoot}>{m.scan_shoot()}</button
 		>
 		<button type="button" class="text-sm text-text-2 underline hover:text-accent" onclick={stop}

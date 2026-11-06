@@ -152,7 +152,7 @@
 	<div class="min-w-0 flex-1">
 		<div class="flex flex-wrap items-baseline gap-x-2">
 			<p class="font-medium" data-testid="scan-row-name">
-				{c?.name ?? row.readName ?? m.scan_reading_name({ n: number })}
+				{c?.name ?? row.candidates[0]?.name ?? row.readName ?? m.scan_reading_name({ n: number })}
 			</p>
 			{#if c?.printedName}<p class="text-sm text-text-2">{c.printedName}</p>{/if}
 			{#if c}<p class="text-xs text-text-2 tabular-nums">{label(c)}</p>{/if}

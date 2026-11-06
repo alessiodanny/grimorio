@@ -521,6 +521,32 @@ chiave nuova ognuno dovrebbe riattivare le notifiche dall'account. Per rilanciar
 docker compose -f deploy/docker-compose.prod.yml exec worker node /app/worker/alerts.ts
 ```
 
+## 14. Scansione delle carte
+
+La pagina «Scansiona» (`/scan`) riconosce le carte da foto: il browser rimpicciolisce la foto e la manda all'`app`, che
+la fa leggere a Claude con la stessa `ANTHROPIC_API_KEY` della ricerca in linguaggio naturale e sceglie la stampa
+nell'indice delle carte. Senza chiave la pagina dice che la scansione non è disponibile. Le foto non si salvano, né su
+disco né nei log.
+
+Variabili facoltative in `deploy/.env` (vuote = predefinite):
+
+```env
+SCAN_MODEL=              # claude-haiku-5-5; solo modelli con un prezzo noto
+SCAN_EFFORT=             # low
+SCAN_DAILY_BUDGET_USD=   # 1: raggiunto, la scansione si ferma fino a mezzanotte UTC
+```
+
+Ogni persona può scansionare 300 foto al giorno. Il registro delle letture (esito, token, costo, senza foto né utente)
+resta 180 giorni; il conteggio delle foto di oggi si cancella con il job dei prezzi della notte dopo.
+
+**Verifica della precisione.** Prima di cambiare modello o istruzione, si misura su una raccolta di foto vere tenuta
+**fuori dal repository**: una cartella con le foto e `answers.json` (`[{ "file", "set", "number", "lang", "foil" }]`).
+
+```sh
+pnpm scan:eval --dir ~/tapped-foto --check   # gratis: controlla le risposte e scrive answers-check.md
+pnpm scan:eval --dir ~/tapped-foto           # spende credito: le quattro misure con le soglie
+```
+
 ## Note di sicurezza
 
 - `deploy/.env` contiene password e chiavi: `chmod 600`, mai nel repository (è già in `.gitignore`).
