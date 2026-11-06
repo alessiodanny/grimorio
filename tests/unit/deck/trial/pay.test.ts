@@ -52,6 +52,23 @@ describe('payWith', () => {
 		expect(pay({ X: 1 }, []).ok).toBe(true);
 	});
 
+	it('finds a way to pay when the first choice would block another symbol', () => {
+		// {W} must not take the W/U land: only it can pay {U}
+		expect(
+			pay({ W: 1, U: 1 }, [
+				['W', 'U'],
+				['W', 'B']
+			])
+		).toEqual({ ok: true, used: [true, true] });
+		expect(pay({ W: 1, U: 1, '1': 1 }, [['W', 'U'], ['W', 'B'], ['C']]).ok).toBe(true);
+		expect(
+			pay({ 'W/U': 1, W: 1 }, [
+				['U', 'B'],
+				['W', 'R']
+			]).ok
+		).toBe(true);
+	});
+
 	it('skips the sources already spent this turn', () => {
 		const units: ManaColor[][] = [['G'], ['G']];
 		const used = [true, false];

@@ -97,6 +97,16 @@ describe('deck API', () => {
 				status: 422,
 				body: { error: { code: 'limit' } }
 			});
+			// lands are never key cards (fase 10 §6.3: the trial page offers only spells)
+			const forest = oracle('Forest');
+			await setCardApi(alice, id, { board: 'main', oracleId: forest.oracleId, quantity: 10 });
+			expect(await setKeyApi(alice, id, { oracleId: forest.oracleId, key: true })).toMatchObject({
+				status: 400,
+				body: { error: { code: 'invalid' } }
+			});
+			expect(
+				await setKeyApi({ ...alice, index: null }, id, { oracleId: names[0].oracleId, key: false })
+			).toMatchObject({ status: 503 });
 			// the row the editor gets back carries the star
 			expect(
 				await setCardApi(alice, id, { board: 'main', oracleId: names[0].oracleId, quantity: 2 })

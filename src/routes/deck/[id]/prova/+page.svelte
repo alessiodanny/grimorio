@@ -160,7 +160,7 @@
 			</ul>
 			<h3 class="mt-4 text-sm font-semibold">{m.trial_mana_heading()}</h3>
 			<ul class="mt-1 text-sm" data-testid="trial-mana">
-				{#each manaCards as { card, label } (card.oracleId)}
+				{#each manaCards as { card, label }, i (i)}
 					<li><span class="font-medium">{card.name}</span>: {label}</li>
 				{:else}
 					<li class="text-text-2">{m.trial_mana_none()}</li>

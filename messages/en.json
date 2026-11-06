@@ -896,5 +896,7 @@
 	"trial_odds_never": "never",
 	"trial_odds_always": "always",
 	"trial_odds_rare": "less than 1 in 20",
-	"trial_odds_almost": "almost always"
+	"trial_odds_almost": "almost always",
+	"trial_odds_hands_one": "1 hand in {n}",
+	"trial_odds_games_one": "1 game in {n}"
 }

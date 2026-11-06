@@ -30,12 +30,20 @@ const alwaysTapped = (text: string) =>
 			!/\bunless\b|\bif you don['’]t\b/i.test(s)
 	);
 
-/** How much mana the first «Add …» makes: «two mana» → 2, «{C}{C}» → 2, «{R} or {G}» → 1. */
+/**
+ * How much mana the first «Add …» makes, less the generic mana its activation costs: «two mana» → 2,
+ * «{C}{C}» → 2, «{G}, {W}, or {U}» → 1, a Signet's «{1}, {T}: Add {W}{U}» → 1.
+ */
 function amountOf(text: string): number {
-	const clause = /\bAdd ([^.]*)/.exec(text)?.[1] ?? '';
+	const ability = /(?:^|\n)([^\n:]*):\s*Add ([^.\n]*)/.exec(text) ?? /()\bAdd ([^.\n]*)/.exec(text);
+	const [paid, clause] = [ability?.[1] ?? '', ability?.[2] ?? ''];
 	const word = /^(\w+) mana\b/i.exec(clause)?.[1].toLowerCase();
-	if (word && NUMBERS[word]) return NUMBERS[word];
-	return clause.split(/ or /)[0].match(/\{[^}]+\}/g)?.length || 1;
+	const made =
+		word && NUMBERS[word]
+			? NUMBERS[word]
+			: clause.split(/,\s*(?:or\s+)?|\s+or\s+/)[0].match(/\{[^}]+\}/g)?.length || 1;
+	const generic = [...paid.matchAll(/\{(\d+)\}/g)].reduce((sum, m) => sum + Number(m[1]), 0);
+	return Math.max(1, made - generic);
 }
 
 /** Lands a ramp spell puts onto the battlefield: «put one … onto» → 1, «up to two …» → 2. */

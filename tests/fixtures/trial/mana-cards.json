@@ -218,5 +218,34 @@
 		"producedMana": [
 			"B"
 		]
+	},
+	{
+		"name": "Azorius Signet",
+		"typeLine": "Artifact",
+		"text": "{1}, {T}: Add {W}{U}.",
+		"producedMana": [
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Noble Hierarch",
+		"typeLine": "Creature — Human Druid",
+		"text": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\n{T}: Add {G}, {W}, or {U}.",
+		"producedMana": [
+			"G",
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Obelisk of Esper",
+		"typeLine": "Artifact",
+		"text": "{T}: Add {W}, {U}, or {B}.",
+		"producedMana": [
+			"B",
+			"U",
+			"W"
+		]
 	}
 ]

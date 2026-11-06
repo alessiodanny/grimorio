@@ -101,3 +101,38 @@ test('un deck chiamato «Prova» si apre dal suo link', async ({ page }) => {
 	expect(new URL(page.url()).pathname).toMatch(/\/it\/deck\/[0-9A-Za-z]{10}\/deck$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Prova');
 });
+
+test('la mano si mescola solo nel browser: il server non manda una mano diversa', async ({
+	page,
+	browser
+}) => {
+	await importDeck(page, 'Diretta', [...SPELLS.map((n) => `4 ${n}`), '36 Forest'].join('\n'));
+	const id = new URL(page.url()).pathname.split('/')[3];
+	const cookies = await page.context().cookies();
+	const plain = await browser.newContext({ javaScriptEnabled: false });
+	await plain.addCookies(cookies);
+	const html = await plain.newPage();
+	await html.goto(`/it/deck/${id}/prova`);
+	await expect(html.getByRole('heading', { level: 1 })).toHaveText('Mano di prova');
+	await expect(html.getByTestId('hand-card')).toHaveCount(0);
+	await plain.close();
+	// loaded directly, the hand is dealt once and the status line counts its cards
+	await page.goto(`/it/deck/${id}/prova`);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+	await expect(handCards(page)).toHaveCount(7);
+	await expect(page.getByTestId('trial-status')).toContainText('53 carte nel mazzo');
+});
+
+test('un comandante anche nel main non rompe la pagina', async ({ page }) => {
+	await importDeck(
+		page,
+		'Doppio',
+		['Commander', '1 Birds of Paradise', '', 'Deck', '1 Birds of Paradise', '40 Forest'].join('\n')
+	);
+	const id = new URL(page.url()).pathname.split('/')[3];
+	await page.goto(`/it/deck/${id}/prova`);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+	await expect(page.getByTestId('trial-stats')).toHaveAttribute('data-ms', /\d+/);
+	await expect(page.getByTestId('trial-mana')).toContainText('Birds of Paradise');
+	await expect(page.getByTestId('trial-keys')).toContainText('Birds of Paradise');
+});

@@ -36,30 +36,58 @@ export function costOf(manaSymbols: Record<string, number>): Cost {
 
 /**
  * Pays `cost` with the mana not `used` yet; if it can, marks the mana spent and returns true,
- * otherwise leaves `used` as it was. Greedy: the symbols with fewer colours first, each with the
- * unspent mana of fewer colours that pays it, then the generic part with the mana of fewer colours.
+ * otherwise leaves `used` as it was. The coloured symbols go first, fewer colours first, each to
+ * the unspent mana of fewer colours that pays it; when that greedy choice blocks a later symbol
+ * (`{W}{U}` with W/U and W/B lands) a small search tries the other choices. The generic part then
+ * takes the unspent mana with fewer colours.
  */
 export function payWith(cost: Cost, units: ManaUnit[], used: boolean[]): boolean {
+	let free = 0;
+	for (let i = 0; i < units.length; i++) if (!used[i]) free++;
+	if (free < cost.pips.length + cost.generic) return false;
+	const pips =
+		cost.pips.length > 1 ? [...cost.pips].sort((a, b) => a.length - b.length) : cost.pips;
 	const taken: number[] = [];
-	const free = (i: number) => !used[i] && !taken.includes(i);
-	const pick = (fits: (unit: ManaUnit) => boolean) => {
+	const fits = (i: number, pip: readonly ManaColor[]) =>
+		!used[i] && !taken.includes(i) && units[i].some((c) => pip.includes(c));
+	// pays symbol `p` and the ones after it; `tried` holds the choices for `p` that led nowhere
+	const match = (p: number): boolean => {
+		if (p === pips.length) return true;
+		const tried: number[] = [];
+		for (;;) {
+			let best = -1;
+			for (let i = 0; i < units.length; i++) {
+				if (
+					fits(i, pips[p]) &&
+					!tried.includes(i) &&
+					(best < 0 || units[i].length < units[best].length)
+				)
+					best = i;
+			}
+			if (best < 0) return false;
+			taken.push(best);
+			if (match(p + 1)) return true;
+			taken.pop();
+			tried.push(best);
+		}
+	};
+	if (!match(0)) return false;
+	const generic: number[] = [];
+	for (let n = 0; n < cost.generic; n++) {
 		let best = -1;
 		for (let i = 0; i < units.length; i++) {
-			if (free(i) && fits(units[i]) && (best < 0 || units[i].length < units[best].length)) best = i;
+			if (
+				!used[i] &&
+				!taken.includes(i) &&
+				!generic.includes(i) &&
+				(best < 0 || units[i].length < units[best].length)
+			)
+				best = i;
 		}
-		return best;
-	};
-	const pips = [...cost.pips].sort((a, b) => a.length - b.length);
-	for (const pip of pips) {
-		const i = pick((unit) => unit.some((c) => pip.includes(c)));
-		if (i < 0) return false;
-		taken.push(i);
-	}
-	for (let n = 0; n < cost.generic; n++) {
-		const i = pick(() => true);
-		if (i < 0) return false;
-		taken.push(i);
+		if (best < 0) return false;
+		generic.push(best);
 	}
 	for (const i of taken) used[i] = true;
+	for (const i of generic) used[i] = true;
 	return true;
 }

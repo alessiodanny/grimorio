@@ -467,4 +467,23 @@ describe('/deck/[id]/prova', () => {
 			trial: { cards: [], commanders: [], colors: ['C'] }
 		});
 	});
+
+	it('adventure and split cards cost one half, not both', async () => {
+		const alice = await user('alice');
+		const deck = await createDeck(db, alice.id, { name: 'Metà' }, [
+			row('Bonecrusher Giant // Stomp', 4),
+			row('Fire // Ice', 4),
+			row('Forest', 10)
+		]);
+		if (deck === 'limit') throw new Error('limit');
+		const page = (await trial(deck.id, alice)).value as Page & {
+			trial: { cards: Array<Card & { cmc: number; cost: unknown }> };
+		};
+		const byName = (name: string) => page.trial.cards.find((c) => c.name === name)!;
+		expect(byName('Bonecrusher Giant // Stomp')).toMatchObject({
+			cmc: 3,
+			cost: { generic: 2, pips: [['R']] }
+		});
+		expect(byName('Fire // Ice')).toMatchObject({ cmc: 2, cost: { generic: 1, pips: [['R']] } });
+	});
 });

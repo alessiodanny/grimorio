@@ -8,6 +8,10 @@ describe('oddsOf', () => {
 		expect(oddsOf(0.12)).toEqual({ kind: 'fraction', k: 1, n: 8 });
 		expect(oddsOf(0.33)).toEqual({ kind: 'fraction', k: 1, n: 3 });
 		expect(oddsOf(0.4)).toEqual({ kind: 'fraction', k: 2, n: 5 });
+		// between 5% and 7.5% «1 in 10» would double it
+		expect(oddsOf(0.06)).toEqual({ kind: 'fraction', k: 1, n: 20 });
+		expect(oddsOf(0.09)).toEqual({ kind: 'fraction', k: 1, n: 10 });
+		expect(oddsOf(0.15)).toEqual({ kind: 'fraction', k: 1, n: 7 });
 	});
 
 	it('words for the ends', () => {

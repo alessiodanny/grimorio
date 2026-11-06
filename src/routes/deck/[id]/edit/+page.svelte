@@ -189,7 +189,7 @@
 								onclick={() => editor.setQuantity(row.board, row.oracleId, row.quantity + 1)}
 								>+</button
 							>
-							{#if row.board === 'main'}
+							{#if row.board === 'main' && row.card && !row.card.types.includes('land')}
 								<button
 									type="button"
 									class="{small} aria-pressed:border-accent aria-pressed:text-accent"

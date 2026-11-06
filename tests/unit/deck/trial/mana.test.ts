@@ -49,6 +49,9 @@ const EXPECTED: Record<string, ManaRole> = {
 	'Gilded Lotus': rock(WUBRG, 3),
 	'Worn Powerstone': rock(['C'], 2), // enters tapped, counted from the turn it enters (said on the page)
 	'Llanowar Elves': dork(['G'], 1),
+	'Noble Hierarch': dork(['G', 'U', 'W'], 1), // «Add {G}, {W}, or {U}»: one of them
+	'Obelisk of Esper': rock(['B', 'U', 'W'], 1),
+	'Azorius Signet': rock(['U', 'W'], 1), // «{1}, {T}: Add {W}{U}»: two, less the one it costs
 	'Birds of Paradise': dork(WUBRG, 1),
 	'Rampant Growth': ramp(1),
 	Cultivate: ramp(1),

@@ -10,7 +10,7 @@ import type { Db } from '../db/client.ts';
 import type { SearchIndex } from '../index/build.ts';
 import { fileTooLarge, importCollection, type ImportOutcome } from '../collection/import.ts';
 import { clearCollection, ownedCounts, setItem } from '../collection/repo.ts';
-import { cardFacts } from '../deck/facts.ts';
+import { cardFacts, parseTypeLine } from '../deck/facts.ts';
 import { allowImport, previewImport, textTooLong } from '../deck/import.ts';
 import { DECK_ID_RE, deckSlug } from '../deck/ids.ts';
 import {
@@ -158,6 +158,11 @@ export async function setKeyApi(ctx: MeContext, id: string, body: Body): Promise
 	const { oracleId, key } = body;
 	if (!isUuid(oracleId) || typeof key !== 'boolean')
 		return error(400, 'invalid', 'oracleId o key non validi');
+	if (!ctx.index) return LOADING;
+	// the trial page offers only spells: a land is never a key card
+	const front = ctx.index.byOracleId.get(oracleId)?.faces[0];
+	if (key && front && parseTypeLine(front.typeLine).types.includes('land'))
+		return error(400, 'invalid', 'Una terra non è una carta chiave');
 	const result = await setKey(ctx.db, ctx.user.id, id, oracleId, key);
 	if (result === 'not-found') return NOT_FOUND;
 	if (result === 'limit') return LIMIT;

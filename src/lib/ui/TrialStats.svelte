@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { oddsOf, percentLabel } from '#lib/deck/trial/odds.ts';
 	import type { SideStats, TrialStats } from '#lib/deck/trial/simulate.ts';
 	import * as m from '#lib/paraglide/messages.js';
+	import type { Locale } from '#lib/paraglide/runtime.js';
+	import { oddsText } from './trial-odds.ts';
 
 	/**
 	 * The statistics of the trial page (spec fase 10 §6.3): every probability in number and in words,
@@ -12,20 +13,8 @@
 	const one = $derived(new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }));
 	const games = $derived(new Intl.NumberFormat(locale).format(stats.games));
 
-	const WORDS = {
-		never: m.trial_odds_never,
-		always: m.trial_odds_always,
-		rare: m.trial_odds_rare,
-		almost: m.trial_odds_almost
-	};
-
-	function words(p: number, unit: 'hands' | 'games') {
-		const odds = oddsOf(p);
-		if (odds.kind !== 'fraction') return WORDS[odds.kind]();
-		return unit === 'hands' ? m.trial_odds_hands(odds) : m.trial_odds_games(odds);
-	}
 	const odds = (p: number, unit: 'hands' | 'games' = 'games') =>
-		m.trial_odds({ percent: percentLabel(p), words: words(p, unit) });
+		oddsText(p, unit, locale as Locale);
 
 	type Row = { label: string; value: (side: SideStats) => string };
 	const TURNS = [1, 2, 3, 4];
@@ -121,7 +110,7 @@
 
 {#if stats.play.keys.length > 0}
 	<div data-testid="trial-keys">
-		{#each stats.play.keys as key, k (key.oracleId)}
+		{#each stats.play.keys as key, k (k)}
 			{@render table(`${m.trial_keys_heading()}: ${key.name}`, keyRows(k))}
 		{/each}
 		<p class="mt-2 text-xs text-text-2">{m.trial_key_mean_note()}</p>
