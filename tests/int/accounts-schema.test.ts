@@ -73,7 +73,8 @@ describe('account and deck tables', () => {
 				'printing_id uuid',
 				'card_name text',
 				'quantity smallint',
-				'added_at timestamp with time zone'
+				'added_at timestamp with time zone',
+				'is_key boolean'
 			]);
 			expect(await primaryKeyOf(ctx, 'accounts')).toEqual(['provider', 'provider_user_id']);
 			expect(await primaryKeyOf(ctx, 'deck_cards')).toEqual(['deck_id', 'board', 'oracle_id']);

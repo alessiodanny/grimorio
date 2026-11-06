@@ -234,6 +234,14 @@ const TABLE: Row[] = [
 		expect: ownedDeckApi
 	},
 	{
+		file: 'api/me/decks/[id]/key/+server.ts',
+		handler: 'PUT',
+		path: (c) => `/api/me/decks/${c.deckId}/key`,
+		params: id,
+		json: (c) => ({ oracleId: c.oracleId, key: true }),
+		expect: ownedDeckApi
+	},
+	{
 		file: 'api/me/decks/[id]/import/+server.ts',
 		handler: 'POST',
 		path: (c) => `/api/me/decks/${c.deckId}/import`,
