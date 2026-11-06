@@ -15,6 +15,7 @@
 	import NavSearch from '#lib/ui/NavSearch.svelte';
 	import Toast from '#lib/ui/Toast.svelte';
 	import { provideToasts } from '#lib/ui/toast.svelte.ts';
+	import AlertBell from '#lib/ui/AlertBell.svelte';
 	import UserMenu from '#lib/ui/UserMenu.svelte';
 	import type { LayoutProps } from './$types';
 	import '../app.css';
@@ -131,6 +132,8 @@
 				</ul>
 			</nav>
 			{#if data.user}
+				<!-- page.data: /notifications sets it to 0 once it has marked the alerts read -->
+				<AlertBell unread={page.data.unreadAlerts ?? data.unreadAlerts} />
 				<UserMenu name={data.user.name} />
 			{:else if data.authEnabled && page.route.id !== '/login'}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() in loginHref, più la query -->

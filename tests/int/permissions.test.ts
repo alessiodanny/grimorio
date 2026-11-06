@@ -54,6 +54,7 @@ const DIRS = [
 	'collection',
 	'wishlist',
 	'search',
+	'notifications',
 	'api/me',
 	'feedback',
 	'admin'
@@ -308,6 +309,13 @@ const TABLE: Row[] = [
 		method: 'POST',
 		path: () => '/it/collection',
 		form: { confirm: 'yes' },
+		expect: own
+	},
+	// the alert centre (fase 10 §7.1): always one's own
+	{
+		file: 'notifications/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/notifications',
 		expect: own
 	},
 	// saved searches (fase 10 §9): everyone saves for themselves only

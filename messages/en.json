@@ -969,5 +969,16 @@
 	"saved_seen": "Seen",
 	"saved_name_invalid": "The name must have 1 to 60 characters.",
 	"home_your_searches": "Your searches",
-	"home_search_new": "{count} new"
+	"home_search_new": "{count} new",
+	"alerts_bell": "Alerts",
+	"alerts_bell_one": "Alerts: 1 unread",
+	"alerts_bell_many": "Alerts: {count} unread",
+	"alerts_title": "Alerts",
+	"alerts_none": "No alerts.",
+	"alerts_keep": "Alerts are kept for 90 days.",
+	"alerts_settings": "Choose which alerts you get",
+	"alerts_new": "New",
+	"alerts_wishlist": "{name}: {price} on CardTrader, below your threshold",
+	"alerts_wishlist_open": "Open the wishlist",
+	"alerts_search_open": "Open the search"
 }
