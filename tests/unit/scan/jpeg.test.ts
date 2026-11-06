@@ -47,7 +47,11 @@ describe('createFakeReader', () => {
 			lang: 'en',
 			foil: false
 		});
-		expect((await reader.read(fixture('w303.jpg'))).reading).toMatchObject({ set: 'trc', number: '499', foil: true });
+		expect((await reader.read(fixture('w303.jpg'))).reading).toMatchObject({
+			set: 'trc',
+			number: '499',
+			foil: true
+		});
 		const other = await reader.read(fixture('w640.jpg'));
 		expect(other.reading).toBeNull();
 		expect(other.usage).toEqual({ input_tokens: 0, output_tokens: 0 });
