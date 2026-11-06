@@ -377,6 +377,8 @@ export const deckCards = pgTable(
 		printingId: uuid('printing_id'),
 		cardName: text('card_name').notNull(),
 		quantity: smallint('quantity').notNull(),
+		/** Carta chiave della mano di prova (fase 10 §6.3): solo nel main, al massimo 5 per deck. */
+		isKey: boolean('is_key').notNull().default(false),
 		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [

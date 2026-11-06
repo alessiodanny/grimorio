@@ -23,6 +23,7 @@ import {
 	recentDecks,
 	replaceCards,
 	setCard,
+	setKey,
 	updateDeck,
 	type Deck
 } from '../deck/repo.ts';
@@ -109,6 +110,7 @@ export interface RowJson {
 	printingId: string | null;
 	cardName: string;
 	quantity: number;
+	isKey: boolean;
 	card: DeckCardFacts | null;
 }
 
@@ -143,10 +145,23 @@ export async function setCardApi(ctx: MeContext, id: string, body: Body): Promis
 		printingId,
 		cardName: card.name,
 		quantity: outcome.quantity,
+		isKey: outcome.isKey,
 		card: cardFacts(ctx.index, oracleId, printingId)
 	};
 	// the copies owned come along: the editor shows what is missing also for cards just added
 	return { status: 200, body: { row, owned } };
+}
+
+/** `{ oracleId, key }`: puts or takes the star of a key card of the main deck (fase 10 §6.3). */
+export async function setKeyApi(ctx: MeContext, id: string, body: Body): Promise<ApiResult> {
+	if (!DECK_ID_RE.test(id)) return NOT_FOUND;
+	const { oracleId, key } = body;
+	if (!isUuid(oracleId) || typeof key !== 'boolean')
+		return error(400, 'invalid', 'oracleId o key non validi');
+	const result = await setKey(ctx.db, ctx.user.id, id, oracleId, key);
+	if (result === 'not-found') return NOT_FOUND;
+	if (result === 'limit') return LIMIT;
+	return { status: 200, body: { oracleId, key } };
 }
 
 export async function moveCardApi(ctx: MeContext, id: string, body: Body): Promise<ApiResult> {

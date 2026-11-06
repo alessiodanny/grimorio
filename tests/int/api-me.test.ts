@@ -7,6 +7,7 @@ import {
 	previewImportApi,
 	recentDecksApi,
 	setCardApi,
+	setKeyApi,
 	updateDeckApi,
 	type MeContext
 } from '../../src/lib/server/api/me.ts';
@@ -65,6 +66,44 @@ describe('meRoute', () => {
 });
 
 describe('deck API', () => {
+	it('puts and takes key-card stars (fase 10 §6.3)', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const id = ((await createDeckApi(alice, { name: 'Stelle' })).body as { deck: { id: string } })
+				.deck.id;
+			const names = index.cards.slice(0, 6);
+			for (const c of names)
+				await setCardApi(alice, id, { board: 'main', oracleId: c.oracleId, quantity: 1 });
+			expect(await setKeyApi(alice, id, { oracleId: names[0].oracleId, key: true })).toEqual({
+				status: 200,
+				body: { oracleId: names[0].oracleId, key: true }
+			});
+			expect(await setKeyApi(alice, id, { oracleId: names[0].oracleId, key: 'yes' })).toMatchObject(
+				{
+					status: 400,
+					body: { error: { code: 'invalid' } }
+				}
+			);
+			expect(await setKeyApi(alice, id, { oracleId: 'nope', key: true })).toMatchObject({
+				status: 400
+			});
+			const bob = await ctxFor(ctx, 'bob');
+			expect(await setKeyApi(bob, id, { oracleId: names[0].oracleId, key: true })).toMatchObject({
+				status: 404
+			});
+			for (const c of names.slice(1, 5))
+				await setKeyApi(alice, id, { oracleId: c.oracleId, key: true });
+			expect(await setKeyApi(alice, id, { oracleId: names[5].oracleId, key: true })).toMatchObject({
+				status: 422,
+				body: { error: { code: 'limit' } }
+			});
+			// the row the editor gets back carries the star
+			expect(
+				await setCardApi(alice, id, { board: 'main', oracleId: names[0].oracleId, quantity: 2 })
+			).toMatchObject({ body: { row: { quantity: 2, isKey: true } } });
+		});
+	});
+
 	it('creates a deck and changes its fields', async () => {
 		await withTestDb(async (ctx) => {
 			const alice = await ctxFor(ctx, 'alice');

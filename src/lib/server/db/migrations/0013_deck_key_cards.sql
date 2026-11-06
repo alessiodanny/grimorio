@@ -1,0 +1,1 @@
+ALTER TABLE "deck_cards" ADD COLUMN "is_key" boolean DEFAULT false NOT NULL;
