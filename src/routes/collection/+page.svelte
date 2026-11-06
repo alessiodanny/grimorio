@@ -103,6 +103,7 @@
 
 <div class="flex flex-wrap items-center gap-3">
 	<h1 class="mr-auto text-2xl font-semibold">{m.collection_title()}</h1>
+	<a class={button} href={resolve(localized('/scan'))}>{m.collection_scan()}</a>
 	<a class={button} href={resolve(localized('/collection/import'))}>{m.collection_import()}</a>
 	<details class="relative">
 		<summary class="{button} cursor-pointer list-none [&::-webkit-details-marker]:hidden"

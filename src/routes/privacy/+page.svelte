@@ -62,6 +62,12 @@
 		heading: m.privacy_push_heading,
 		text: m.privacy_push
 	};
+	// fase 10 parte H §4: the card scan, with an account and the scan on
+	const scanSection = {
+		heading: m.privacy_scan_heading,
+		text: m.privacy_scan,
+		policies: [{ name: 'Anthropic', url: 'https://www.anthropic.com/legal/privacy' }]
+	};
 	type Section = {
 		heading: () => string;
 		text: () => string;
@@ -70,7 +76,8 @@
 	const sections: Section[] = $derived([
 		...baseSections,
 		...(data.authEnabled ? [accountSection, pushSection] : []),
-		...(data.nlEnabled ? [nlSection] : [])
+		...(data.nlEnabled ? [nlSection] : []),
+		...(data.authEnabled && data.scanEnabled ? [scanSection] : [])
 	]);
 </script>
 

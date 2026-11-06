@@ -18,7 +18,10 @@ vi.mock('$app/env/private', () => ({
 	NL_EFFORT: undefined,
 	NL_MODEL: undefined,
 	NL_RATE_LIMIT_PER_HOUR: undefined,
-	TAPPED_FAKE_TRANSLATOR: undefined
+	TAPPED_FAKE_TRANSLATOR: undefined,
+	SCAN_DAILY_BUDGET_USD: undefined,
+	SCAN_EFFORT: undefined,
+	SCAN_MODEL: undefined
 }));
 vi.mock('$app/env/public', () => ({ PUBLIC_SITE_URL: 'https://tapped.example' }));
 vi.mock('#lib/server/db/index.ts', () => ({

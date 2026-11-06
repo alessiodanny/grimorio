@@ -62,7 +62,8 @@ const DIRS = [
 	'notifications',
 	'api/me',
 	'feedback',
-	'admin'
+	'admin',
+	'scan'
 ];
 
 /** Route files of accounts and decks, relative to src/routes. */
@@ -439,6 +440,13 @@ const TABLE: Row[] = [
 		path: () => '/api/me/collection/import',
 		multipart: { file: '1 Lightning Bolt', confirm: '1' },
 		expect: api
+	},
+	// the scan page explains itself to visitors without an account (fase 10 parte H §3)
+	{
+		file: 'scan/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/scan',
+		expect: { anon: 'ok', owner: 'ok', other: 'ok' }
 	},
 	// the card scan (fase 10 parte H): with an account only; off in this environment
 	{

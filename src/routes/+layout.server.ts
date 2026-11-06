@@ -2,6 +2,7 @@ import { unreadCount } from '#lib/server/alerts/repo.ts';
 import { signInEnabled } from '#lib/server/auth/instance.ts';
 import { db } from '#lib/server/db/index.ts';
 import { nlEnabled } from '#lib/server/nl/instance.ts';
+import { scanEnabled } from '#lib/server/scan/instance.ts';
 import type { LayoutServerLoad } from './$types';
 
 /**
@@ -14,6 +15,8 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
 	depends('app:alerts');
 	return {
 		nlEnabled: nlEnabled(),
+		// the privacy page tells about the card scan only when it is on (fase 10 parte H §4)
+		scanEnabled: scanEnabled(),
 		authEnabled: signInEnabled(),
 		user: locals.user ? { name: locals.user.displayName } : null,
 		unreadAlerts: locals.user ? await unreadCount(db, locals.user.id) : 0

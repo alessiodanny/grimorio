@@ -39,6 +39,7 @@
 		<p class="truncate px-3 py-1.5 text-sm text-text-2">{name}</p>
 		<a class={item} href={resolve(localized('/decks'))}>{m.nav_my_decks()}</a>
 		<a class={item} href={resolve(localized('/collection'))}>{m.nav_collection()}</a>
+		<a class={item} href={resolve(localized('/scan'))}>{m.nav_scan()}</a>
 		<a class={item} href={resolve(localized('/wishlist'))}>{m.nav_wishlist()}</a>
 		<a class={item} href={resolve(localized('/account'))}>{m.nav_account()}</a>
 		<form method="POST" action={resolve(localized('/logout'))}>
