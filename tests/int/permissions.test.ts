@@ -310,6 +310,22 @@ const TABLE: Row[] = [
 		path: () => '/api/me/collection',
 		expect: api
 	},
+	// the wishlist is always one's own (fase 10 §8)
+	{
+		file: 'api/me/wishlist/+server.ts',
+		handler: 'PUT',
+		path: () => '/api/me/wishlist',
+		json: (c) => ({ oracleId: c.oracleId, printingId: null, foil: false, below: '', drop: '' }),
+		expect: api
+	},
+	{
+		file: 'api/me/wishlist/[id]/+server.ts',
+		handler: 'DELETE',
+		path: () => '/api/me/wishlist/999999999',
+		params: () => ({ id: '999999999' }),
+		// a row of nobody: «not found» for everyone signed in, never someone else's row
+		expect: { anon: 401, owner: 404, other: 404 }
+	},
 	{
 		file: 'api/me/collection/items/+server.ts',
 		handler: 'PUT',

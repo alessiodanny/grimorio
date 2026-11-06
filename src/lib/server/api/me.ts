@@ -27,6 +27,8 @@ import {
 	updateDeck,
 	type Deck
 } from '../deck/repo.ts';
+import { foilChoices, parseEuroCents, parsePercent, wishPrice } from '#lib/wishlist/rules.ts';
+import { removeWish, saveWish } from '../wishlist/repo.ts';
 import type { ApiResult } from './handlers.ts';
 
 export interface MeContext {
@@ -325,4 +327,55 @@ export async function collectionImportApi(
 				: {})
 		}
 	});
+}
+
+/**
+ * `{ oracleId, printingId (null: any printing), foil, below, drop }`: adds a card to the wishlist,
+ * or changes it (fase 10 §8). The thresholds come as typed («4,50», «20»); the CardTrader price of
+ * now becomes the base of the drop.
+ */
+export async function saveWishApi(ctx: MeContext, body: Body): Promise<ApiResult> {
+	if (!ctx.index) return LOADING;
+	const { oracleId, printingId = null, foil, below = '', drop = '' } = body;
+	if (
+		!isUuid(oracleId) ||
+		typeof foil !== 'boolean' ||
+		typeof below !== 'string' ||
+		typeof drop !== 'string'
+	)
+		return error(400, 'invalid', 'Campi non validi');
+	const card = ctx.index.byOracleId.get(oracleId);
+	if (!card) return error(400, 'invalid', 'Carta sconosciuta');
+	if (
+		printingId !== null &&
+		!(isUuid(printingId) && card.printings.some((p) => p.id === printingId))
+	)
+		return error(400, 'invalid', 'Stampa non di questa carta');
+	const finishes = foilChoices(card, printingId);
+	if (!(foil ? finishes.foil : finishes.nonfoil))
+		return error(400, 'invalid', 'Finitura inesistente');
+	const belowCents = parseEuroCents(below);
+	const dropPercent = parsePercent(drop);
+	if (belowCents === 'invalid' || dropPercent === 'invalid')
+		return error(400, 'invalid', 'Soglia non valida');
+	const { ct } = wishPrice(card, printingId, foil);
+	const saved = await saveWish(ctx.db, ctx.user.id, {
+		oracleId,
+		printingId,
+		foil,
+		cardName: card.name,
+		belowCents,
+		dropPercent,
+		baseCents: ct === null ? null : Math.round(ct * 100)
+	});
+	if (saved.result === 'limit') return LIMIT;
+	return { status: 200, body: { id: saved.id } };
+}
+
+/** Removes a row of the user's wishlist; `id` comes from the URL. */
+export async function removeWishApi(ctx: MeContext, id: string): Promise<ApiResult> {
+	if (!/^\d{1,9}$/.test(id)) return error(400, 'invalid', 'id non valido');
+	if (!(await removeWish(ctx.db, ctx.user.id, Number(id))))
+		return error(404, 'not_found', 'Carta non trovata nella lista');
+	return { status: 200, body: { ok: true } };
 }

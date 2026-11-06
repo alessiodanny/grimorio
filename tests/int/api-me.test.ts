@@ -4,6 +4,8 @@ import {
 	importApi,
 	meRoute,
 	moveCardApi,
+	removeWishApi,
+	saveWishApi,
 	previewImportApi,
 	recentDecksApi,
 	setCardApi,
@@ -250,6 +252,112 @@ describe('deck API', () => {
 			const limited = await importApi(alice, id, { text: '1 Lightning Bolt' }, now);
 			expect(limited).toMatchObject({ status: 429, body: { error: { code: 'rate_limited' } } });
 			expect(Number(limited.headers?.['Retry-After'])).toBeGreaterThan(0);
+		});
+	});
+});
+
+describe('wishlist API (fase 10 §8)', () => {
+	const wishRows = (ctx: TestDbContext) =>
+		ctx.sql<
+			{
+				id: number;
+				below_cents: number | null;
+				drop_percent: number | null;
+				base_cents: number | null;
+				foil: boolean;
+			}[]
+		>`
+			SELECT id, below_cents, drop_percent, base_cents, foil FROM wishlist_items ORDER BY id`;
+
+	it('saves a card with its thresholds and the CardTrader price of now as the base', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const bolt = oracle('Lightning Bolt');
+			const printing = bolt.printings.find((p) => p.finishes.includes('nonfoil'))!;
+			const before = printing.ct;
+			printing.ct = 1.25;
+			try {
+				const body = {
+					oracleId: bolt.oracleId,
+					printingId: printing.id,
+					foil: false,
+					below: '4,50',
+					drop: ''
+				};
+				const saved = await saveWishApi(alice, body);
+				expect(saved).toMatchObject({ status: 200, body: { id: expect.any(Number) } });
+				expect(await wishRows(ctx)).toMatchObject([
+					{ below_cents: 450, drop_percent: null, base_cents: 125, foil: false }
+				]);
+				// the same card again: the same row
+				expect(await saveWishApi(alice, { ...body, below: '', drop: '20' })).toEqual(saved);
+				expect(await wishRows(ctx)).toMatchObject([{ below_cents: null, drop_percent: 20 }]);
+			} finally {
+				printing.ct = before;
+			}
+		});
+	});
+
+	it('refuses what cannot be wished for', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const bolt = oracle('Lightning Bolt');
+			const atraxa = oracle("Atraxa, Praetors' Voice");
+			const foilOnly = atraxa.printings.find((p) => !p.finishes.includes('nonfoil'))!;
+			const base = { oracleId: bolt.oracleId, printingId: null, foil: false, below: '', drop: '' };
+			for (const body of [
+				{ ...base, oracleId: 'nope' },
+				{ ...base, oracleId: '00000000-0000-4000-8000-000000000000' },
+				{ ...base, printingId: atraxa.printings[0].id }, // a printing of another card
+				{ ...base, oracleId: atraxa.oracleId, printingId: foilOnly.id }, // nonfoil does not exist
+				{ ...base, foil: 'yes' },
+				{ ...base, below: '0' },
+				{ ...base, drop: '95' }
+			])
+				expect(await saveWishApi(alice, body), JSON.stringify(body)).toMatchObject({
+					status: 400,
+					body: { error: { code: 'invalid' } }
+				});
+			expect(
+				await saveWishApi(alice, {
+					...base,
+					oracleId: atraxa.oracleId,
+					printingId: foilOnly.id,
+					foil: true
+				})
+			).toMatchObject({ status: 200 });
+			expect(await saveWishApi({ ...alice, index: null }, base)).toMatchObject({ status: 503 });
+		});
+	});
+
+	it("removes only one's own rows; the 201st card is over the limit", async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const bob = await ctxFor(ctx, 'bob');
+			const bolt = oracle('Lightning Bolt');
+			const saved = await saveWishApi(alice, {
+				oracleId: bolt.oracleId,
+				printingId: null,
+				foil: false,
+				below: '',
+				drop: ''
+			});
+			const id = (saved.body as { id: number }).id;
+			expect(await removeWishApi(bob, String(id))).toMatchObject({ status: 404 });
+			expect(await removeWishApi(alice, 'x')).toMatchObject({ status: 400 });
+			expect(await removeWishApi(alice, String(id))).toEqual({ status: 200, body: { ok: true } });
+			await ctx.sql`
+				INSERT INTO wishlist_items (user_id, oracle_id, foil, card_name)
+				SELECT ${alice.user.id}, gen_random_uuid(), false, 'Card ' || n FROM generate_series(1, 200) AS n`;
+			expect(
+				await saveWishApi(alice, {
+					oracleId: bolt.oracleId,
+					printingId: null,
+					foil: false,
+					below: '',
+					drop: ''
+				})
+			).toMatchObject({ status: 422, body: { error: { code: 'limit' } } });
 		});
 	});
 });
