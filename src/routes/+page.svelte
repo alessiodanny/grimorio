@@ -100,6 +100,28 @@
 			</div>
 			<FilterPanel value={q} onchange={(next) => (q = next)} />
 		{/if}
+		{#if data.shortcuts?.searches.length}
+			<!-- fase 10 §9: the saved searches, under the bar -->
+			<nav aria-labelledby="home-searches" class="text-sm" data-testid="home-searches">
+				<h2 id="home-searches" class="inline text-text-2">{m.home_your_searches()}:</h2>
+				<ul class="inline">
+					{#each data.shortcuts.searches as s (s.id)}
+						<li class="ml-2 inline">
+							<!-- eslint-disable svelte/no-navigation-without-resolve -- resolve() più la query -->
+							<a
+								class="text-accent hover:underline"
+								href={`${resolve(localized('/search'))}?q=${s.href.slice('/search?q='.length)}`}
+								>{s.name}</a
+							>
+							<!-- eslint-enable svelte/no-navigation-without-resolve -->{#if s.newCount > 0}<span
+									class="ml-1 text-xs text-text-2"
+									>({m.home_search_new({ count: s.newCount })})</span
+								>{/if}
+						</li>
+					{/each}
+				</ul>
+			</nav>
+		{/if}
 	</div>
 
 	{#if data.loading}

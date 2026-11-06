@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { signIn } from '../../src/lib/server/auth/users.ts';
 import { setItem } from '../../src/lib/server/collection/repo.ts';
+import { saveSearch } from '../../src/lib/server/searches/repo.ts';
 import type { Db } from '../../src/lib/server/db/client.ts';
 import { createDeck } from '../../src/lib/server/deck/repo.ts';
 import { homeShortcuts, pickRandomCard } from '../../src/lib/server/pages/home.ts';
@@ -44,7 +45,11 @@ describe('homeShortcuts', () => {
 		const other = await signIn(db, 'fake', { id: 'home-bob', name: 'Bob' }, null, 'Player');
 		if (!('userId' in r) || !('userId' in other)) throw new Error('no user');
 		try {
-			expect(await homeShortcuts(db, index, r.userId)).toEqual({ decks: [], collection: null });
+			expect(await homeShortcuts(db, index, r.userId)).toEqual({
+				decks: [],
+				collection: null,
+				searches: []
+			});
 			for (const name of ['One', 'Two', 'Three', 'Four', 'Five'])
 				await createDeck(db, r.userId, { name });
 			await createDeck(db, other.userId, { name: 'Not hers' });
@@ -66,6 +71,23 @@ describe('homeShortcuts', () => {
 				['Two', 'two']
 			]);
 			expect(shortcuts.collection).toMatchObject({ copies: 3 });
+			// fase 10 §9: the saved searches, with their new cards
+			const saved = await saveSearch(
+				db,
+				r.userId,
+				{ name: 'Draghi', query: 't:dragon' },
+				'2026-11-01'
+			);
+			await saveSearch(db, other.userId, { name: 'Non sue', query: 't:elf' }, '2026-11-01');
+			await ctx.sql`UPDATE saved_searches SET new_count = 3 WHERE name = 'Draghi'`;
+			expect((await homeShortcuts(db, index, r.userId)).searches).toEqual([
+				{
+					id: (saved as { id: number }).id,
+					name: 'Draghi',
+					href: '/search?q=t%3Adragon',
+					newCount: 3
+				}
+			]);
 			// without the index (still loading) the copies are there, the value is not yet
 			expect((await homeShortcuts(db, null, r.userId)).collection).toEqual({ copies: 3, cm: 0 });
 		} finally {

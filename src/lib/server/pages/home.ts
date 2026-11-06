@@ -1,4 +1,6 @@
+import { searchHref } from '#lib/searches/href.ts';
 import type { ImageRef } from '../../query/types.ts';
+import { listSearches } from '../searches/repo.ts';
 import { listItems } from '../collection/repo.ts';
 import { collectionTotals } from '../collection/value.ts';
 import type { Db } from '../db/client.ts';
@@ -55,6 +57,7 @@ export function pickRandomCard(
 export interface HomeShortcuts {
 	decks: Array<{ id: string; name: string; slug: string }>;
 	collection: { copies: number; cm: number } | null;
+	searches: Array<{ id: number; name: string; href: string; newCount: number }>;
 }
 
 export async function homeShortcuts(
@@ -62,12 +65,23 @@ export async function homeShortcuts(
 	index: SearchIndex | null,
 	userId: string
 ): Promise<HomeShortcuts> {
-	const [decks, items] = await Promise.all([recentDecks(db, userId, 4), listItems(db, userId)]);
+	const [decks, items, searches] = await Promise.all([
+		recentDecks(db, userId, 4),
+		listItems(db, userId),
+		listSearches(db, userId)
+	]);
 	const totals = index && items.length ? collectionTotals(index, items) : null;
 	return {
 		decks: decks.map((d) => ({ ...d, slug: deckSlug(d.name) })),
 		collection: items.length
 			? { copies: totals?.copies ?? items.reduce((n, i) => n + i.quantity, 0), cm: totals?.cm ?? 0 }
-			: null
+			: null,
+		// fase 10 §9: the saved searches, as links to their results, under the bar
+		searches: searches.map((s) => ({
+			id: s.id,
+			name: s.name,
+			href: searchHref(s.query),
+			newCount: s.newCount
+		}))
 	};
 }

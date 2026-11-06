@@ -13,6 +13,9 @@ describe('privacy and account copy', () => {
 		] as const) {
 			expect(it_[key], `it ${key}`).toMatch(/lista dei desideri/i);
 			expect(en[key], `en ${key}`).toMatch(/wishlist/i);
+			// fase 10 §9
+			expect(it_[key], `it ${key}`).toMatch(/ricerche salvate/i);
+			expect(en[key], `en ${key}`).toMatch(/saved searches/i);
 		}
 	});
 });

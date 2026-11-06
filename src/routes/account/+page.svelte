@@ -4,6 +4,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
 	import { localized } from '#lib/ui/localized.ts';
+	import SavedSearches from '#lib/ui/SavedSearches.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -129,6 +130,14 @@
 			>
 		</p>
 	{/if}
+
+	<section class="mt-8" aria-labelledby="searches-heading">
+		<h2 id="searches-heading" class="text-lg font-semibold">{m.saved_heading()}</h2>
+		<SavedSearches
+			searches={data.searches}
+			renameError={form?.action === 'searchRename' && 'error' in form ? (form.id ?? null) : null}
+		/>
+	</section>
 
 	<section class="mt-8" aria-labelledby="data-heading">
 		<h2 id="data-heading" class="text-lg font-semibold">{m.account_data_heading()}</h2>

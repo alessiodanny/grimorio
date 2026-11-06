@@ -8,6 +8,15 @@ import { localeOfPath } from '#lib/server/auth/next.ts';
 import { invalidateUserSessions } from '#lib/server/auth/session.ts';
 import { deleteUser, linkedProviders, renameUser, unlinkProvider } from '#lib/server/auth/users.ts';
 import { db } from '#lib/server/db/index.ts';
+import {
+	deleteSearch,
+	listSearches,
+	markSearchSeen,
+	renameSearch,
+	setSearchAlert
+} from '#lib/server/searches/repo.ts';
+import { searchHref } from '#lib/searches/href.ts';
+import { SEARCH_LIMITS } from '#lib/searches/limits.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const ACCOUNT_ERRORS = ['taken', 'provider-linked'] as const;
@@ -25,13 +34,66 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		linkable: configured.filter((p) => !linked.some((l) => l.provider === p)),
 		error: ACCOUNT_ERRORS.includes(raw as AccountError) ? (raw as AccountError) : null,
 		// fase 8: il proprietario raggiunge da qui la pagina riservata
-		admin: await isAdmin(db, user.id, parseAdminAccounts(ADMIN_ACCOUNTS))
+		admin: await isAdmin(db, user.id, parseAdminAccounts(ADMIN_ACCOUNTS)),
+		// fase 10 §9: le ricerche salvate, con le carte nuove trovate
+		searches: (await listSearches(db, user.id)).map((s) => ({
+			id: s.id,
+			name: s.name,
+			query: s.query,
+			alert: s.alert,
+			href: searchHref(s.query),
+			newCount: s.newCount,
+			newCards: s.newCards,
+			newAt: s.newAt?.toISOString() ?? null
+		}))
 	};
+};
+
+const searchId = (form: FormData) => {
+	const id = String(form.get('id') ?? '');
+	return /^\d{1,9}$/.test(id) ? Number(id) : null;
 };
 
 const home = (url: URL) => `/${localeOfPath(url.pathname) ?? 'en'}`;
 
 export const actions: Actions = {
+	// fase 10 §9: the saved searches; a search of somebody else changes nothing
+	searchRename: async ({ locals, url, request }) => {
+		const user = requireUser(locals, url);
+		const form = await request.formData();
+		const id = searchId(form);
+		const name = String(form.get('name') ?? '').trim();
+		if (id === null || name === '' || name.length > SEARCH_LIMITS.nameLength)
+			return fail(400, { action: 'searchRename' as const, id, error: 'name' as const });
+		await renameSearch(db, user.id, id, name);
+		return { action: 'searchRename' as const, ok: true };
+	},
+	searchAlert: async ({ locals, url, request }) => {
+		const user = requireUser(locals, url);
+		const form = await request.formData();
+		const id = searchId(form);
+		if (id !== null)
+			await setSearchAlert(
+				db,
+				user.id,
+				id,
+				form.get('alert') === 'on',
+				new Date().toISOString().slice(0, 10)
+			);
+		return { action: 'searchAlert' as const, ok: true };
+	},
+	searchSeen: async ({ locals, url, request }) => {
+		const user = requireUser(locals, url);
+		const id = searchId(await request.formData());
+		if (id !== null) await markSearchSeen(db, user.id, id);
+		return { action: 'searchSeen' as const, ok: true };
+	},
+	searchDelete: async ({ locals, url, request }) => {
+		const user = requireUser(locals, url);
+		const id = searchId(await request.formData());
+		if (id !== null) await deleteSearch(db, user.id, id);
+		return { action: 'searchDelete' as const, ok: true };
+	},
 	rename: async ({ locals, url, request }) => {
 		const user = requireUser(locals, url);
 		const name = (await request.formData()).get('name');

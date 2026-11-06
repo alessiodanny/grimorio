@@ -98,6 +98,15 @@ const id = (c: Ctx) => ({ id: c.deckId });
 
 const TABLE: Row[] = [
 	{ file: 'account/+page.server.ts', handler: 'load', path: () => '/it/account', expect: own },
+	// saved searches (fase 10 §9): a search of nobody changes nothing, for anyone
+	...(['searchRename', 'searchAlert', 'searchSeen', 'searchDelete'].map((action) => ({
+		file: 'account/+page.server.ts',
+		handler: `actions.${action}`,
+		method: 'POST',
+		path: () => '/it/account',
+		form: { id: '999999999', name: 'Nome', alert: 'on' },
+		expect: own
+	})) as Row[]),
 	...(['rename', 'unlink', 'logoutAll', 'delete'].map((action) => ({
 		file: 'account/+page.server.ts',
 		handler: `actions.${action}`,
