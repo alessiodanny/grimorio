@@ -99,3 +99,18 @@ export function wishesOfOracle(db: Db, userId: string, oracleId: string): Promis
 		.where(and(eq(wishlistItems.userId, userId), eq(wishlistItems.oracleId, oracleId)))
 		.orderBy(wishlistItems.id);
 }
+
+/** New thresholds for one of the user's rows (the wishlist page); armed again. */
+export async function updateThresholds(
+	db: Db,
+	userId: string,
+	id: number,
+	thresholds: { belowCents: number | null; dropPercent: number | null }
+): Promise<boolean> {
+	const rows = await db
+		.update(wishlistItems)
+		.set({ ...thresholds, triggered: false, updatedAt: new Date() })
+		.where(and(eq(wishlistItems.id, id), eq(wishlistItems.userId, userId)))
+		.returning({ id: wishlistItems.id });
+	return rows.length === 1;
+}

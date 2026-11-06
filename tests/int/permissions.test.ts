@@ -40,7 +40,7 @@ vi.mock('#lib/server/db/index.ts', () => ({
 }));
 
 const ROUTES_DIR = join(import.meta.dirname, '../../src/routes');
-const DIRS = ['account', 'decks', 'deck', 'collection', 'api/me', 'feedback', 'admin'];
+const DIRS = ['account', 'decks', 'deck', 'collection', 'wishlist', 'api/me', 'feedback', 'admin'];
 
 /** Route files of accounts and decks, relative to src/routes. */
 function routeFiles(): string[] {
@@ -284,6 +284,17 @@ const TABLE: Row[] = [
 		form: { confirm: 'yes' },
 		expect: own
 	},
+	// the wishlist is always one's own (fase 10 §8)
+	{ file: 'wishlist/+page.server.ts', handler: 'load', path: () => '/it/wishlist', expect: own },
+	...(['save', 'remove'].map((action) => ({
+		file: 'wishlist/+page.server.ts',
+		handler: `actions.${action}`,
+		method: 'POST',
+		path: () => '/it/wishlist',
+		// a row of nobody: nothing changes, for anyone
+		form: { id: '999999999', below: '', drop: '' },
+		expect: own
+	})) as Row[]),
 	{
 		file: 'collection/import/+page.server.ts',
 		handler: 'load',

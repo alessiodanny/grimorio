@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { db, sql } from '#lib/server/db/index.ts';
-import { BUY_LIMITS, deckBuyList, runBuy } from '#lib/server/buy/run.ts';
+import { BUY_LIMITS, deckBuyList, runBuy, wishlistBuyList } from '#lib/server/buy/run.ts';
 import type { BuyFilters, FoilFilter } from '#lib/server/buy/candidates.ts';
 import { DECK_ID_RE } from '#lib/server/deck/ids.ts';
 import { getIndex } from '#lib/server/index/holder.ts';
@@ -36,7 +36,8 @@ const defaults = (text = ''): BuyFields => ({
 
 /**
  * The purchase optimizer (spec fase 5 §7): a list, or `?deck=<id>` to start from a deck the viewer may
- * see. The cart is computed by the form action and never saved.
+ * see, or `?wishlist=1` from one's own wishlist (fase 10 §8). The cart is computed by the form action
+ * and never saved.
  */
 export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {
 	setHeaders({ 'cache-control': 'private, no-store' });
@@ -46,9 +47,14 @@ export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {
 		deckId && DECK_ID_RE.test(deckId) && index
 			? await deckBuyList(db, index, deckId, locals.user?.id ?? null)
 			: null;
+	const wishlist =
+		!deck && url.searchParams.get('wishlist') === '1' && index && locals.user
+			? await wishlistBuyList(db, index, locals.user.id)
+			: null;
 	return {
-		fields: defaults(deck?.text ?? ''),
+		fields: defaults(deck?.text ?? wishlist?.text ?? ''),
 		deck: deck ? { name: deck.name, missingOnly: deck.missingOnly } : null,
+		wishlist: wishlist ? { count: wishlist.count } : null,
 		langs: LANGS,
 		countries: COUNTRIES,
 		limits: { cards: BUY_LIMITS.cards, copies: BUY_LIMITS.copies }
