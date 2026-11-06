@@ -495,6 +495,41 @@ export const wishlistItems = pgTable(
 
 export type WishlistRow = typeof wishlistItems.$inferSelect;
 
+/** Una carta nuova trovata da una ricerca salvata, per l'elenco con i link (fase 10 §9). */
+export type NewCardRef = { oracleId: string; name: string; set: string; cn: string; lang: string };
+
+/**
+ * Ricerche salvate (spec fase 10 §9): la sintassi già tradotta, un nome, l'avviso delle carte nuove.
+ * `checked_through`: le carte comparse fino a quel giorno sono già state guardate. Le carte nuove
+ * trovate restano finché la persona non le segna come viste; `new_at` è l'ultima volta che ne sono
+ * state trovate (il centro avvisi della parte E parte da lì).
+ */
+export const savedSearches = pgTable(
+	'saved_searches',
+	{
+		id: serial('id').primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		query: text('query').notNull(),
+		alert: boolean('alert').notNull().default(false),
+		checkedThrough: date('checked_through', { mode: 'string' }).notNull(),
+		newCount: integer('new_count').notNull().default(0),
+		newCards: jsonb('new_cards').$type<NewCardRef[]>().notNull().default([]),
+		newAt: timestamp('new_at', { withTimezone: true }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('saved_searches_user_idx').on(t.userId),
+		check('saved_searches_name_len', sql`char_length(${t.name}) BETWEEN 1 AND 60`),
+		check('saved_searches_query_len', sql`char_length(${t.query}) BETWEEN 1 AND 1000`)
+	]
+);
+
+export type SavedSearchRow = typeof savedSearches.$inferSelect;
+
 export type CollectionItemRow = typeof collectionItems.$inferSelect;
 export type NewCollectionItem = typeof collectionItems.$inferInsert;
 

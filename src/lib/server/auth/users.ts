@@ -8,6 +8,7 @@ import {
 	accounts,
 	collectionItems,
 	wishlistItems,
+	savedSearches,
 	deckCards,
 	decks,
 	feedback,
@@ -164,6 +165,8 @@ export interface UserExport {
 		dropPercent: number | null;
 		addedAt: string;
 	}>;
+	/** Fase 10 §9: the saved searches. */
+	savedSearches: Array<{ name: string; query: string; alert: boolean; createdAt: string }>;
 	/** Phase 8: the suggestions and reports sent while signed in. */
 	feedback: Array<{
 		createdAt: string;
@@ -236,6 +239,11 @@ export async function exportUser(
 		.leftJoin(printings, eq(printings.id, wishlistItems.printingId))
 		.where(eq(wishlistItems.userId, userId))
 		.orderBy(wishlistItems.cardName, wishlistItems.id);
+	const searchRows = await db
+		.select()
+		.from(savedSearches)
+		.where(eq(savedSearches.userId, userId))
+		.orderBy(savedSearches.createdAt, savedSearches.id);
 	const feedbackRows = await db
 		.select()
 		.from(feedback)
@@ -293,6 +301,12 @@ export async function exportUser(
 			belowCents: w.belowCents,
 			dropPercent: w.dropPercent,
 			addedAt: w.addedAt.toISOString()
+		})),
+		savedSearches: searchRows.map((s) => ({
+			name: s.name,
+			query: s.query,
+			alert: s.alert,
+			createdAt: s.createdAt.toISOString()
 		})),
 		feedback: feedbackRows.map((f) => ({
 			createdAt: f.createdAt.toISOString(),
