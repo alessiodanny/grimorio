@@ -25,6 +25,7 @@ import { compactHistory } from './retention.ts';
 import { storeCardmarket, storeCardTrader } from './store.ts';
 import { snapshotCollectionValues } from '../collection/value-daily.ts';
 import { computeTrends } from './trends.ts';
+import { checkWishlist } from '../wishlist/check.ts';
 
 /** Session-level advisory lock key: one price job at a time (distinct from the import's). */
 const PRICES_LOCK_KEY = 7_364_202;
@@ -66,6 +67,11 @@ export interface PricesDeps {
 		sql: postgres.Sql,
 		today: string
 	) => Promise<{ users: number; date: string | null }>;
+	/** The thresholds of the wishlists (fase 10 §8; default `checkWishlist`; injectable in the tests). */
+	wishlist?: (
+		sql: postgres.Sql,
+		today: string
+	) => Promise<{ checked: number; fired: number; date: string | null }>;
 }
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -275,6 +281,11 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 				if (result.cardmarket.status === 'succeeded')
 					await (deps.collectionValues ?? snapshotCollectionValues)(sql, today).catch((err) =>
 						console.error(`Collection values failed: ${messageOf(err)}`)
+					);
+				// the wishlist thresholds (fase 10 §8): only with today's CardTrader prices
+				if (result.cardtrader.status === 'succeeded')
+					await (deps.wishlist ?? checkWishlist)(sql, today).catch((err) =>
+						console.error(`Wishlist check failed: ${messageOf(err)}`)
 					);
 				await sql`NOTIFY cards_updated`;
 			}

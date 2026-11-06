@@ -270,6 +270,37 @@ describe('runPrices', () => {
 		});
 	});
 
+	it('checks the wishlist after CardTrader, and survives its failure', async () => {
+		await withImported(async (ctx) => {
+			const events: string[] = [];
+			const result = await run(ctx, both(), {
+				wishlist: async (_sql: unknown, today: string) => {
+					events.push(`wishlist ${today}`);
+					throw new Error('boom');
+				}
+			});
+			expect(events).toEqual([`wishlist ${TODAY}`]);
+			expect(result.cardtrader.status).toBe('succeeded');
+		});
+	});
+
+	it('does not check the wishlist when CardTrader failed', async () => {
+		await withImported(async (ctx) => {
+			let called = false;
+			await run(
+				ctx,
+				{ ...both(), cardtrader: createFakeCardTrader({ failAfterProductCalls: 0 }) },
+				{
+					wishlist: async () => {
+						called = true;
+						return { checked: 0, fired: 0, date: null };
+					}
+				}
+			);
+			expect(called).toBe(false);
+		});
+	});
+
 	it('by default writes price_trends from the history', async () => {
 		await withImported(async (ctx) => {
 			await run(ctx, both());
