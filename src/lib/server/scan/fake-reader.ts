@@ -10,7 +10,8 @@ const SOL_RING: Reading = { name: 'Sol Ring', set: 'fdc', number: '286', lang: '
 const BY_WIDTH: Record<number, Reading> = {
 	301: SOL_RING,
 	302: { name: 'Lightning Bolt', set: null, number: null, lang: 'en', foil: false },
-	303: { ...SOL_RING, foil: true }
+	// a foil Sol Ring of another printing: the fdc one has no foil finish
+	303: { ...SOL_RING, set: 'trc', number: '499', foil: true }
 };
 
 export function createFakeReader(): ScanReader {

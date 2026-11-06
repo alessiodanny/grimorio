@@ -404,6 +404,66 @@ export async function replaceCards(
 	});
 }
 
+/**
+ * Adds scanned cards to the main deck (fase 10 parte H §3), all or nothing: copies of the same card sum
+ * and keep the first printing; a card already in the main deck keeps its printing. Over the copies
+ * per row or the rows per deck nothing is saved.
+ */
+export async function addToMain(
+	db: Db,
+	userId: string,
+	id: string,
+	cards: { oracleId: string; printingId: string | null; cardName: string; quantity: number }[]
+): Promise<'ok' | 'not-found' | 'limit'> {
+	const merged = new Map<string, (typeof cards)[number]>();
+	for (const c of cards) {
+		const seen = merged.get(c.oracleId);
+		if (seen) seen.quantity += c.quantity;
+		else merged.set(c.oracleId, { ...c });
+	}
+	const over = Symbol('over the limit');
+	try {
+		return await db.transaction(async (tx) => {
+			if (!(await lockOwned(tx, userId, id))) return 'not-found';
+			const existing = new Map(
+				(
+					await tx
+						.select({ oracleId: deckCards.oracleId, q: deckCards.quantity })
+						.from(deckCards)
+						.where(and(eq(deckCards.deckId, id), eq(deckCards.board, 'main')))
+				).map((r) => [r.oracleId, r.q])
+			);
+			for (const c of merged.values()) {
+				const before = existing.get(c.oracleId);
+				if ((before ?? 0) + c.quantity > DECK_LIMITS.copiesPerRow) throw over;
+				if (before === undefined)
+					await tx.insert(deckCards).values({ ...c, board: 'main', deckId: id });
+				else
+					await tx
+						.update(deckCards)
+						.set({ quantity: before + c.quantity })
+						.where(
+							and(
+								eq(deckCards.deckId, id),
+								eq(deckCards.board, 'main'),
+								eq(deckCards.oracleId, c.oracleId)
+							)
+						);
+			}
+			const [{ n }] = await tx
+				.select({ n: count() })
+				.from(deckCards)
+				.where(eq(deckCards.deckId, id));
+			if (n > DECK_LIMITS.rowsPerDeck) throw over;
+			await touch(tx, id);
+			return 'ok';
+		});
+	} catch (err) {
+		if (err === over) return 'limit';
+		throw err;
+	}
+}
+
 /** Copies a deck the user can see (theirs, or a public one) into a new private deck of theirs. */
 export async function copyDeck(
 	db: Db,

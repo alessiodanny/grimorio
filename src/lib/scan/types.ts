@@ -1,4 +1,4 @@
-import type { Finish } from '#lib/collection/types.ts';
+import type { Condition, Finish } from '#lib/collection/types.ts';
 
 /**
  * What the model reads on a photo (spec fase 10 parte H §2): empty fields are null, the set and the
@@ -37,3 +37,13 @@ export type ScanResult =
 	| { status: 'uncertain'; candidates: Candidate[]; foil: boolean }
 	/** `name`: the name read, to fill the search field of the row. */
 	| { status: 'unrecognized'; name: string | null };
+
+/** A recognized row sent to `POST /api/me/scan/confirm`, oldest first. */
+export interface ConfirmRow {
+	oracleId: string;
+	printingId: string;
+	finish: Finish;
+	lang: string;
+	condition: Condition;
+	quantity: number;
+}

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { signIn } from '../../src/lib/server/auth/users.ts';
 import type { Db } from '../../src/lib/server/db/client.ts';
 import {
+	addToMain,
 	cleanDeckInput,
 	copyDeck,
 	createDeck,
@@ -326,6 +327,73 @@ describe('deck repository', () => {
 					isKey: false
 				});
 			});
+		});
+	});
+});
+
+describe('addToMain (fase 10 parte H §3)', () => {
+	const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+	const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+	const C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+	const mainRows = (ctx: TestDbContext, id: string) =>
+		ctx.sql<{ oracle_id: string; printing_id: string | null; quantity: number }[]>`
+			SELECT oracle_id, printing_id, quantity FROM deck_cards
+			WHERE deck_id = ${id} AND board = 'main' ORDER BY oracle_id`;
+
+	it('sums with the main deck and keeps the printing already there', async () => {
+		await withTestDb(async (ctx) => {
+			const userId = await user(ctx, 'jace');
+			const deck = await createDeck(ctx.db as Db, userId, { name: 'D' }, [
+				{ ...card(BOLT, 2), printingId: A }
+			]);
+			if (deck === 'limit') throw new Error('limit');
+			const before = deck.updatedAt;
+			expect(
+				await addToMain(ctx.db as Db, userId, deck.id, [
+					{ oracleId: BOLT, printingId: B, cardName: 'Lightning Bolt', quantity: 1 },
+					{ oracleId: GOYF, printingId: B, cardName: 'Tarmogoyf', quantity: 1 },
+					{ oracleId: GOYF, printingId: C, cardName: 'Tarmogoyf', quantity: 2 }
+				])
+			).toBe('ok');
+			expect(await mainRows(ctx, deck.id)).toEqual([
+				{ oracle_id: BOLT, printing_id: A, quantity: 3 },
+				{ oracle_id: GOYF, printing_id: B, quantity: 3 }
+			]);
+			const [{ updated_at }] = await ctx.sql<{ updated_at: string }[]>`
+				SELECT updated_at FROM decks WHERE id = ${deck.id}`;
+			expect(new Date(updated_at).getTime()).toBeGreaterThanOrEqual(before.getTime());
+		});
+	});
+
+	it('saves nothing over the copies per row', async () => {
+		await withTestDb(async (ctx) => {
+			const userId = await user(ctx, 'jace');
+			const deck = await createDeck(ctx.db as Db, userId, { name: 'D' }, [card(BOLT, 249)]);
+			if (deck === 'limit') throw new Error('limit');
+			expect(
+				await addToMain(ctx.db as Db, userId, deck.id, [
+					{ oracleId: GOYF, printingId: null, cardName: 'Tarmogoyf', quantity: 1 },
+					{ oracleId: BOLT, printingId: null, cardName: 'Lightning Bolt', quantity: 2 }
+				])
+			).toBe('limit');
+			expect(await mainRows(ctx, deck.id)).toEqual([
+				{ oracle_id: BOLT, printing_id: null, quantity: 249 }
+			]);
+		});
+	});
+
+	it('finds no deck of somebody else', async () => {
+		await withTestDb(async (ctx) => {
+			const owner = await user(ctx, 'owner');
+			const other = await user(ctx, 'other');
+			const deck = await createDeck(ctx.db as Db, owner, { name: 'D' });
+			if (deck === 'limit') throw new Error('limit');
+			expect(
+				await addToMain(ctx.db as Db, other, deck.id, [
+					{ oracleId: BOLT, printingId: null, cardName: 'Lightning Bolt', quantity: 1 }
+				])
+			).toBe('not-found');
+			expect(DECK_LIMITS.copiesPerRow).toBe(250);
 		});
 	});
 });

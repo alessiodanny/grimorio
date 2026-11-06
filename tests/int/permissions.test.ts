@@ -35,7 +35,11 @@ vi.mock('$app/env/private', () => ({
 	NL_EFFORT: undefined,
 	NL_MODEL: undefined,
 	NL_RATE_LIMIT_PER_HOUR: undefined,
-	TAPPED_FAKE_TRANSLATOR: undefined
+	TAPPED_FAKE_TRANSLATOR: undefined,
+	// the card scan (fase 10 parte H): off, like the natural-language mode
+	SCAN_DAILY_BUDGET_USD: undefined,
+	SCAN_EFFORT: undefined,
+	SCAN_MODEL: undefined
 }));
 vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({
@@ -434,6 +438,45 @@ const TABLE: Row[] = [
 		handler: 'POST',
 		path: () => '/api/me/collection/import',
 		multipart: { file: '1 Lightning Bolt', confirm: '1' },
+		expect: api
+	},
+	// the card scan (fase 10 parte H): with an account only; off in this environment
+	{
+		file: 'api/me/scan/+server.ts',
+		handler: 'POST',
+		path: () => '/api/me/scan',
+		multipart: { photo: 'not a photo' },
+		expect: { anon: 401, owner: 503, other: 503 }
+	},
+	{
+		file: 'api/me/scan/lookup/+server.ts',
+		handler: 'GET',
+		path: () => '/api/me/scan/lookup?name=lightning%20bolt&lang=en',
+		expect: api
+	},
+	{
+		file: 'api/me/scan/printings/+server.ts',
+		handler: 'GET',
+		path: (c) => `/api/me/scan/printings?oracleId=${c.oracleId}&lang=en`,
+		expect: api
+	},
+	{
+		file: 'api/me/scan/confirm/+server.ts',
+		handler: 'POST',
+		path: () => '/api/me/scan/confirm',
+		json: (c) => ({
+			target: 'collection',
+			rows: [
+				{
+					oracleId: c.oracleId,
+					printingId: c.printingId,
+					finish: 'nonfoil',
+					lang: 'en',
+					condition: 'NM',
+					quantity: 1
+				}
+			]
+		}),
 		expect: api
 	}
 ];
