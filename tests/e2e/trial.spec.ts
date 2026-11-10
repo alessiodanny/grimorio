@@ -78,6 +78,47 @@ test('la mano di prova: mulligan, pesca, statistiche e carte chiave', async ({ p
 	await expect(star('Lotus Petal')).toBeDisabled();
 });
 
+test('si gioca una terra: sul campo, la seconda nello stesso turno è segnalata, si riporta in mano', async ({
+	page
+}) => {
+	await importDeck(page, 'Terre', '20 Forest');
+	const id = new URL(page.url()).pathname.split('/')[3];
+	await page.goto(`/it/deck/${id}/prova`);
+	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
+	const play = page.getByRole('button', { name: 'Gioca Forest' });
+	const status = page.getByTestId('trial-status');
+	const field = page.getByTestId('field-lands').getByTestId('field-card');
+	const warning = page.getByText('terre giocate in questo turno');
+
+	await expect(handCards(page)).toHaveCount(7);
+	await expect(play).toHaveCount(0);
+	await page.getByRole('button', { name: 'Pesca' }).click();
+	await expect(status).toContainText('Turno 1');
+	await expect(status).toContainText('0 terre in gioco');
+
+	await play.first().click();
+	await expect(field).toHaveCount(1);
+	await expect(handCards(page)).toHaveCount(6);
+	await expect(status).toContainText('1 terre in gioco');
+	await expect(warning).toHaveCount(0);
+	await play.first().click();
+	await expect(warning).toHaveText('2 terre giocate in questo turno: la regola ne permette una.');
+	await page.getByRole('button', { name: 'Riporta in mano Forest' }).first().click();
+	await expect(warning).toHaveCount(0);
+	await expect(field).toHaveCount(1);
+	await expect(handCards(page)).toHaveCount(6);
+
+	await page.getByRole('button', { name: 'Pesca' }).click();
+	await play.first().click();
+	await expect(status).toContainText('2 terre in gioco');
+	await expect(warning).toHaveCount(0);
+
+	await page.getByRole('button', { name: 'Nuova mano' }).click();
+	await expect(page.getByTestId('field-card')).toHaveCount(0);
+	await expect(status).toContainText('Mano iniziale');
+	await expect(handCards(page)).toHaveCount(7);
+});
+
 /**
  * Spec: within 2 seconds on a mid-range phone. Chrome's CPU throttling (CDP) does not slow down the
  * Web Worker the statistics run in (same time with ×1 and ×4), so the test asks for a quarter of the
