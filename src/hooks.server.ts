@@ -1,4 +1,5 @@
 import { building } from '$app/env';
+import { TAPPED_API_LIMIT_PER_MINUTE } from '$app/env/private';
 import {
 	sequence,
 	type Handle,
@@ -22,7 +23,11 @@ export const init: ServerInit = () => {
 	);
 };
 
-const limiter = createRateLimiter({ limit: 120, windowMs: 60_000 });
+// Gli e2e alzano il limite: tutti i loro worker sono un solo IP (vedi tests/e2e/global-setup.ts).
+const limiter = createRateLimiter({
+	limit: Number(TAPPED_API_LIMIT_PER_MINUTE) || 120,
+	windowMs: 60_000
+});
 // Anche senza traffico gli IP scaduti escono dalla memoria entro un minuto (lo promette /privacy).
 const sweepTimer = setInterval(() => limiter.sweep(Date.now()), 60_000);
 sweepTimer.unref();

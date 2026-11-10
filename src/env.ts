@@ -78,6 +78,11 @@ export const variables = defineEnvVars({
 		schema: (value) => value?.trim() || undefined,
 		description: 'Tests only: "1" enables the fake sign-in provider.'
 	},
+	TAPPED_API_LIMIT_PER_MINUTE: {
+		// Solo per gli e2e: tutti i worker arrivano da 127.0.0.1, un solo IP per l'intera suite.
+		schema: (value) => value?.trim() || undefined,
+		description: 'Tests only: API requests per IP per minute (default 120).'
+	},
 	// Proposte (fase 8): gli account del proprietario, `provider:id` separati da virgole; vedi src/lib/server/auth/admin.ts.
 	ADMIN_ACCOUNTS: {
 		schema: (value) => value?.trim() || undefined,
