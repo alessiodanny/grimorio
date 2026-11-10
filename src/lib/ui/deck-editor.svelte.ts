@@ -75,6 +75,9 @@ export class DeckEditor {
 	// bookkeeping of the requests, not state the page shows
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
 	#queues = new Map<string, Promise<unknown>>();
+	// changes of each card not answered yet, the queued ones too
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity
+	#waiting = new Map<string, number>();
 
 	/** `base`: the URL of the deck in the API (`/api/me/decks/<id>`). */
 	constructor(
@@ -106,13 +109,14 @@ export class DeckEditor {
 
 	/**
 	 * Applies `change` to the rows of one card now, then sends `request`. On failure the rows of that card
-	 * go back to how they were; with an answer, `apply` puts the server's row in place.
+	 * go back to how they were; with an answer, `apply` puts the server's row in place. `latest` is false
+	 * while later changes of the card wait their turn: the rows already show them.
 	 */
 	#change(
 		oracleId: string,
 		change: () => void,
 		request: () => Promise<Response>,
-		apply?: (body: unknown) => void
+		apply?: (body: unknown, latest: boolean) => void
 	): Promise<void> {
 		// plain copies (not `$state.snapshot`, which returns the same objects outside the browser)
 		const before = this.rows.filter((r) => r.oracleId === oracleId).map((r) => ({ ...r }));
@@ -120,6 +124,7 @@ export class DeckEditor {
 		// counted from the click, not from when the request leaves the queue: "Saved" must not show
 		// while changes are still waiting their turn
 		this.saving++;
+		this.#waiting.set(oracleId, (this.#waiting.get(oracleId) ?? 0) + 1);
 		return this.#enqueue(oracleId, async () => {
 			try {
 				let response: Response;
@@ -137,9 +142,12 @@ export class DeckEditor {
 						code === 'limit' ? 'limit' : code === 'not_found' ? 'not-found' : 'invalid'
 					);
 				}
-				apply?.(body);
+				apply?.(body, this.#waiting.get(oracleId) === 1);
 			} finally {
 				this.saving--;
+				const left = this.#waiting.get(oracleId)! - 1;
+				if (left) this.#waiting.set(oracleId, left);
+				else this.#waiting.delete(oracleId);
 			}
 		});
 	}
@@ -169,10 +177,20 @@ export class DeckEditor {
 				: others;
 	}
 
-	/** The server's row, and the copies owned of that card when it says. */
-	#apply(body: unknown) {
+	/**
+	 * The server's row, and the copies owned of that card when it says. Not the `latest` answer: copies
+	 * and board stay as the later clicks left them, and only the rows still waiting for the facts of the
+	 * card get them (a "+" reads the copies shown, an older answer would make it lose a copy).
+	 */
+	#apply(body: unknown, latest: boolean) {
 		const { row, owned } = body as { row: RowJson; owned?: number };
-		this.#put(row);
+		if (latest) this.#put(row);
+		else
+			for (const r of this.rows)
+				if (r.oracleId === row.oracleId && r.pending) {
+					r.card = row.card;
+					delete r.pending;
+				}
 		if (typeof owned === 'number') this.owned = { ...this.owned, [row.oracleId]: owned };
 	}
 
@@ -202,7 +220,7 @@ export class DeckEditor {
 					printingId: row.printingId,
 					quantity: target
 				}),
-			(body) => this.#apply(body)
+			(body, latest) => this.#apply(body, latest)
 		);
 	}
 
@@ -236,7 +254,7 @@ export class DeckEditor {
 					quantity: copies,
 					add: true
 				}),
-			(body) => this.#apply(body)
+			(body, latest) => this.#apply(body, latest)
 		);
 	}
 
@@ -285,7 +303,7 @@ export class DeckEditor {
 				row.printingId = printingId;
 			},
 			() => this.#send('/cards', 'PUT', { board, oracleId, printingId, quantity: row.quantity }),
-			(body) => this.#apply(body)
+			(body, latest) => this.#apply(body, latest)
 		);
 	}
 

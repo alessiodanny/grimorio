@@ -39,7 +39,15 @@ function api(answers: Array<{ status: number; body: unknown } | 'network'>) {
 			now.forEach((r) => r());
 		}
 	};
-	return { fetch: fetch as unknown as typeof globalThis.fetch, calls, releaseAll };
+	/** Answers only the requests already at the fake API, and lets the editor take the answers. */
+	const releaseNow = async () => {
+		await new Promise((r) => setTimeout(r, 0));
+		const now = releases;
+		releases = [];
+		now.forEach((r) => r());
+		await new Promise((r) => setTimeout(r, 0));
+	};
+	return { fetch: fetch as unknown as typeof globalThis.fetch, calls, releaseAll, releaseNow };
 }
 
 function editor(rows: EditorRow[], fake: ReturnType<typeof api>) {
@@ -137,6 +145,44 @@ describe('DeckEditor', () => {
 		expect(fake.calls.map((c) => (c.body as { quantity: number }).quantity)).toEqual([3, 2]);
 		expect(e.saving).toBe(0);
 		expect(e.row('main', bolt.oracleId)?.quantity).toBe(2);
+	});
+
+	it('an answer does not undo the clicks still waiting their turn', async () => {
+		const fake = api([
+			serverRow(bolt, 1),
+			serverRow(bolt, 2),
+			serverRow(bolt, 3),
+			serverRow(bolt, 4)
+		]);
+		const { e } = editor([], fake);
+		// like the "+" of the page: one copy more than the row shows
+		const more = () =>
+			e.setQuantity('main', bolt.oracleId, e.row('main', bolt.oracleId)!.quantity + 1);
+		const done = [e.add({ oracleId: bolt.oracleId, name: bolt.name }), more(), more()];
+		expect(e.row('main', bolt.oracleId)?.quantity).toBe(3);
+		// the server says 1 copy: the two clicks after the first are still on their way
+		await fake.releaseNow();
+		expect(e.row('main', bolt.oracleId)).toMatchObject({ quantity: 3, card: { name: bolt.name } });
+		expect(e.stats.counts.main).toBe(3);
+		done.push(more());
+		await fake.releaseAll();
+		await Promise.all(done);
+		expect(fake.calls.map((c) => (c.body as { quantity: number }).quantity)).toEqual([1, 2, 3, 4]);
+		expect(e.rows).toHaveLength(1);
+		expect(e.row('main', bolt.oracleId)?.quantity).toBe(4);
+	});
+
+	it('a card added and moved at once gets its facts in the new board', async () => {
+		const fake = api([serverRow(goyf, 1), { status: 200, body: { ok: true } }]);
+		const { e } = editor([], fake);
+		const added = e.add({ oracleId: goyf.oracleId, name: goyf.name });
+		const moved = e.move(goyf.oracleId, 'main', 'side');
+		await fake.releaseAll();
+		await Promise.all([added, moved]);
+		expect(e.rows.map((r) => `${r.board} ${r.quantity} ${r.card?.name}`)).toEqual([
+			'side 1 Tarmogoyf'
+		]);
+		expect(e.stats.counts.side).toBe(1);
 	});
 
 	it('moves cards between boards, merging copies', async () => {
