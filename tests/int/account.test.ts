@@ -24,7 +24,8 @@ vi.mock('$app/env/private', () => ({
 	DISCORD_CLIENT_ID: undefined,
 	DISCORD_CLIENT_SECRET: undefined,
 	TAPPED_FAKE_OAUTH: '1',
-	ADMIN_ACCOUNTS: undefined
+	ADMIN_ACCOUNTS: undefined,
+	VAPID_PUBLIC_KEY: undefined
 }));
 vi.mock('#lib/server/db/index.ts', () => ({
 	get db() {
@@ -164,6 +165,64 @@ describe('account functions', () => {
 			]);
 			await deleteUser(ctx.db as Db, user.id);
 			expect(await count(ctx, 'collection_items')).toBe(0);
+		});
+	});
+
+	it('export the notifications and how many push devices (fase 10 §7)', async () => {
+		await withTestDb(async (ctx) => {
+			const user = await newUser(ctx, 'alice', 'Alice');
+			await ctx.sql`
+				INSERT INTO notifications (user_id, kind, payload)
+				VALUES (${user.id}, 'search', ${JSON.stringify({ kind: 'search', searchId: 1, name: 'Draghi', count: 2, cards: [] })}::jsonb)`;
+			await ctx.sql`
+				INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, locale)
+				VALUES (${user.id}, 'https://push.example/x', 'p', 'a', 'it')`;
+			const data = await exportUser(ctx.db as Db, user.id);
+			expect(data.notifications).toEqual([
+				{
+					kind: 'search',
+					payload: { kind: 'search', searchId: 1, name: 'Draghi', count: 2, cards: [] },
+					createdAt: expect.any(String),
+					readAt: null
+				}
+			]);
+			expect(data.pushDevices).toBe(1);
+			expect(JSON.stringify(data)).not.toContain('push.example');
+		});
+	});
+
+	it('export the saved searches too (fase 10 §9)', async () => {
+		await withTestDb(async (ctx) => {
+			const user = await newUser(ctx, 'alice', 'Alice');
+			await ctx.sql`
+				INSERT INTO saved_searches (user_id, name, query, alert)
+				VALUES (${user.id}, 'Draghi', 't:dragon', true)`;
+			const data = await exportUser(ctx.db as Db, user.id);
+			expect(data.savedSearches).toEqual([
+				{ name: 'Draghi', query: 't:dragon', alert: true, createdAt: expect.any(String) }
+			]);
+		});
+	});
+
+	it('export the wishlist too (fase 10 §8)', async () => {
+		await withTestDb(async (ctx) => {
+			const user = await newUser(ctx, 'alice', 'Alice');
+			await ctx.sql`
+				INSERT INTO wishlist_items (user_id, oracle_id, printing_id, foil, card_name, below_cents, drop_percent)
+				VALUES (${user.id}, gen_random_uuid(), NULL, true, 'Sol Ring', 450, 20)`;
+			const data = await exportUser(ctx.db as Db, user.id);
+			expect(data.wishlist).toEqual([
+				{
+					cardName: 'Sol Ring',
+					printingId: null,
+					set: null,
+					collectorNumber: null,
+					foil: true,
+					belowCents: 450,
+					dropPercent: 20,
+					addedAt: expect.any(String)
+				}
+			]);
 		});
 	});
 

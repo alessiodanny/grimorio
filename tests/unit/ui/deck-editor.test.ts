@@ -164,3 +164,45 @@ describe('DeckEditor', () => {
 		expect(errors).toEqual(['invalid']);
 	});
 });
+
+describe('DeckEditor key cards (fase 10 §6.3)', () => {
+	it('puts a star at once and keeps it when saved', async () => {
+		const fake = api([{ status: 200, body: { oracleId: bolt.oracleId, key: true } }]);
+		const { e, errors } = editor([row(bolt, 4)], fake);
+		const done = e.setKey(bolt.oracleId, true);
+		expect(e.row('main', bolt.oracleId)?.isKey).toBe(true);
+		await fake.releaseAll();
+		await done;
+		expect(fake.calls).toEqual([
+			{ url: '/api/me/decks/abc/key', method: 'PUT', body: { oracleId: bolt.oracleId, key: true } }
+		]);
+		expect(e.row('main', bolt.oracleId)?.isKey).toBe(true);
+		expect(errors).toEqual([]);
+	});
+
+	it('a refused sixth star goes back and says why', async () => {
+		const fake = api([{ status: 422, body: { error: { code: 'limit' } } }]);
+		const { e, errors } = editor([row(bolt, 4)], fake);
+		const done = e.setKey(bolt.oracleId, true);
+		await fake.releaseAll();
+		await done;
+		expect(e.row('main', bolt.oracleId)?.isKey).toBeFalsy();
+		expect(errors).toEqual(['limit']);
+	});
+
+	it('a change of copies keeps the star the server reports; leaving the main deck drops it', async () => {
+		const starred = { ...row(bolt, 4), isKey: true };
+		const answer = serverRow(bolt, 3);
+		(answer.body.row as Record<string, unknown>).isKey = true;
+		const fake = api([answer, { status: 200, body: { ok: true } }]);
+		const { e } = editor([starred], fake);
+		const done = e.setQuantity('main', bolt.oracleId, 3);
+		await fake.releaseAll();
+		await done;
+		expect(e.row('main', bolt.oracleId)?.isKey).toBe(true);
+		const moved = e.move(bolt.oracleId, 'main', 'side');
+		await fake.releaseAll();
+		await moved;
+		expect(e.row('side', bolt.oracleId)?.isKey).toBe(false);
+	});
+});

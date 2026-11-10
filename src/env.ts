@@ -38,6 +38,19 @@ export const variables = defineEnvVars({
 		schema: (value) => value?.trim() || undefined,
 		description: 'Daily spend cap of the natural-language search, in USD.'
 	},
+	// Scansione delle carte (fase 10 parte H): stessa chiave; vedi src/lib/server/scan/config.ts.
+	SCAN_MODEL: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Claude model that reads the card photos.'
+	},
+	SCAN_EFFORT: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Effort of the card reading: low, medium or high.'
+	},
+	SCAN_DAILY_BUDGET_USD: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Daily spend cap of the card scan, in USD.'
+	},
 	TAPPED_FAKE_TRANSLATOR: {
 		// Solo per gli e2e: con "1" la ricerca in linguaggio naturale usa un traduttore finto, senza rete.
 		schema: (value) => value?.trim() || undefined,
@@ -69,6 +82,11 @@ export const variables = defineEnvVars({
 	ADMIN_ACCOUNTS: {
 		schema: (value) => value?.trim() || undefined,
 		description: 'Sign-in accounts of the site owner, as provider:id separated by commas.'
+	},
+	// Notifiche push (fase 10 §7.2): la pagina dell'account usa la chiave pubblica; senza, le push sono spente.
+	VAPID_PUBLIC_KEY: {
+		schema: (value) => value?.trim() || undefined,
+		description: 'Public VAPID key for Web Push notifications; push is off without it.'
 	},
 	PUBLIC_CONTACT_EMAIL: {
 		public: true,

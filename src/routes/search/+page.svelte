@@ -9,6 +9,8 @@
 	import FilterPanel from '#lib/ui/FilterPanel.svelte';
 	import ManaPips from '#lib/ui/ManaPips.svelte';
 	import ResultsSection from '#lib/ui/ResultsSection.svelte';
+	import SaveSearch from '#lib/ui/SaveSearch.svelte';
+	import { page } from '$app/state';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
 	import NlBannerBox from '#lib/ui/NlBanner.svelte';
 	import SearchModeToggle from '#lib/ui/SearchModeToggle.svelte';
@@ -18,7 +20,7 @@
 	import { siteOrigin } from '#lib/ui/site-origin.ts';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	// La barra riparte dalla query dell'URL a ogni ricerca; mentre si scrive è libera.
 	let q = $derived(data.q);
@@ -99,6 +101,10 @@
 	{#if !natural}
 		<ManaPips value={q} onchange={(next) => ((q = next), submit(next))} />
 		<FilterPanel value={q} onchange={(next) => ((q = next), submit(next))} />
+	{/if}
+	{#if page.data.user && data.state === 'ok'}
+		<!-- fase 10 §9: the syntax of the page, never the natural-language sentence -->
+		<SaveSearch q={data.q} result={form} />
 	{/if}
 </div>
 

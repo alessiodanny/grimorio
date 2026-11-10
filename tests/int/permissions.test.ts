@@ -13,7 +13,11 @@ import type { SearchIndex } from '../../src/lib/server/index/build.ts';
 import { createDeck } from '../../src/lib/server/deck/repo.ts';
 import { useSeededDb } from './seed';
 
-const state = vi.hoisted(() => ({ index: null as SearchIndex | null, db: null as unknown }));
+const state = vi.hoisted(() => ({
+	index: null as SearchIndex | null,
+	db: null as unknown,
+	sql: null as unknown
+}));
 vi.mock('$app/env/public', () => ({ PUBLIC_SITE_URL: 'https://tapped.example' }));
 vi.mock('$app/env/private', () => ({
 	GOOGLE_CLIENT_ID: undefined,
@@ -23,17 +27,44 @@ vi.mock('$app/env/private', () => ({
 	TAPPED_FAKE_OAUTH: '1',
 	CARDMARKET_AFFILIATE_PARAMS: undefined,
 	CARDTRADER_AFFILIATE_PARAMS: undefined,
-	ADMIN_ACCOUNTS: undefined
+	ADMIN_ACCOUNTS: undefined,
+	VAPID_PUBLIC_KEY: undefined,
+	// the search page (fase 10 §9): natural-language mode off
+	ANTHROPIC_API_KEY: undefined,
+	NL_DAILY_BUDGET_USD: undefined,
+	NL_EFFORT: undefined,
+	NL_MODEL: undefined,
+	NL_RATE_LIMIT_PER_HOUR: undefined,
+	TAPPED_FAKE_TRANSLATOR: undefined,
+	// the card scan (fase 10 parte H): off, like the natural-language mode
+	SCAN_DAILY_BUDGET_USD: undefined,
+	SCAN_EFFORT: undefined,
+	SCAN_MODEL: undefined
 }));
 vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({
 	get db() {
 		return state.db;
+	},
+	get sql() {
+		return state.sql;
 	}
 }));
 
 const ROUTES_DIR = join(import.meta.dirname, '../../src/routes');
-const DIRS = ['account', 'decks', 'deck', 'collection', 'api/me', 'feedback', 'admin'];
+const DIRS = [
+	'account',
+	'decks',
+	'deck',
+	'collection',
+	'wishlist',
+	'search',
+	'notifications',
+	'api/me',
+	'feedback',
+	'admin',
+	'scan'
+];
 
 /** Route files of accounts and decks, relative to src/routes. */
 function routeFiles(): string[] {
@@ -74,6 +105,24 @@ const id = (c: Ctx) => ({ id: c.deckId });
 
 const TABLE: Row[] = [
 	{ file: 'account/+page.server.ts', handler: 'load', path: () => '/it/account', expect: own },
+	// alert settings (fase 10 §7.5): one's own
+	{
+		file: 'account/+page.server.ts',
+		handler: 'actions.alerts',
+		method: 'POST',
+		path: () => '/it/account',
+		form: { wishlist: 'on' },
+		expect: own
+	},
+	// saved searches (fase 10 §9): a search of nobody changes nothing, for anyone
+	...(['searchRename', 'searchAlert', 'searchSeen', 'searchDelete'].map((action) => ({
+		file: 'account/+page.server.ts',
+		handler: `actions.${action}`,
+		method: 'POST',
+		path: () => '/it/account',
+		form: { id: '999999999', name: 'Nome', alert: 'on' },
+		expect: own
+	})) as Row[]),
 	...(['rename', 'unlink', 'logoutAll', 'delete'].map((action) => ({
 		file: 'account/+page.server.ts',
 		handler: `actions.${action}`,
@@ -165,6 +214,13 @@ const TABLE: Row[] = [
 		expect: ownedDeck
 	},
 	{
+		file: 'deck/[id]/prova/+page.server.ts',
+		handler: 'load',
+		path: (c) => `/it/deck/${c.deckId}/prova`,
+		params: id,
+		expect: ownedDeck
+	},
+	{
 		file: 'deck/[id]/budget/+page.server.ts',
 		handler: 'actions.save',
 		method: 'POST',
@@ -227,6 +283,14 @@ const TABLE: Row[] = [
 		expect: ownedDeckApi
 	},
 	{
+		file: 'api/me/decks/[id]/key/+server.ts',
+		handler: 'PUT',
+		path: (c) => `/api/me/decks/${c.deckId}/key`,
+		params: id,
+		json: (c) => ({ oracleId: c.oracleId, key: true }),
+		expect: ownedDeckApi
+	},
+	{
 		file: 'api/me/decks/[id]/import/+server.ts',
 		handler: 'POST',
 		path: (c) => `/api/me/decks/${c.deckId}/import`,
@@ -262,6 +326,39 @@ const TABLE: Row[] = [
 		form: { confirm: 'yes' },
 		expect: own
 	},
+	// the alert centre (fase 10 §7.1): always one's own
+	{
+		file: 'notifications/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/notifications',
+		expect: own
+	},
+	// saved searches (fase 10 §9): everyone saves for themselves only
+	{
+		file: 'search/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/search?q=t:elf',
+		expect: { anon: 'ok', owner: 'ok', other: 'ok' }
+	},
+	{
+		file: 'search/+page.server.ts',
+		handler: 'actions.save',
+		method: 'POST',
+		path: () => '/it/search',
+		form: { q: 't:elf', name: 'Elfi' },
+		expect: own
+	},
+	// the wishlist is always one's own (fase 10 §8)
+	{ file: 'wishlist/+page.server.ts', handler: 'load', path: () => '/it/wishlist', expect: own },
+	...(['save', 'remove'].map((action) => ({
+		file: 'wishlist/+page.server.ts',
+		handler: `actions.${action}`,
+		method: 'POST',
+		path: () => '/it/wishlist',
+		// a row of nobody: nothing changes, for anyone
+		form: { id: '999999999', below: '', drop: '' },
+		expect: own
+	})) as Row[]),
 	{
 		file: 'collection/import/+page.server.ts',
 		handler: 'load',
@@ -288,6 +385,41 @@ const TABLE: Row[] = [
 		path: () => '/api/me/collection',
 		expect: api
 	},
+	// push devices (fase 10 §7.2): one's own
+	{
+		file: 'api/me/push/+server.ts',
+		handler: 'PUT',
+		path: () => '/api/me/push',
+		json: () => ({
+			endpoint: 'https://fcm.googleapis.com/fcm/send/perm',
+			keys: { p256dh: 'p', auth: 'a' },
+			locale: 'it'
+		}),
+		expect: api
+	},
+	{
+		file: 'api/me/push/+server.ts',
+		handler: 'DELETE',
+		path: () => '/api/me/push?endpoint=https%3A%2F%2Fpush.example%2Fnobody',
+		// a device of nobody: «not found» for everyone signed in
+		expect: { anon: 401, owner: 404, other: 404 }
+	},
+	// the wishlist is always one's own (fase 10 §8)
+	{
+		file: 'api/me/wishlist/+server.ts',
+		handler: 'PUT',
+		path: () => '/api/me/wishlist',
+		json: (c) => ({ oracleId: c.oracleId, printingId: null, foil: false, below: '', drop: '' }),
+		expect: api
+	},
+	{
+		file: 'api/me/wishlist/[id]/+server.ts',
+		handler: 'DELETE',
+		path: () => '/api/me/wishlist/999999999',
+		params: () => ({ id: '999999999' }),
+		// a row of nobody: «not found» for everyone signed in, never someone else's row
+		expect: { anon: 401, owner: 404, other: 404 }
+	},
 	{
 		file: 'api/me/collection/items/+server.ts',
 		handler: 'PUT',
@@ -308,6 +440,52 @@ const TABLE: Row[] = [
 		path: () => '/api/me/collection/import',
 		multipart: { file: '1 Lightning Bolt', confirm: '1' },
 		expect: api
+	},
+	// the scan page explains itself to visitors without an account (fase 10 parte H §3)
+	{
+		file: 'scan/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/scan',
+		expect: { anon: 'ok', owner: 'ok', other: 'ok' }
+	},
+	// the card scan (fase 10 parte H): with an account only; off in this environment
+	{
+		file: 'api/me/scan/+server.ts',
+		handler: 'POST',
+		path: () => '/api/me/scan',
+		multipart: { photo: 'not a photo' },
+		expect: { anon: 401, owner: 503, other: 503 }
+	},
+	{
+		file: 'api/me/scan/lookup/+server.ts',
+		handler: 'GET',
+		path: () => '/api/me/scan/lookup?name=lightning%20bolt&lang=en',
+		expect: api
+	},
+	{
+		file: 'api/me/scan/printings/+server.ts',
+		handler: 'GET',
+		path: (c) => `/api/me/scan/printings?oracleId=${c.oracleId}&lang=en`,
+		expect: api
+	},
+	{
+		file: 'api/me/scan/confirm/+server.ts',
+		handler: 'POST',
+		path: () => '/api/me/scan/confirm',
+		json: (c) => ({
+			target: 'collection',
+			rows: [
+				{
+					oracleId: c.oracleId,
+					printingId: c.printingId,
+					finish: 'nonfoil',
+					lang: 'en',
+					condition: 'NM',
+					quantity: 1
+				}
+			]
+		}),
+		expect: api
 	}
 ];
 
@@ -317,6 +495,7 @@ beforeEach(() => {
 	const { ctx, index } = seeded();
 	state.index = index;
 	state.db = db = ctx.db as Db;
+	state.sql = ctx.sql;
 });
 afterEach(async () => {
 	await seeded().ctx.sql`DELETE FROM users`;

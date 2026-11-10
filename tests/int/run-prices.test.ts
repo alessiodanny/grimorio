@@ -194,6 +194,108 @@ describe('runPrices', () => {
 		});
 	});
 
+	it('computes the price trends before notifying the app', async () => {
+		await withImported(async (ctx) => {
+			const events: string[] = [];
+			const listener = postgres(ctx.url, { max: 1 });
+			await listener.listen('cards_updated', () => events.push('notify'));
+			try {
+				await run(ctx, both(), {
+					trends: async () => {
+						events.push('trends');
+						return { rows: 0, date: TODAY };
+					}
+				});
+				await new Promise((r) => setTimeout(r, 300));
+				expect(events).toEqual(['trends', 'notify']);
+			} finally {
+				await listener.end();
+			}
+		});
+	});
+
+	it('a failure of the trends is logged, the job and the notification go on', async () => {
+		await withImported(async (ctx) => {
+			let notified = 0;
+			const listener = postgres(ctx.url, { max: 1 });
+			await listener.listen('cards_updated', () => notified++);
+			try {
+				const result = await run(ctx, both(), {
+					trends: async () => {
+						throw new Error('boom');
+					}
+				});
+				expect(result.cardmarket.status).toBe('succeeded');
+				expect(result.cardtrader.status).toBe('succeeded');
+				await new Promise((r) => setTimeout(r, 300));
+				expect(notified).toBe(1);
+			} finally {
+				await listener.end();
+			}
+		});
+	});
+
+	it('saves the collection values after the trends, and survives their failure', async () => {
+		await withImported(async (ctx) => {
+			const events: string[] = [];
+			const result = await run(ctx, both(), {
+				trends: async () => {
+					events.push('trends');
+					return { rows: 0, date: TODAY };
+				},
+				collectionValues: async (_sql: unknown, today: string) => {
+					events.push(`values ${today}`);
+					throw new Error('boom');
+				}
+			});
+			expect(events).toEqual(['trends', `values ${TODAY}`]);
+			expect(result.cardmarket.status).toBe('succeeded');
+		});
+	});
+
+	it('does not save the collection values when Cardmarket failed', async () => {
+		await withImported(async (ctx) => {
+			let called = false;
+			await run(
+				ctx,
+				{ ...both(), cardmarket: async () => Promise.reject(new Error('down')) },
+				{
+					collectionValues: async () => {
+						called = true;
+						return { users: 0, date: null };
+					}
+				}
+			);
+			expect(called).toBe(false);
+		});
+	});
+
+	it('leaves the wishlist and the saved searches to the alerts step (fase 10 §7.4)', async () => {
+		await withImported(async (ctx) => {
+			const [{ id: user }] = await ctx.sql<{ id: string }[]>`
+				INSERT INTO users (display_name) VALUES ('w') RETURNING id`;
+			await ctx.sql`
+				INSERT INTO wishlist_items (user_id, oracle_id, foil, card_name, below_cents)
+				SELECT ${user}, oracle_id, false, name, 100000 FROM oracle_cards LIMIT 1`;
+			await run(ctx, both());
+			const [row] = await ctx.sql<{ price_date: string | null }[]>`
+				SELECT price_date::text AS price_date FROM wishlist_items`;
+			expect(row.price_date).toBeNull();
+		});
+	});
+
+	it('by default writes price_trends from the history', async () => {
+		await withImported(async (ctx) => {
+			await run(ctx, both());
+			await ensureMonthPartitions(ctx.sql, '2026-09-01', 'cardmarket_price_history');
+			await ctx.sql`
+				INSERT INTO cardmarket_price_history (id_product, trend, date)
+				SELECT id_product, 1, '2026-09-20' FROM cardmarket_prices_current WHERE trend > 1`;
+			await run(ctx, both());
+			expect(await count(ctx, 'price_trends')).toBeGreaterThan(0);
+		});
+	});
+
 	it('compacts the history older than 12 months', async () => {
 		await withImported(async (ctx) => {
 			await ensureMonthPartitions(ctx.sql, '2025-09-01');
@@ -216,6 +318,22 @@ describe('runPrices', () => {
 			await run(ctx, both());
 			const left = await ctx.sql<{ id: string }[]>`SELECT id FROM sessions`;
 			expect(left.map((s) => s.id)).toEqual(['valid']);
+		});
+	});
+
+	it("purges the card scan log and yesterday's counters (fase 10 parte H §4)", async () => {
+		await withImported(async (ctx) => {
+			const [{ id }] = await ctx.sql<{ id: string }[]>`
+				INSERT INTO users (display_name) VALUES ('Jace') RETURNING id`;
+			await ctx.sql`
+				INSERT INTO scan_requests (created_at, status, model)
+				VALUES (now() - interval '181 days', 'recognized', 'm'), (now(), 'recognized', 'm')`;
+			await ctx.sql`
+				INSERT INTO scan_usage (user_id, day, count)
+				VALUES (${id}, (now() AT TIME ZONE 'UTC')::date - 1, 3)`;
+			await run(ctx, both());
+			expect(await count(ctx, 'scan_requests')).toBe(1);
+			expect(await count(ctx, 'scan_usage')).toBe(0);
 		});
 	});
 

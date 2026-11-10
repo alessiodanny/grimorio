@@ -1,0 +1,251 @@
+[
+	{
+		"name": "Forest",
+		"typeLine": "Basic Land — Forest",
+		"text": "({T}: Add {G}.)",
+		"producedMana": [
+			"G"
+		]
+	},
+	{
+		"name": "Command Tower",
+		"typeLine": "Land",
+		"text": "{T}: Add one mana of any color in your commander's color identity.",
+		"producedMana": [
+			"B",
+			"G",
+			"R",
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Breeding Pool",
+		"typeLine": "Land — Forest Island",
+		"text": "({T}: Add {G} or {U}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+		"producedMana": [
+			"G",
+			"U"
+		]
+	},
+	{
+		"name": "Selesnya Guildgate",
+		"typeLine": "Land — Gate",
+		"text": "This land enters tapped.\n{T}: Add {G} or {W}.",
+		"producedMana": [
+			"G",
+			"W"
+		]
+	},
+	{
+		"name": "Temple Garden",
+		"typeLine": "Land — Forest Plains",
+		"text": "({T}: Add {G} or {W}.)\nAs this land enters, you may pay 2 life. If you don't, it enters tapped.",
+		"producedMana": [
+			"G",
+			"W"
+		]
+	},
+	{
+		"name": "Hinterland Harbor",
+		"typeLine": "Land",
+		"text": "This land enters tapped unless you control a Forest or an Island.\n{T}: Add {G} or {U}.",
+		"producedMana": [
+			"G",
+			"U"
+		]
+	},
+	{
+		"name": "Evolving Wilds",
+		"typeLine": "Land",
+		"text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.",
+		"producedMana": []
+	},
+	{
+		"name": "Polluted Delta",
+		"typeLine": "Land",
+		"text": "{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.",
+		"producedMana": []
+	},
+	{
+		"name": "Fabled Passage",
+		"typeLine": "Land",
+		"text": "{T}, Sacrifice this land: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. Then if you control four or more lands, untap that land.",
+		"producedMana": []
+	},
+	{
+		"name": "Ancient Tomb",
+		"typeLine": "Land",
+		"text": "{T}: Add {C}{C}. This land deals 2 damage to you.",
+		"producedMana": [
+			"C"
+		]
+	},
+	{
+		"name": "Maze of Ith",
+		"typeLine": "Land",
+		"text": "{T}: Untap target attacking creature. Prevent all combat damage that would be dealt to and dealt by that creature this turn.",
+		"producedMana": []
+	},
+	{
+		"name": "Sol Ring",
+		"typeLine": "Artifact",
+		"text": "{T}: Add {C}{C}.",
+		"producedMana": [
+			"C"
+		]
+	},
+	{
+		"name": "Arcane Signet",
+		"typeLine": "Artifact",
+		"text": "{T}: Add one mana of any color in your commander's color identity.",
+		"producedMana": [
+			"B",
+			"G",
+			"R",
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Mind Stone",
+		"typeLine": "Artifact",
+		"text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this artifact: Draw a card.",
+		"producedMana": [
+			"C"
+		]
+	},
+	{
+		"name": "Gilded Lotus",
+		"typeLine": "Artifact",
+		"text": "{T}: Add three mana of any one color.",
+		"producedMana": [
+			"B",
+			"G",
+			"R",
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Worn Powerstone",
+		"typeLine": "Artifact",
+		"text": "This artifact enters tapped.\n{T}: Add {C}{C}.",
+		"producedMana": [
+			"C"
+		]
+	},
+	{
+		"name": "Llanowar Elves",
+		"typeLine": "Creature — Elf Druid",
+		"text": "{T}: Add {G}.",
+		"producedMana": [
+			"G"
+		]
+	},
+	{
+		"name": "Birds of Paradise",
+		"typeLine": "Creature — Bird",
+		"text": "Flying\n{T}: Add one mana of any color.",
+		"producedMana": [
+			"B",
+			"G",
+			"R",
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Rampant Growth",
+		"typeLine": "Sorcery",
+		"text": "Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.",
+		"producedMana": []
+	},
+	{
+		"name": "Cultivate",
+		"typeLine": "Sorcery",
+		"text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+		"producedMana": []
+	},
+	{
+		"name": "Kodama's Reach",
+		"typeLine": "Sorcery — Arcane",
+		"text": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+		"producedMana": []
+	},
+	{
+		"name": "Explosive Vegetation",
+		"typeLine": "Sorcery",
+		"text": "Search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle.",
+		"producedMana": []
+	},
+	{
+		"name": "Three Visits",
+		"typeLine": "Sorcery",
+		"text": "Search your library for a Forest card, put it onto the battlefield, then shuffle.",
+		"producedMana": []
+	},
+	{
+		"name": "Dark Ritual",
+		"typeLine": "Instant",
+		"text": "Add {B}{B}{B}.",
+		"producedMana": [
+			"B"
+		]
+	},
+	{
+		"name": "Smothering Tithe",
+		"typeLine": "Enchantment",
+		"text": "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+		"producedMana": [
+			"B",
+			"G",
+			"R",
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Lightning Bolt",
+		"typeLine": "Instant",
+		"text": "Lightning Bolt deals 3 damage to any target.",
+		"producedMana": []
+	},
+	{
+		"name": "Agadeem's Awakening",
+		"typeLine": "Sorcery",
+		"text": "Return from your graveyard to the battlefield any number of target creature cards that each have a different mana value X or less.",
+		"producedMana": [
+			"B"
+		]
+	},
+	{
+		"name": "Azorius Signet",
+		"typeLine": "Artifact",
+		"text": "{1}, {T}: Add {W}{U}.",
+		"producedMana": [
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Noble Hierarch",
+		"typeLine": "Creature — Human Druid",
+		"text": "Exalted (Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.)\n{T}: Add {G}, {W}, or {U}.",
+		"producedMana": [
+			"G",
+			"U",
+			"W"
+		]
+	},
+	{
+		"name": "Obelisk of Esper",
+		"typeLine": "Artifact",
+		"text": "{T}: Add {W}, {U}, or {B}.",
+		"producedMana": [
+			"B",
+			"U",
+			"W"
+		]
+	}
+]

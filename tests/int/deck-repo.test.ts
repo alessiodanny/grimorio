@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { signIn } from '../../src/lib/server/auth/users.ts';
 import type { Db } from '../../src/lib/server/db/client.ts';
 import {
+	addToMain,
 	cleanDeckInput,
 	copyDeck,
 	createDeck,
@@ -12,6 +13,7 @@ import {
 	recentDecks,
 	replaceCards,
 	setCard,
+	setKey,
 	updateDeck,
 	type NewDeckCard
 } from '../../src/lib/server/deck/repo.ts';
@@ -122,15 +124,18 @@ describe('deck repository', () => {
 			};
 			expect(await setCard(db, alice, deck.id, card(BOLT, 3))).toEqual({
 				result: 'ok',
-				quantity: 3
+				quantity: 3,
+				isKey: false
 			});
 			expect(await setCard(db, alice, deck.id, card(BOLT, 1), { add: true })).toEqual({
 				result: 'ok',
-				quantity: 4
+				quantity: 4,
+				isKey: false
 			});
 			expect(await setCard(db, alice, deck.id, card(GOYF, 2, 'side'))).toEqual({
 				result: 'ok',
-				quantity: 2
+				quantity: 2,
+				isKey: false
 			});
 			expect(await setCard(db, bob, deck.id, card(BOLT, 9))).toEqual({ result: 'not-found' });
 			expect(await moveCard(db, bob, deck.id, { oracleId: BOLT, from: 'main', to: 'side' })).toBe(
@@ -148,7 +153,8 @@ describe('deck repository', () => {
 			expect(await rows(ctx, deck.id)).toEqual(['main 3 Tarmogoyf', 'maybe 4 Lightning Bolt']);
 			expect(await setCard(db, alice, deck.id, card(GOYF, 0))).toEqual({
 				result: 'ok',
-				quantity: 0
+				quantity: 0,
+				isKey: false
 			});
 			expect(await rows(ctx, deck.id)).toEqual(['maybe 4 Lightning Bolt']);
 
@@ -219,6 +225,175 @@ describe('deck repository', () => {
 				userId: bob
 			});
 			expect(await rows(ctx, copy.id)).toEqual(['main 4 Lightning Bolt']);
+		});
+	});
+
+	describe('carte chiave', () => {
+		const ids = Array.from({ length: 6 }, (_, i) => `3333333${i}-3333-4333-8333-333333333333`);
+		const named = (oracleId: string, board: NewDeckCard['board'] = 'main'): NewDeckCard => ({
+			board,
+			oracleId,
+			printingId: null,
+			cardName: `Card ${oracleId.slice(7, 8)}`,
+			quantity: 1
+		});
+		const keys = async (ctx: TestDbContext, deckId: string) =>
+			(
+				await ctx.sql<{ oracle_id: string; board: string }[]>`
+					SELECT oracle_id, board FROM deck_cards
+					WHERE deck_id = ${deckId} AND is_key ORDER BY oracle_id`
+			).map((r) => `${r.board} ${r.oracle_id}`);
+
+		it('up to 5 stars, only on the main deck, only by the owner', async () => {
+			await withTestDb(async (ctx) => {
+				const db = ctx.db as Db;
+				const alice = await user(ctx, 'alice');
+				const bob = await user(ctx, 'bob');
+				const deck = await createDeck(db, alice, { name: 'Stelle' }, [
+					...ids.map((id) => named(id)),
+					named(BOLT, 'side')
+				]);
+				if (deck === 'limit') throw new Error('limit');
+				for (const id of ids.slice(0, 5))
+					expect(await setKey(db, alice, deck.id, id, true)).toBe('ok');
+				expect(await setKey(db, alice, deck.id, ids[5], true)).toBe('limit');
+				expect(await setKey(db, alice, deck.id, BOLT, true)).toBe('not-found');
+				expect(await setKey(db, bob, deck.id, ids[0], false)).toBe('not-found');
+				// setting a star again is not a sixth star
+				expect(await setKey(db, alice, deck.id, ids[0], true)).toBe('ok');
+				expect(await setKey(db, alice, deck.id, ids[0], false)).toBe('ok');
+				expect(await setKey(db, alice, deck.id, ids[5], true)).toBe('ok');
+				const view = await getDeckForViewer(db, deck.id, alice);
+				expect(
+					view!.cards
+						.filter((c) => c.isKey)
+						.map((c) => c.oracleId)
+						.sort()
+				).toEqual(ids.slice(1).sort());
+			});
+		});
+
+		it('moving a card out of the main deck takes its star away', async () => {
+			await withTestDb(async (ctx) => {
+				const db = ctx.db as Db;
+				const alice = await user(ctx, 'alice');
+				const deck = await createDeck(db, alice, { name: 'Sposta' }, [named(ids[0])]);
+				if (deck === 'limit') throw new Error('limit');
+				await setKey(db, alice, deck.id, ids[0], true);
+				await moveCard(db, alice, deck.id, { oracleId: ids[0], from: 'main', to: 'side' });
+				await moveCard(db, alice, deck.id, { oracleId: ids[0], from: 'side', to: 'main' });
+				expect(await keys(ctx, deck.id)).toEqual([]);
+			});
+		});
+
+		it('a copy keeps the stars; an import keeps those of the cards still in the main deck', async () => {
+			await withTestDb(async (ctx) => {
+				const db = ctx.db as Db;
+				const alice = await user(ctx, 'alice');
+				const bob = await user(ctx, 'bob');
+				const deck = await createDeck(db, alice, { name: 'Copia', visibility: 'public' }, [
+					named(ids[0]),
+					named(ids[1])
+				]);
+				if (deck === 'limit') throw new Error('limit');
+				await setKey(db, alice, deck.id, ids[0], true);
+				await setKey(db, alice, deck.id, ids[1], true);
+				const copy = await copyDeck(db, bob, deck.id, 'Copia di Copia');
+				if (!copy || copy === 'limit') throw new Error('no copy');
+				expect(await keys(ctx, copy.id)).toEqual([`main ${ids[0]}`, `main ${ids[1]}`]);
+
+				expect(await replaceCards(db, alice, deck.id, [named(ids[0]), named(ids[1], 'side')])).toBe(
+					'ok'
+				);
+				expect(await keys(ctx, deck.id)).toEqual([`main ${ids[0]}`]);
+			});
+		});
+
+		it('setCard says whether the row has a star', async () => {
+			await withTestDb(async (ctx) => {
+				const db = ctx.db as Db;
+				const alice = await user(ctx, 'alice');
+				const deck = await createDeck(db, alice, { name: 'Copie' }, [named(ids[0])]);
+				if (deck === 'limit') throw new Error('limit');
+				await setKey(db, alice, deck.id, ids[0], true);
+				expect(await setCard(db, alice, deck.id, { ...named(ids[0]), quantity: 3 })).toEqual({
+					result: 'ok',
+					quantity: 3,
+					isKey: true
+				});
+				expect(await setCard(db, alice, deck.id, { ...named(ids[0]), quantity: 0 })).toEqual({
+					result: 'ok',
+					quantity: 0,
+					isKey: false
+				});
+			});
+		});
+	});
+});
+
+describe('addToMain (fase 10 parte H §3)', () => {
+	const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+	const B = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+	const C = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+	const mainRows = (ctx: TestDbContext, id: string) =>
+		ctx.sql<{ oracle_id: string; printing_id: string | null; quantity: number }[]>`
+			SELECT oracle_id, printing_id, quantity FROM deck_cards
+			WHERE deck_id = ${id} AND board = 'main' ORDER BY oracle_id`;
+
+	it('sums with the main deck and keeps the printing already there', async () => {
+		await withTestDb(async (ctx) => {
+			const userId = await user(ctx, 'jace');
+			const deck = await createDeck(ctx.db as Db, userId, { name: 'D' }, [
+				{ ...card(BOLT, 2), printingId: A }
+			]);
+			if (deck === 'limit') throw new Error('limit');
+			const before = deck.updatedAt;
+			expect(
+				await addToMain(ctx.db as Db, userId, deck.id, [
+					{ oracleId: BOLT, printingId: B, cardName: 'Lightning Bolt', quantity: 1 },
+					{ oracleId: GOYF, printingId: B, cardName: 'Tarmogoyf', quantity: 1 },
+					{ oracleId: GOYF, printingId: C, cardName: 'Tarmogoyf', quantity: 2 }
+				])
+			).toBe('ok');
+			expect(await mainRows(ctx, deck.id)).toEqual([
+				{ oracle_id: BOLT, printing_id: A, quantity: 3 },
+				{ oracle_id: GOYF, printing_id: B, quantity: 3 }
+			]);
+			const [{ updated_at }] = await ctx.sql<{ updated_at: string }[]>`
+				SELECT updated_at FROM decks WHERE id = ${deck.id}`;
+			expect(new Date(updated_at).getTime()).toBeGreaterThanOrEqual(before.getTime());
+		});
+	});
+
+	it('saves nothing over the copies per row', async () => {
+		await withTestDb(async (ctx) => {
+			const userId = await user(ctx, 'jace');
+			const deck = await createDeck(ctx.db as Db, userId, { name: 'D' }, [card(BOLT, 249)]);
+			if (deck === 'limit') throw new Error('limit');
+			expect(
+				await addToMain(ctx.db as Db, userId, deck.id, [
+					{ oracleId: GOYF, printingId: null, cardName: 'Tarmogoyf', quantity: 1 },
+					{ oracleId: BOLT, printingId: null, cardName: 'Lightning Bolt', quantity: 2 }
+				])
+			).toBe('limit');
+			expect(await mainRows(ctx, deck.id)).toEqual([
+				{ oracle_id: BOLT, printing_id: null, quantity: 249 }
+			]);
+		});
+	});
+
+	it('finds no deck of somebody else', async () => {
+		await withTestDb(async (ctx) => {
+			const owner = await user(ctx, 'owner');
+			const other = await user(ctx, 'other');
+			const deck = await createDeck(ctx.db as Db, owner, { name: 'D' });
+			if (deck === 'limit') throw new Error('limit');
+			expect(
+				await addToMain(ctx.db as Db, other, deck.id, [
+					{ oracleId: BOLT, printingId: null, cardName: 'Lightning Bolt', quantity: 1 }
+				])
+			).toBe('not-found');
+			expect(DECK_LIMITS.copiesPerRow).toBe(250);
 		});
 	});
 });

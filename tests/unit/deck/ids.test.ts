@@ -26,5 +26,9 @@ describe('deckSlug', () => {
 		expect(deckSlug('稲妻')).toBe('deck');
 		expect(deckSlug('Edit')).toBe('deck');
 		expect(deckSlug('EXPORT')).toBe('deck');
+		// the trial hand and the budget version live next to the slug too (fase 10 §6.1)
+		expect(deckSlug('Prova')).toBe('deck');
+		expect(deckSlug('Budget')).toBe('deck');
+		expect(deckSlug('Prova rapida')).toBe('prova-rapida');
 	});
 });

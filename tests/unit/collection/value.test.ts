@@ -13,8 +13,20 @@ const sameAsItalian = bolt.printings.filter(
 );
 
 const prices: PriceMap = new Map([
-	[first.id, { eur: null, usd: null, cm: 1, ct: 1.5, cmFoil: 4, ctFoil: 5 }],
-	[second.id, { eur: null, usd: null, cm: 2, ct: null }],
+	[
+		first.id,
+		{
+			eur: null,
+			usd: null,
+			cm: 1,
+			ct: 1.5,
+			cmFoil: 4,
+			ctFoil: 5,
+			trendPrice: 1.2,
+			trendPriceFoil: 4.5
+		}
+	],
+	[second.id, { eur: null, usd: null, cm: 2, ct: null, trendPrice: 2.2 }],
 	...sameAsItalian.map(
 		(p, i) => [p.id, { eur: null, usd: null, cm: 3, ct: 0.5 + i, ctFoil: 7 }] as const
 	)
@@ -33,10 +45,30 @@ const key = (
 });
 
 describe('itemValue', () => {
-	it('takes the price of the finish', () => {
-		expect(itemValue(index, key(first.id))).toEqual({ cm: 1, ct: 1.5 });
-		expect(itemValue(index, key(first.id, 'foil'))).toEqual({ cm: 4, ct: 5 });
-		expect(itemValue(index, key(first.id, 'etched'))).toEqual({ cm: 4, ct: 5 });
+	it('trend of the row finish: foil and etched take priceTrendFoil', () => {
+		const up = { direction: 'up' as const, change: 0.2, days: 30, source: 'cardmarket' as const };
+		const down = {
+			direction: 'down' as const,
+			change: -0.3,
+			days: 30,
+			source: 'cardtrader' as const
+		};
+		const withTrends = buildMiniIndex(
+			new Map([[first.id, { eur: null, usd: null, cm: 1, priceTrend: up, priceTrendFoil: down }]])
+		);
+		expect(itemValue(withTrends, key(first.id)).trend).toEqual(up);
+		expect(itemValue(withTrends, key(first.id, 'foil')).trend).toEqual(down);
+		expect(itemValue(withTrends, key(first.id, 'etched')).trend).toEqual(down);
+	});
+
+	it('takes the Cardmarket trend of the finish (fase 10 §5), not the lowest price', () => {
+		expect(itemValue(index, key(first.id))).toEqual({ cm: 1.2, ct: 1.5, trend: null });
+		expect(itemValue(index, key(first.id, 'foil'))).toEqual({ cm: 4.5, ct: 5, trend: null });
+		expect(itemValue(index, key(first.id, 'etched'))).toEqual({ cm: 4.5, ct: 5, trend: null });
+	});
+
+	it('a foil row of a printing with only the plain trend has no Cardmarket price', () => {
+		expect(itemValue(index, key(second.id, 'foil')).cm).toBeNull();
 	});
 
 	it('looks for a CardTrader price in the other languages of the same set and number', () => {
@@ -51,7 +83,8 @@ describe('itemValue', () => {
 			itemValue(index, { ...key(first.id), oracleId: '00000000-0000-4000-8000-000000000000' })
 		).toEqual({
 			cm: null,
-			ct: null
+			ct: null,
+			trend: null
 		});
 	});
 });
@@ -71,6 +104,6 @@ describe('collectionTotals', () => {
 				quantity: 3
 			}
 		]);
-		expect(totals).toEqual({ copies: 6, cards: 2, cm: 6, ct: 8, missingPrice: 3 });
+		expect(totals).toEqual({ copies: 6, cards: 2, cm: 6.9, ct: 8, missingPrice: 3 });
 	});
 });

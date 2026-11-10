@@ -8,11 +8,18 @@ import type { Db } from '../../src/lib/server/db/client.ts';
 import type { SearchIndex } from '../../src/lib/server/index/build.ts';
 import { useSeededDb } from './seed';
 
-const state = vi.hoisted(() => ({ index: null as SearchIndex | null, db: null as unknown }));
+const state = vi.hoisted(() => ({
+	index: null as SearchIndex | null,
+	db: null as unknown,
+	sql: null as unknown
+}));
 vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({
 	get db() {
 		return state.db;
+	},
+	get sql() {
+		return state.sql;
 	}
 }));
 const collection = await import('../../src/routes/collection/+page.server.ts');
@@ -24,6 +31,7 @@ beforeEach(() => {
 	const s = seeded();
 	state.index = s.index;
 	state.db = db = s.ctx.db as Db;
+	state.sql = s.ctx.sql;
 });
 afterEach(async () => {
 	await seeded().ctx.sql`DELETE FROM users`;
@@ -72,6 +80,7 @@ type Page = {
 	rows: { name: string; finish: string; lang: string }[];
 	error: unknown;
 	warnings: unknown[];
+	value: unknown;
 };
 const load = async (path: string, viewer: SessionUser) =>
 	(await collection.load(event(path, viewer) as never)) as unknown as Page;
@@ -149,6 +158,27 @@ describe('/collection and its import', () => {
 			redirect: '/it/collection'
 		});
 		expect(await listItems(db, alice.id)).toEqual([]);
+	});
+
+	it('a failure of the value over time leaves the collection page working', async () => {
+		const alice = await user('carla');
+		await importPage.actions
+			.import(event('/it/collection/import', alice, fileForm(fixture('manabox.csv'))) as never)
+			.catch(() => {});
+		// a new index (no cached dates) and a database that fails
+		state.index = { ...state.index!, builtAt: new Date() };
+		state.sql = (() => {
+			throw new Error('database gone');
+		}) as unknown;
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			const page = await load('/it/collection', alice);
+			expect(page.totals.copies).toBeGreaterThan(0);
+			expect(page.value).toBeNull();
+			expect(errors).toHaveBeenCalled();
+		} finally {
+			errors.mockRestore();
+		}
 	});
 
 	it('shows each user only their own collection', async () => {

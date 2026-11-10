@@ -3,10 +3,15 @@ import {
 	createDeckApi,
 	importApi,
 	meRoute,
+	deletePushApi,
 	moveCardApi,
+	savePushApi,
+	removeWishApi,
+	saveWishApi,
 	previewImportApi,
 	recentDecksApi,
 	setCardApi,
+	setKeyApi,
 	updateDeckApi,
 	type MeContext
 } from '../../src/lib/server/api/me.ts';
@@ -65,6 +70,54 @@ describe('meRoute', () => {
 });
 
 describe('deck API', () => {
+	it('puts and takes key-card stars (fase 10 §6.3)', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const id = ((await createDeckApi(alice, { name: 'Stelle' })).body as { deck: { id: string } })
+				.deck.id;
+			const names = index.cards.slice(0, 6);
+			for (const c of names)
+				await setCardApi(alice, id, { board: 'main', oracleId: c.oracleId, quantity: 1 });
+			expect(await setKeyApi(alice, id, { oracleId: names[0].oracleId, key: true })).toEqual({
+				status: 200,
+				body: { oracleId: names[0].oracleId, key: true }
+			});
+			expect(await setKeyApi(alice, id, { oracleId: names[0].oracleId, key: 'yes' })).toMatchObject(
+				{
+					status: 400,
+					body: { error: { code: 'invalid' } }
+				}
+			);
+			expect(await setKeyApi(alice, id, { oracleId: 'nope', key: true })).toMatchObject({
+				status: 400
+			});
+			const bob = await ctxFor(ctx, 'bob');
+			expect(await setKeyApi(bob, id, { oracleId: names[0].oracleId, key: true })).toMatchObject({
+				status: 404
+			});
+			for (const c of names.slice(1, 5))
+				await setKeyApi(alice, id, { oracleId: c.oracleId, key: true });
+			expect(await setKeyApi(alice, id, { oracleId: names[5].oracleId, key: true })).toMatchObject({
+				status: 422,
+				body: { error: { code: 'limit' } }
+			});
+			// lands are never key cards (fase 10 §6.3: the trial page offers only spells)
+			const forest = oracle('Forest');
+			await setCardApi(alice, id, { board: 'main', oracleId: forest.oracleId, quantity: 10 });
+			expect(await setKeyApi(alice, id, { oracleId: forest.oracleId, key: true })).toMatchObject({
+				status: 400,
+				body: { error: { code: 'invalid' } }
+			});
+			expect(
+				await setKeyApi({ ...alice, index: null }, id, { oracleId: names[0].oracleId, key: false })
+			).toMatchObject({ status: 503 });
+			// the row the editor gets back carries the star
+			expect(
+				await setCardApi(alice, id, { board: 'main', oracleId: names[0].oracleId, quantity: 2 })
+			).toMatchObject({ body: { row: { quantity: 2, isKey: true } } });
+		});
+	});
+
 	it('creates a deck and changes its fields', async () => {
 		await withTestDb(async (ctx) => {
 			const alice = await ctxFor(ctx, 'alice');
@@ -201,6 +254,174 @@ describe('deck API', () => {
 			const limited = await importApi(alice, id, { text: '1 Lightning Bolt' }, now);
 			expect(limited).toMatchObject({ status: 429, body: { error: { code: 'rate_limited' } } });
 			expect(Number(limited.headers?.['Retry-After'])).toBeGreaterThan(0);
+		});
+	});
+});
+
+describe('wishlist API (fase 10 §8)', () => {
+	const wishRows = (ctx: TestDbContext) =>
+		ctx.sql<
+			{
+				id: number;
+				below_cents: number | null;
+				drop_percent: number | null;
+				base_cents: number | null;
+				foil: boolean;
+			}[]
+		>`
+			SELECT id, below_cents, drop_percent, base_cents, foil FROM wishlist_items ORDER BY id`;
+
+	it('saves a card with its thresholds and the CardTrader price of now as the base', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const bolt = oracle('Lightning Bolt');
+			const printing = bolt.printings.find((p) => p.finishes.includes('nonfoil'))!;
+			const before = printing.ctNonfoil;
+			printing.ctNonfoil = 1.25;
+			try {
+				const body = {
+					oracleId: bolt.oracleId,
+					printingId: printing.id,
+					foil: false,
+					below: '4,50',
+					drop: ''
+				};
+				const saved = await saveWishApi(alice, body);
+				expect(saved).toMatchObject({ status: 200, body: { id: expect.any(Number) } });
+				expect(await wishRows(ctx)).toMatchObject([
+					{ below_cents: 450, drop_percent: null, base_cents: 125, foil: false }
+				]);
+				// the same card again: the same row
+				expect(await saveWishApi(alice, { ...body, below: '', drop: '20' })).toEqual(saved);
+				expect(await wishRows(ctx)).toMatchObject([{ below_cents: null, drop_percent: 20 }]);
+			} finally {
+				printing.ctNonfoil = before;
+			}
+		});
+	});
+
+	it('refuses what cannot be wished for', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const bolt = oracle('Lightning Bolt');
+			const atraxa = oracle("Atraxa, Praetors' Voice");
+			const foilOnly = atraxa.printings.find((p) => !p.finishes.includes('nonfoil'))!;
+			const base = { oracleId: bolt.oracleId, printingId: null, foil: false, below: '', drop: '' };
+			for (const body of [
+				{ ...base, oracleId: 'nope' },
+				{ ...base, oracleId: '00000000-0000-4000-8000-000000000000' },
+				{ ...base, printingId: atraxa.printings[0].id }, // a printing of another card
+				{ ...base, oracleId: atraxa.oracleId, printingId: foilOnly.id }, // nonfoil does not exist
+				{ ...base, foil: 'yes' },
+				{ ...base, below: '0' },
+				{ ...base, drop: '95' }
+			])
+				expect(await saveWishApi(alice, body), JSON.stringify(body)).toMatchObject({
+					status: 400,
+					body: { error: { code: 'invalid' } }
+				});
+			expect(
+				await saveWishApi(alice, {
+					...base,
+					oracleId: atraxa.oracleId,
+					printingId: foilOnly.id,
+					foil: true
+				})
+			).toMatchObject({ status: 200 });
+			expect(await saveWishApi({ ...alice, index: null }, base)).toMatchObject({ status: 503 });
+		});
+	});
+
+	it("removes only one's own rows; the 201st card is over the limit", async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const bob = await ctxFor(ctx, 'bob');
+			const bolt = oracle('Lightning Bolt');
+			const saved = await saveWishApi(alice, {
+				oracleId: bolt.oracleId,
+				printingId: null,
+				foil: false,
+				below: '',
+				drop: ''
+			});
+			const id = (saved.body as { id: number }).id;
+			expect(await removeWishApi(bob, String(id))).toMatchObject({ status: 404 });
+			expect(await removeWishApi(alice, 'x')).toMatchObject({ status: 400 });
+			expect(await removeWishApi(alice, String(id))).toEqual({ status: 200, body: { ok: true } });
+			await ctx.sql`
+				INSERT INTO wishlist_items (user_id, oracle_id, foil, card_name)
+				SELECT ${alice.user.id}, gen_random_uuid(), false, 'Card ' || n FROM generate_series(1, 200) AS n`;
+			expect(
+				await saveWishApi(alice, {
+					oracleId: bolt.oracleId,
+					printingId: null,
+					foil: false,
+					below: '',
+					drop: ''
+				})
+			).toMatchObject({ status: 422, body: { error: { code: 'limit' } } });
+		});
+	});
+});
+
+describe('push devices API (fase 10 §7.2)', () => {
+	const device = (endpoint = 'https://fcm.googleapis.com/fcm/send/abc') => ({
+		endpoint,
+		keys: { p256dh: 'BPk', auth: 'auth' },
+		locale: 'it'
+	});
+
+	it("saves a device and deletes only one's own", async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			const bob = await ctxFor(ctx, 'bob');
+			expect(await savePushApi(alice, device())).toEqual({ status: 200, body: { ok: true } });
+			const rows = () => ctx.sql<{ locale: string }[]>`SELECT locale FROM push_subscriptions`;
+			expect(await rows()).toEqual([{ locale: 'it' }]);
+			expect(await deletePushApi(bob, 'https://fcm.googleapis.com/fcm/send/abc')).toMatchObject({
+				status: 404
+			});
+			expect(await deletePushApi(alice, 'https://fcm.googleapis.com/fcm/send/abc')).toEqual({
+				status: 200,
+				body: { ok: true }
+			});
+			expect(await rows()).toEqual([]);
+		});
+	});
+
+	it('at most 10 devices: the oldest gives way', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			for (let i = 0; i < 11; i++)
+				expect(
+					await savePushApi(alice, device(`https://fcm.googleapis.com/fcm/send/${i}`))
+				).toMatchObject({ status: 200 });
+			const rows = await ctx.sql<
+				{ endpoint: string }[]
+			>`SELECT endpoint FROM push_subscriptions ORDER BY id`;
+			expect(rows).toHaveLength(10);
+			expect(rows[0].endpoint).toBe('https://fcm.googleapis.com/fcm/send/1');
+		});
+	});
+
+	it('refuses what is not a push subscription', async () => {
+		await withTestDb(async (ctx) => {
+			const alice = await ctxFor(ctx, 'alice');
+			for (const body of [
+				device('http://fcm.googleapis.com/fcm/send/abc'),
+				device('https://attacker.example/collect'),
+				device('https://googleapis.com.attacker.example/x'),
+				device(`https://fcm.googleapis.com/${'x'.repeat(2000)}`),
+				{ ...device(), keys: { p256dh: '', auth: 'a' } },
+				{ ...device(), keys: undefined },
+				{ ...device(), locale: 'xx' }
+			])
+				expect(
+					await savePushApi(alice, body as never),
+					JSON.stringify(body).slice(0, 80)
+				).toMatchObject({
+					status: 400
+				});
 		});
 	});
 });

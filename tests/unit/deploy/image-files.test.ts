@@ -11,6 +11,8 @@ const ROOT = resolve(import.meta.dirname, '../../..');
 const ENTRIES = [
 	'worker/import.ts',
 	'worker/prices.ts',
+	'worker/alerts.ts',
+	'worker/backfill-mtgjson.ts',
 	'deploy/start.ts',
 	'deploy/measure-p95.ts'
 ];

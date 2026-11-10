@@ -78,6 +78,62 @@
 			"when": 1793299465579,
 			"tag": "0010_feedback",
 			"breakpoints": true
+		},
+		{
+			"idx": 11,
+			"version": "7",
+			"when": 1793895109330,
+			"tag": "0011_price_trends",
+			"breakpoints": true
+		},
+		{
+			"idx": 12,
+			"version": "7",
+			"when": 1793900533999,
+			"tag": "0012_collection_value_daily",
+			"breakpoints": true
+		},
+		{
+			"idx": 13,
+			"version": "7",
+			"when": 1793926916204,
+			"tag": "0013_deck_key_cards",
+			"breakpoints": true
+		},
+		{
+			"idx": 14,
+			"version": "7",
+			"when": 1793955740958,
+			"tag": "0014_wishlist",
+			"breakpoints": true
+		},
+		{
+			"idx": 15,
+			"version": "7",
+			"when": 1793959714276,
+			"tag": "0015_saved_searches",
+			"breakpoints": true
+		},
+		{
+			"idx": 16,
+			"version": "7",
+			"when": 1793961469548,
+			"tag": "0016_alerts",
+			"breakpoints": true
+		},
+		{
+			"idx": 17,
+			"version": "7",
+			"when": 1793963396751,
+			"tag": "0017_alerts_pushed",
+			"breakpoints": true
+		},
+		{
+			"idx": 18,
+			"version": "7",
+			"when": 1793971474474,
+			"tag": "0018_scan",
+			"breakpoints": true
 		}
 	]
 }

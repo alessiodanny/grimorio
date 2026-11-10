@@ -4,6 +4,8 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
 	import { localized } from '#lib/ui/localized.ts';
+	import PushToggle from '#lib/ui/PushToggle.svelte';
+	import SavedSearches from '#lib/ui/SavedSearches.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -129,6 +131,38 @@
 			>
 		</p>
 	{/if}
+
+	<section class="mt-8" aria-labelledby="alerts-heading">
+		<h2 id="alerts-heading" class="text-lg font-semibold">{m.alerts_title()}</h2>
+		<form method="POST" action="?/alerts" use:enhance class="mt-2 flex flex-col gap-2 text-sm">
+			<label class="flex items-center gap-2">
+				<input type="checkbox" name="wishlist" checked={data.alerts.wishlist} />
+				{m.alerts_kind_wishlist()}
+			</label>
+			<label class="flex items-center gap-2">
+				<input type="checkbox" name="searches" checked={data.alerts.searches} />
+				{m.alerts_kind_searches()}
+			</label>
+			<div>
+				<button class="{button} mt-1">{m.alerts_save()}</button>
+				{#if form?.action === 'alerts' && 'ok' in form}<span class="ml-2 text-text-2" role="status"
+						>{m.alerts_saved()}</span
+					>{/if}
+			</div>
+		</form>
+		{#if data.pushKey}
+			<h3 class="mt-4 text-sm font-semibold">{m.push_heading()}</h3>
+			<PushToggle publicKey={data.pushKey} />
+		{/if}
+	</section>
+
+	<section class="mt-8" aria-labelledby="searches-heading">
+		<h2 id="searches-heading" class="text-lg font-semibold">{m.saved_heading()}</h2>
+		<SavedSearches
+			searches={data.searches}
+			renameError={form?.action === 'searchRename' && 'error' in form ? (form.id ?? null) : null}
+		/>
+	</section>
 
 	<section class="mt-8" aria-labelledby="data-heading">
 		<h2 id="data-heading" class="text-lg font-semibold">{m.account_data_heading()}</h2>

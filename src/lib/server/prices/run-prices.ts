@@ -20,9 +20,12 @@ import {
 import { purgeSessions } from '../auth/session.ts';
 import { purgeFeedback } from '../feedback/repo.ts';
 import { purgeNl } from '../nl/retention.ts';
+import { purgeScans } from '../scan/retention.ts';
 import { abandonOffers, finishOffers, refreshShipping, startOffers } from './offers-store.ts';
 import { compactHistory } from './retention.ts';
 import { storeCardmarket, storeCardTrader } from './store.ts';
+import { snapshotCollectionValues } from '../collection/value-daily.ts';
+import { computeTrends } from './trends.ts';
 
 /** Session-level advisory lock key: one price job at a time (distinct from the import's). */
 const PRICES_LOCK_KEY = 7_364_202;
@@ -57,6 +60,13 @@ export interface PricesDeps {
 	cardtraderConcurrency?: number;
 	/** Progress messages (the worker logs them): CardTrader expansions read so far. */
 	log?: (message: string) => void;
+	/** The 30-day trends of the lists (default `computeTrends`; injectable in the tests). */
+	trends?: (sql: postgres.Sql) => Promise<{ rows: number; date: string | null }>;
+	/** The nightly value of every collection (default `snapshotCollectionValues`; injectable in the tests). */
+	collectionValues?: (
+		sql: postgres.Sql,
+		today: string
+	) => Promise<{ users: number; date: string | null }>;
 }
 
 const messageOf = (err: unknown) => (err instanceof Error ? err.message : String(err));
@@ -257,7 +267,18 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 				)
 			};
 			const statuses = [result.cardmarket.status, result.cardtrader.status];
-			if (statuses.includes('succeeded')) await sql`NOTIFY cards_updated`;
+			if (statuses.includes('succeeded')) {
+				// before the notification, so the reloaded index carries them; a failure only leaves yesterday's
+				await (deps.trends ?? computeTrends)(sql).catch((err) =>
+					console.error(`Price trends failed: ${messageOf(err)}`)
+				);
+				// the «Valore reale» line of the collections (fase 10 §5): only with today's Cardmarket prices
+				if (result.cardmarket.status === 'succeeded')
+					await (deps.collectionValues ?? snapshotCollectionValues)(sql, today).catch((err) =>
+						console.error(`Collection values failed: ${messageOf(err)}`)
+					);
+				await sql`NOTIFY cards_updated`;
+			}
 			// once a day with the job; a failure here costs only disk space, so it is just logged
 			await compactHistory(sql, today).catch((err) =>
 				console.error(`Price history retention failed: ${messageOf(err)}`)
@@ -265,6 +286,10 @@ export async function runPrices(deps: PricesDeps): Promise<PricesResult> {
 			// the natural-language search log (180 days) and cache (7 days) ride the same nightly job
 			await purgeNl(sql).catch((err) =>
 				console.error(`Natural-language log retention failed: ${messageOf(err)}`)
+			);
+			// the card scan log (180 days) and yesterday's per-person counters (fase 10 parte H §4)
+			await purgeScans(sql).catch((err) =>
+				console.error(`Card scan retention failed: ${messageOf(err)}`)
 			);
 			// suggestions and reports (phase 8): 12 months
 			await purgeFeedback(sql).catch((err) =>

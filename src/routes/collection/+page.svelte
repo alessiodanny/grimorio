@@ -9,7 +9,9 @@
 	import { diagnosticMessage } from '#lib/ui/diagnostic-message.ts';
 	import { localized } from '#lib/ui/localized.ts';
 	import { smallImage } from '#lib/ui/results.ts';
+	import CollectionValue from '#lib/ui/CollectionValue.svelte';
 	import SearchBar from '#lib/ui/SearchBar.svelte';
+	import TrendBadge from '#lib/ui/TrendBadge.svelte';
 	import { useToasts } from '#lib/ui/toast.svelte.ts';
 	import type { PageProps } from './$types';
 
@@ -101,6 +103,7 @@
 
 <div class="flex flex-wrap items-center gap-3">
 	<h1 class="mr-auto text-2xl font-semibold">{m.collection_title()}</h1>
+	<a class={button} href={resolve(localized('/scan'))}>{m.collection_scan()}</a>
 	<a class={button} href={resolve(localized('/collection/import'))}>{m.collection_import()}</a>
 	<details class="relative">
 		<summary class="{button} cursor-pointer list-none [&::-webkit-details-marker]:hidden"
@@ -138,6 +141,12 @@
 		<span>CardTrader <strong class="tabular-nums">{euro.format(ready.totals.ct)}</strong></span>
 	</section>
 	<p class="mt-1 text-xs text-text-2">{m.collection_value_note()}</p>
+	{#if ready.valueNotice}
+		<p class="mt-1 text-xs text-text-2">{m.collection_value_changed()}</p>
+	{/if}
+	{#if ready.value && ready.totals.copies > 0}
+		<CollectionValue value={ready.value} locale={getLocale()} />
+	{/if}
 
 	{#if ready.totals.copies === 0}
 		<p class="mt-8 text-text-2">{m.collection_empty()}</p>
@@ -223,6 +232,9 @@
 						>
 						<span class="w-20 text-right text-text-2 tabular-nums"
 							>{row.cm !== null ? euro.format(row.cm) : '–'}</span
+						>
+						<span class="w-12 shrink-0 text-xs text-text-2 tabular-nums"
+							>{#if row.cm !== null}<TrendBadge trend={row.trend} />{/if}</span
 						>
 					</li>
 				{/each}

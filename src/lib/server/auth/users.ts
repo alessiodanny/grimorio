@@ -7,6 +7,10 @@ import type { Db } from '../db/client.ts';
 import {
 	accounts,
 	collectionItems,
+	wishlistItems,
+	savedSearches,
+	notifications,
+	pushSubscriptions,
 	deckCards,
 	decks,
 	feedback,
@@ -152,6 +156,27 @@ export interface UserExport {
 		addedAt: string;
 		updatedAt: string;
 	}>;
+	/** Fase 10 §8: the wishlist, with its thresholds (cents, percent). */
+	wishlist: Array<{
+		cardName: string;
+		printingId: string | null;
+		set: string | null;
+		collectorNumber: string | null;
+		foil: boolean;
+		belowCents: number | null;
+		dropPercent: number | null;
+		addedAt: string;
+	}>;
+	/** Fase 10 §7: the alerts, and how many devices receive push (never their addresses). */
+	notifications: Array<{
+		kind: string;
+		payload: unknown;
+		createdAt: string;
+		readAt: string | null;
+	}>;
+	pushDevices: number;
+	/** Fase 10 §9: the saved searches. */
+	savedSearches: Array<{ name: string; query: string; alert: boolean; createdAt: string }>;
 	/** Phase 8: the suggestions and reports sent while signed in. */
 	feedback: Array<{
 		createdAt: string;
@@ -209,6 +234,35 @@ export async function exportUser(
 		.leftJoin(printings, eq(printings.id, collectionItems.printingId))
 		.where(eq(collectionItems.userId, userId))
 		.orderBy(collectionItems.cardName, collectionItems.id);
+	const wishRows = await db
+		.select({
+			cardName: wishlistItems.cardName,
+			printingId: wishlistItems.printingId,
+			set: printings.setCode,
+			cn: printings.collectorNumber,
+			foil: wishlistItems.foil,
+			belowCents: wishlistItems.belowCents,
+			dropPercent: wishlistItems.dropPercent,
+			addedAt: wishlistItems.addedAt
+		})
+		.from(wishlistItems)
+		.leftJoin(printings, eq(printings.id, wishlistItems.printingId))
+		.where(eq(wishlistItems.userId, userId))
+		.orderBy(wishlistItems.cardName, wishlistItems.id);
+	const searchRows = await db
+		.select()
+		.from(savedSearches)
+		.where(eq(savedSearches.userId, userId))
+		.orderBy(savedSearches.createdAt, savedSearches.id);
+	const alertRows = await db
+		.select()
+		.from(notifications)
+		.where(eq(notifications.userId, userId))
+		.orderBy(notifications.createdAt, notifications.id);
+	const devices = await db
+		.select({ id: pushSubscriptions.id })
+		.from(pushSubscriptions)
+		.where(eq(pushSubscriptions.userId, userId));
 	const feedbackRows = await db
 		.select()
 		.from(feedback)
@@ -256,6 +310,29 @@ export async function exportUser(
 			quantity: i.quantity,
 			addedAt: i.addedAt.toISOString(),
 			updatedAt: i.updatedAt.toISOString()
+		})),
+		wishlist: wishRows.map((w) => ({
+			cardName: w.cardName,
+			printingId: w.printingId,
+			set: w.set,
+			collectorNumber: w.cn,
+			foil: w.foil,
+			belowCents: w.belowCents,
+			dropPercent: w.dropPercent,
+			addedAt: w.addedAt.toISOString()
+		})),
+		notifications: alertRows.map((n) => ({
+			kind: n.kind,
+			payload: n.payload,
+			createdAt: n.createdAt.toISOString(),
+			readAt: n.readAt?.toISOString() ?? null
+		})),
+		pushDevices: devices.length,
+		savedSearches: searchRows.map((s) => ({
+			name: s.name,
+			query: s.query,
+			alert: s.alert,
+			createdAt: s.createdAt.toISOString()
 		})),
 		feedback: feedbackRows.map((f) => ({
 			createdAt: f.createdAt.toISOString(),

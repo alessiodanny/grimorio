@@ -8,6 +8,8 @@ import { getCardByPrinting, getPrintingPrices } from '#lib/server/pages/card.ts'
 import { getPriceHistory } from '#lib/server/pages/price-history.ts';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { shopLinks } from '#lib/server/prices/links.ts';
+import { wishesOfOracle } from '#lib/server/wishlist/repo.ts';
+import { foilChoices } from '#lib/wishlist/rules.ts';
 import { printingRows } from '#lib/ui/card-page.ts';
 import type { PageServerLoad } from './$types';
 
@@ -50,7 +52,10 @@ export const load: PageServerLoad = async ({ params, url, setHeaders, locals }) 
 		// fase 4: le copie di chi è entrato, di questa stampa e delle altre; mai di altri utenti
 		collection: locals.user
 			? await collectionOf(locals.user.id, detail.oracleId, detail.printing.id)
-			: null
+			: null,
+		// fase 10 §8: the wishlist rows of this card, only one's own
+		wishes: locals.user ? await wishesOf(locals.user.id, detail.oracleId) : null,
+		wishFinishes: wishFinishesOf(detail.oracleId, detail.printing.id)
 	};
 };
 
@@ -64,4 +69,31 @@ async function collectionOf(userId: string, oracleId: string, printingId: string
 			.filter((i) => i.printingId !== printingId)
 			.reduce((n, i) => n + i.quantity, 0)
 	};
+}
+
+/** The rows of this card; a row of a given printing carries its set and number for the label. */
+async function wishesOf(userId: string, oracleId: string) {
+	const card = getIndex()?.byOracleId.get(oracleId);
+	return (await wishesOfOracle(db, userId, oracleId)).map(
+		({ id, printingId, foil, belowCents, dropPercent }) => {
+			const p = printingId ? card?.printings.find((x) => x.id === printingId) : undefined;
+			return {
+				id,
+				printingId,
+				printing: p ? { set: p.set, cn: p.cn, lang: p.lang } : null,
+				foil,
+				belowCents,
+				dropPercent
+			};
+		}
+	);
+}
+
+/** The finishes one can wish for, of this printing and of «any printing». */
+function wishFinishesOf(oracleId: string, printingId: string) {
+	const card = getIndex()?.byOracleId.get(oracleId);
+	const none = { nonfoil: false, foil: false };
+	return card
+		? { here: foilChoices(card, printingId), any: foilChoices(card, null) }
+		: { here: none, any: none };
 }

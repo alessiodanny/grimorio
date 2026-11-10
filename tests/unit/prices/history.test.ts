@@ -3,6 +3,9 @@ import {
 	addDays,
 	compactSteps,
 	daysBetween,
+	importedNote,
+	percentOf,
+	priceTrendOf,
 	sampleDaily,
 	trendOf,
 	valueAt,
@@ -101,5 +104,49 @@ describe('trendOf', () => {
 				'2026-10-29'
 			)
 		).toBeNull();
+	});
+});
+
+describe('importedNote', () => {
+	const steps = [
+		{ date: '2026-08-01', value: 100 },
+		{ date: '2026-10-28', value: 120 }
+	];
+	it('the date when the chart shows imported days', () =>
+		expect(importedNote(steps, '2026-08-07')).toBe('2026-10-28'));
+	it('null when the chart starts on or after it', () =>
+		expect(importedNote(steps, '2026-10-28')).toBeNull());
+	it('null without Cardmarket values before it', () =>
+		expect(importedNote([{ date: '2026-10-28', value: 120 }], '2026-08-07')).toBeNull());
+	it('null without a start', () => expect(importedNote(steps, null)).toBeNull());
+});
+
+describe('priceTrendOf', () => {
+	const up = [
+		{ date: '2026-09-01', value: 100 },
+		{ date: '2026-10-20', value: 120 }
+	];
+	const down = [
+		{ date: '2026-09-01', value: 100 },
+		{ date: '2026-10-20', value: 80 }
+	];
+	it('Cardmarket first', () =>
+		expect(priceTrendOf(up, down, '2026-10-30')).toMatchObject({
+			direction: 'up',
+			source: 'cardmarket'
+		}));
+	it('CardTrader when Cardmarket has no trend', () =>
+		expect(priceTrendOf([], down, '2026-10-30')).toMatchObject({
+			direction: 'down',
+			source: 'cardtrader'
+		}));
+	it('null when neither has one', () => expect(priceTrendOf([], [], '2026-10-30')).toBeNull());
+});
+
+describe('percentOf', () => {
+	it('whole percent without sign, halves rounded up like Math.round', () => {
+		expect(percentOf(0.125)).toBe(13);
+		expect(percentOf(-0.125)).toBe(12);
+		expect(percentOf(-0.084)).toBe(8);
 	});
 });

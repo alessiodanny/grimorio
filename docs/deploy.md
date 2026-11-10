@@ -201,6 +201,53 @@ viene salvata e i prezzi del giorno prima restano.
   `sellers`, `shipping_read`, `shipping_failed`. Un errore sulle spedizioni non fa fallire il job. I costi di spedizione
   sono quelli verso il paese dell'account CardTrader del token: lascia l'account in **Italia**. Se togli CardTrader,
   svuota anche queste: `TRUNCATE cardtrader_offers, cardtrader_sellers;`.
+#### Storico prezzi da MTGJSON
+
+Lo storico Cardmarket del sito parte dal 28 ottobre 2026. Il comando `worker/backfill-mtgjson.ts` lo riempie **una volta
+sola** con il trend Cardmarket dei giorni precedenti, preso da [MTGJSON](https://mtgjson.com) (spec fase 10 §3).
+MTGJSON tiene solo gli ultimi **90 giorni** e la finestra avanza ogni giorno: ogni giorno di attesa toglie il giorno più
+vecchio, e da fine gennaio 2027 non resterebbe niente prima del 28 ottobre. Per questo il file dei prezzi si scarica
+appena possibile e si conserva, anche se il comando si lancia più tardi.
+
+1. Scarica i file sul VPS e controllali (`sha256sum -c` deve stampare `OK`):
+
+   ```bash
+   mkdir -p /opt/tapped/mtgjson && cd /opt/tapped/mtgjson
+   for f in AllPrices AllIdentifiers; do
+     curl -fLO "https://mtgjson.com/api/v5/$f.json.gz" && curl -fLO "https://mtgjson.com/api/v5/$f.json.gz.sha256"
+     echo "$(cat $f.json.gz.sha256)  $f.json.gz" | sha256sum -c
+   done
+   mv AllPrices.json.gz "AllPrices-$(date -u +%F).json.gz"
+   ```
+
+   `AllIdentifiers` si può anche scaricare più tardi, al momento di lanciare il comando: gli `uuid` di MTGJSON non
+   cambiano. La cartella arriva nel container `worker` in sola lettura come `/data/mtgjson` (`MTGJSON_DIR` nel `.env`
+   per usarne un'altra).
+
+   Lancia il comando **fuori dalla finestra dei job notturni** (03:30–07:00 UTC): scrive in una transazione che resta
+   aperta qualche minuto, e il job dei prezzi del primo del mese deve poter creare la partizione nuova della stessa
+   tabella.
+
+2. Prima la sola verifica, che non scrive niente:
+
+   ```bash
+   cd /opt/tapped
+   docker compose -f deploy/docker-compose.prod.yml exec worker node /app/worker/backfill-mtgjson.ts --check \
+     --prices /data/mtgjson/AllPrices-<data>.json.gz --identifiers /data/mtgjson/AllIdentifiers.json.gz
+   ```
+
+   Confronta il prezzo Cardmarket di MTGJSON con il nostro trend nei giorni in comune, su almeno 1.000 prodotti. Stampa
+   quanti prodotti scriverebbe, quanti non trovano una stampa nostra, quanti non hanno nessuno storico nostro (saltati),
+   i conflitti e la differenza mediana. Il foil si verifica a parte contro il nostro trend foil: se i prodotti confrontabili
+   sono meno di 1.000 i foil non si scrivono, e il risultato lo dice (`foilCheck.written`).
+
+3. Poi lo stesso comando senza `--check`. Scrive in una sola transazione solo i giorni prima del nostro storico, e
+   rilanciarlo non scrive niente di nuovo.
+
+**Codice di uscita 2:** la verifica non è passata (pochi prodotti confrontabili, o differenza mediana oltre il 5%) e non è
+stata scritta nessuna riga. Non forzare: conserva l'output e torna dal proprietario, perché vorrebbe dire mescolare nel
+grafico due misure di prezzo diverse.
+
 ### Ricerca in linguaggio naturale
 
 L'interruttore "Sintassi / Linguaggio naturale" compare solo se c'è `ANTHROPIC_API_KEY`: Claude traduce la frase in una
@@ -447,6 +494,58 @@ Postgres, Caddy e il worker. Se i dati crescono molto o cambi taglia di VPS:
   `deploy/` sul VPS) e fai il push; `up -d` ricrea il container.
 
 `deploy/measure-p95.ts` (lanciato con `run ... app`) eredita lo stesso `NODE_OPTIONS`.
+
+## 13. Avvisi e notifiche push
+
+Ogni notte, finiti i prezzi (05:00 UTC, fino a ~95 minuti), il `worker` lancia `worker/alerts.ts`: controlla le soglie
+della lista dei desideri e le carte nuove delle ricerche salvate, crea gli avvisi del centro avvisi, manda al massimo
+una notifica push al giorno a persona e cancella gli avvisi più vecchi di 90 giorni. Parte qualunque sia l'esito dei
+prezzi; se fallisce non tocca i prezzi; rilanciato non crea avvisi doppi né manda una seconda push.
+
+Le push hanno bisogno di tre variabili in `deploy/.env` (senza, restano spente e il centro avvisi funziona lo stesso):
+
+```sh
+npx web-push generate-vapid-keys   # una volta sola: stampa la chiave pubblica e quella privata
+```
+
+```env
+VAPID_PUBLIC_KEY=...
+VAPID_PRIVATE_KEY=...
+VAPID_SUBJECT=mailto:tuo@indirizzo
+```
+
+Non cambiare le chiavi dopo il rilascio: le iscrizioni dei dispositivi sono legate alla chiave pubblica, e con una
+chiave nuova ognuno dovrebbe riattivare le notifiche dall'account. Per rilanciare il passo a mano:
+
+```sh
+docker compose -f deploy/docker-compose.prod.yml exec worker node /app/worker/alerts.ts
+```
+
+## 14. Scansione delle carte
+
+La pagina «Scansiona» (`/scan`) riconosce le carte da foto: il browser rimpicciolisce la foto e la manda all'`app`, che
+la fa leggere a Claude con la stessa `ANTHROPIC_API_KEY` della ricerca in linguaggio naturale e sceglie la stampa
+nell'indice delle carte. Senza chiave la pagina dice che la scansione non è disponibile. Le foto non si salvano, né su
+disco né nei log.
+
+Variabili facoltative in `deploy/.env` (vuote = predefinite):
+
+```env
+SCAN_MODEL=              # claude-haiku-5-5; solo modelli con un prezzo noto
+SCAN_EFFORT=             # low
+SCAN_DAILY_BUDGET_USD=   # 1: raggiunto, la scansione si ferma fino a mezzanotte UTC
+```
+
+Ogni persona può scansionare 300 foto al giorno. Il registro delle letture (esito, token, costo, senza foto né utente)
+resta 180 giorni; il conteggio delle foto di oggi si cancella con il job dei prezzi della notte dopo.
+
+**Verifica della precisione.** Prima di cambiare modello o istruzione, si misura su una raccolta di foto vere tenuta
+**fuori dal repository**: una cartella con le foto e `answers.json` (`[{ "file", "set", "number", "lang", "foil" }]`).
+
+```sh
+pnpm scan:eval --dir ~/tapped-foto --check   # gratis: controlla le risposte e scrive answers-check.md
+pnpm scan:eval --dir ~/tapped-foto           # spende credito: le quattro misure con le soglie
+```
 
 ## Note di sicurezza
 

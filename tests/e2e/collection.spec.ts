@@ -31,6 +31,20 @@ test('collezione: import, ricerca, scheda carta, risultati, carte mancanti, svuo
 	await expect(page.getByText('Importate 8 copie.')).toBeVisible();
 	await expect(page.getByText('8 copie', { exact: true })).toBeVisible();
 
+	// il valore nel tempo (fase 10 §5): solo Sol Ring ha un mese di storico Cardmarket
+	const value = page.getByRole('region', { name: 'Valore nel tempo' });
+	await expect(value.getByText(/^Valore di oggi: /)).toBeVisible();
+	await expect(
+		value.getByRole('listitem').filter({ hasText: 'Le tue carte di oggi ai prezzi di allora' })
+	).toBeVisible();
+	await expect(value.getByRole('listitem').filter({ hasText: 'Valore reale' })).toBeVisible();
+	await expect(value.getByText('Calcolato su 2 carte di 8.')).toBeVisible();
+	await expect(value.getByRole('link', { name: 'Sol Ring' })).toBeVisible();
+	const change = value.getByTestId('value-change');
+	const at90 = await change.textContent();
+	await value.getByRole('button', { name: '30 giorni' }).click();
+	await expect(change).not.toHaveText(at90!);
+
 	// la barra in alto c'è anche qui (fase 9), con un altro nome; `/` porta a lei
 	const navBox = page.getByRole('combobox', { name: 'Cerca una carta' });
 	await expect(navBox).toBeVisible();
@@ -58,13 +72,23 @@ test('collezione: import, ricerca, scheda carta, risultati, carte mancanti, svuo
 	// i risultati segnano le carte possedute
 	await open(page, '/it/search?q=Lightning+Bolt&view=grid');
 	await expect(page.getByText('Ne hai 6').first()).toBeVisible();
+	// sopra l'immagine, non sopra il prezzo che la griglia mostra sotto (fase 10 §4.2)
+	await open(page, '/it/search?q=Delver+of+Secrets&view=grid');
+	const ownedLabel = page.getByText(/^Ne hai \d+$/).first();
+	const owned = page.locator('li', { has: ownedLabel }).first();
+	const price = owned.locator('[data-price]');
+	await expect(price).toBeVisible();
+	const labelBox = (await ownedLabel.boundingBox())!;
+	const priceBox = (await price.boundingBox())!;
+	expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(priceBox.y);
 
 	// un deck con una carta che manca
 	await open(page, '/it/decks/import');
+	// «Prova» is the trial-hand page next to the slug (fase 10 §6.1): the slug is `deck`
 	await page.getByLabel('Nome').fill('Prova');
 	await page.getByLabel('Lista').fill('4 Lightning Bolt\n2 Counterspell');
 	await page.getByRole('button', { name: 'Crea il deck' }).click();
-	await page.waitForURL(/\/it\/deck\/[0-9A-Za-z]{10}\/prova$/);
+	await page.waitForURL(/\/it\/deck\/[0-9A-Za-z]{10}\/deck$/);
 	await expect(page.locator('html')).toHaveAttribute('data-hydrated', '');
 	const missing = page.getByText(/^Mancano 2 carte, circa/);
 	await expect(missing).toBeVisible();

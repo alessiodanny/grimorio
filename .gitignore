@@ -32,3 +32,5 @@ project.inlang/cache/
 
 # Natural-language eval runs (pnpm nl:eval)
 tests/nl/results/
+# Card scan eval runs (pnpm scan:eval)
+tests/scan/results/

@@ -9,6 +9,12 @@ export interface Step {
 	value: number | null;
 }
 
+/**
+ * First day of the history our own price job wrote in production (fase 10 §3): the Cardmarket rows
+ * before it come from MTGJSON.
+ */
+export const OWN_HISTORY_SINCE = '2026-10-28';
+
 const DAY = 86_400_000;
 const time = (date: string) => Date.parse(`${date}T00:00:00Z`);
 
@@ -45,6 +51,22 @@ export function sampleDaily(steps: Step[], from: string, to: string): Array<numb
 	return out;
 }
 
+/**
+ * OWN_HISTORY_SINCE when a chart starting on `from` shows Cardmarket values imported from MTGJSON,
+ * for the note under it; null otherwise.
+ */
+export function importedNote(cardmarket: Step[], from: string | null): string | null {
+	if (from === null || from >= OWN_HISTORY_SINCE) return null;
+	return cardmarket.some((s) => s.value !== null && s.date < OWN_HISTORY_SINCE)
+		? OWN_HISTORY_SINCE
+		: null;
+}
+
+/** The whole percent of a change, without sign, as the card page and the lists both print it. */
+export function percentOf(change: number): number {
+	return Math.abs(Math.round(change * 100));
+}
+
 export const TREND = { windowDays: 30, minDays: 7, threshold: 0.1 } as const;
 
 export interface Trend {
@@ -53,6 +75,11 @@ export interface Trend {
 	change: number;
 	/** Days between the two values compared. */
 	days: number;
+}
+
+/** Up from +10%, down from −10%, flat in between (§4). */
+export function directionOf(change: number): Trend['direction'] {
+	return change >= TREND.threshold ? 'up' : change <= -TREND.threshold ? 'down' : 'flat';
 }
 
 /**
@@ -76,6 +103,30 @@ export function trendOf(steps: Step[], today: string): Trend | null {
 	const days = daysBetween(since, today);
 	if (then == null || then === 0 || days < TREND.minDays) return null;
 	const change = (now - then) / then;
-	const direction = change >= TREND.threshold ? 'up' : change <= -TREND.threshold ? 'down' : 'flat';
+	const direction = directionOf(change);
 	return { direction, change, days };
+}
+
+export type TrendSource = 'cardmarket' | 'cardtrader';
+
+export interface PriceTrend extends Trend {
+	source: TrendSource;
+}
+
+/** Cardmarket's trend when there is one, else CardTrader's. */
+export function pickTrend(cardmarket: Trend | null, cardtrader: Trend | null): PriceTrend | null {
+	if (cardmarket) return { ...cardmarket, source: 'cardmarket' };
+	return cardtrader ? { ...cardtrader, source: 'cardtrader' } : null;
+}
+
+/**
+ * The trend shown for a printing and finish (fase 7 §4, fase 10 §4): the Cardmarket trend, else the
+ * CardTrader minimum. The card page uses this, the nightly `price_trends` the same `pickTrend`.
+ */
+export function priceTrendOf(
+	cardmarket: Step[],
+	cardtrader: Step[],
+	today: string
+): PriceTrend | null {
+	return pickTrend(trendOf(cardmarket, today), trendOf(cardtrader, today));
 }

@@ -7,6 +7,7 @@
 	import ManaCost from './ManaCost.svelte';
 	import RulesText from './RulesText.svelte';
 	import { powerToughness, rowDomId, type ResultRow } from './results.ts';
+	import ResultPrice from './ResultPrice.svelte';
 
 	let {
 		results,
@@ -53,6 +54,7 @@
 					title={row.name}>{row.displayName}</a
 				>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				<ResultPrice cm={row.cm} trend={row.trend} class="text-sm text-text-2" />
 				<ManaCost cost={row.manaCost} />
 				<span class="ml-auto text-xs text-text-2 uppercase">{row.set} {row.cn}</span>
 				{#if owned?.[row.oracleId]}

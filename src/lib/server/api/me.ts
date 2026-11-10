@@ -10,7 +10,7 @@ import type { Db } from '../db/client.ts';
 import type { SearchIndex } from '../index/build.ts';
 import { fileTooLarge, importCollection, type ImportOutcome } from '../collection/import.ts';
 import { clearCollection, ownedCounts, setItem } from '../collection/repo.ts';
-import { cardFacts } from '../deck/facts.ts';
+import { cardFacts, parseTypeLine } from '../deck/facts.ts';
 import { allowImport, previewImport, textTooLong } from '../deck/import.ts';
 import { DECK_ID_RE, deckSlug } from '../deck/ids.ts';
 import {
@@ -23,9 +23,13 @@ import {
 	recentDecks,
 	replaceCards,
 	setCard,
+	setKey,
 	updateDeck,
 	type Deck
 } from '../deck/repo.ts';
+import { foilChoices, parseEuroCents, parsePercent, wishPrice } from '#lib/wishlist/rules.ts';
+import { removeWish, saveWish } from '../wishlist/repo.ts';
+import { deletePushSubscription, savePushSubscription } from '../alerts/repo.ts';
 import type { ApiResult } from './handlers.ts';
 
 export interface MeContext {
@@ -109,6 +113,7 @@ export interface RowJson {
 	printingId: string | null;
 	cardName: string;
 	quantity: number;
+	isKey: boolean;
 	card: DeckCardFacts | null;
 }
 
@@ -143,10 +148,28 @@ export async function setCardApi(ctx: MeContext, id: string, body: Body): Promis
 		printingId,
 		cardName: card.name,
 		quantity: outcome.quantity,
+		isKey: outcome.isKey,
 		card: cardFacts(ctx.index, oracleId, printingId)
 	};
 	// the copies owned come along: the editor shows what is missing also for cards just added
 	return { status: 200, body: { row, owned } };
+}
+
+/** `{ oracleId, key }`: puts or takes the star of a key card of the main deck (fase 10 §6.3). */
+export async function setKeyApi(ctx: MeContext, id: string, body: Body): Promise<ApiResult> {
+	if (!DECK_ID_RE.test(id)) return NOT_FOUND;
+	const { oracleId, key } = body;
+	if (!isUuid(oracleId) || typeof key !== 'boolean')
+		return error(400, 'invalid', 'oracleId o key non validi');
+	if (!ctx.index) return LOADING;
+	// the trial page offers only spells: a land is never a key card
+	const front = ctx.index.byOracleId.get(oracleId)?.faces[0];
+	if (key && front && parseTypeLine(front.typeLine).types.includes('land'))
+		return error(400, 'invalid', 'Una terra non è una carta chiave');
+	const result = await setKey(ctx.db, ctx.user.id, id, oracleId, key);
+	if (result === 'not-found') return NOT_FOUND;
+	if (result === 'limit') return LIMIT;
+	return { status: 200, body: { oracleId, key } };
 }
 
 export async function moveCardApi(ctx: MeContext, id: string, body: Body): Promise<ApiResult> {
@@ -305,4 +328,93 @@ export async function collectionImportApi(
 				: {})
 		}
 	});
+}
+
+/**
+ * `{ oracleId, printingId (null: any printing), foil, below, drop }`: adds a card to the wishlist,
+ * or changes it (fase 10 §8). The thresholds come as typed («4,50», «20»); the CardTrader price of
+ * now becomes the base of the drop.
+ */
+export async function saveWishApi(ctx: MeContext, body: Body): Promise<ApiResult> {
+	if (!ctx.index) return LOADING;
+	const { oracleId, printingId = null, foil, below = '', drop = '' } = body;
+	if (
+		!isUuid(oracleId) ||
+		typeof foil !== 'boolean' ||
+		typeof below !== 'string' ||
+		typeof drop !== 'string'
+	)
+		return error(400, 'invalid', 'Campi non validi');
+	const card = ctx.index.byOracleId.get(oracleId);
+	if (!card) return error(400, 'invalid', 'Carta sconosciuta');
+	if (
+		printingId !== null &&
+		!(isUuid(printingId) && card.printings.some((p) => p.id === printingId))
+	)
+		return error(400, 'invalid', 'Stampa non di questa carta');
+	const finishes = foilChoices(card, printingId);
+	if (!(foil ? finishes.foil : finishes.nonfoil))
+		return error(400, 'invalid', 'Finitura inesistente');
+	const belowCents = parseEuroCents(below);
+	const dropPercent = parsePercent(drop);
+	if (belowCents === 'invalid' || dropPercent === 'invalid')
+		return error(400, 'invalid', 'Soglia non valida');
+	const { ct } = wishPrice(card, printingId, foil);
+	const saved = await saveWish(ctx.db, ctx.user.id, {
+		oracleId,
+		printingId,
+		foil,
+		cardName: card.name,
+		belowCents,
+		dropPercent,
+		baseCents: ct === null ? null : Math.round(ct * 100)
+	});
+	if (saved.result === 'limit') return LIMIT;
+	return { status: 200, body: { id: saved.id } };
+}
+
+/** Removes a row of the user's wishlist; `id` comes from the URL. */
+export async function removeWishApi(ctx: MeContext, id: string): Promise<ApiResult> {
+	if (!/^\d{1,9}$/.test(id)) return error(400, 'invalid', 'id non valido');
+	if (!(await removeWish(ctx.db, ctx.user.id, Number(id))))
+		return error(404, 'not_found', 'Carta non trovata nella lista');
+	return { status: 200, body: { ok: true } };
+}
+
+const PUSH_LOCALES = ['it', 'en'];
+/** The push services of the browsers (Chrome, Firefox, Safari, Edge): the worker posts only there. */
+const PUSH_HOSTS =
+	/^https:\/\/([a-z0-9-]+\.)*(googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)\//;
+
+/**
+ * `{ endpoint, keys: { p256dh, auth }, locale }`: this device receives push (fase 10 §7.2), in the
+ * language of the page that turned it on.
+ */
+export async function savePushApi(ctx: MeContext, body: Body): Promise<ApiResult> {
+	const { endpoint, keys, locale } = body;
+	const { p256dh, auth } = (keys ?? {}) as Record<string, unknown>;
+	const short = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 200;
+	if (
+		typeof endpoint !== 'string' ||
+		!PUSH_HOSTS.test(endpoint) ||
+		endpoint.length > 2000 ||
+		!short(p256dh) ||
+		!short(auth) ||
+		!PUSH_LOCALES.includes(locale as string)
+	)
+		return error(400, 'invalid', 'Iscrizione push non valida');
+	await savePushSubscription(ctx.db, ctx.user.id, {
+		endpoint,
+		p256dh: p256dh as string,
+		auth: auth as string,
+		locale: locale as string
+	});
+	return { status: 200, body: { ok: true } };
+}
+
+/** This device no longer receives push; `endpoint` comes from the query string. */
+export async function deletePushApi(ctx: MeContext, endpoint: string): Promise<ApiResult> {
+	if (!(await deletePushSubscription(ctx.db, ctx.user.id, endpoint)))
+		return error(404, 'not_found', 'Dispositivo non trovato');
+	return { status: 200, body: { ok: true } };
 }

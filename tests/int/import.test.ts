@@ -101,6 +101,9 @@ describe('runImport', () => {
 				'rulings'
 			]);
 
+			// fase 10 §9: the first import marks every card as already seen
+			expect(await count(ctx, 'oracle_first_seen WHERE first_seen IS NULL')).toBe(50);
+
 			expect(await stagingTables(ctx)).toHaveLength(0);
 			expect(await readdir(tmpDir)).toEqual([]);
 		});

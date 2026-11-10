@@ -3,10 +3,11 @@
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
-	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { localized } from '#lib/ui/localized.ts';
+	import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+	import { localized, pathOf } from '#lib/ui/localized.ts';
 	import AddToDeck from '#lib/ui/AddToDeck.svelte';
 	import CollectionBox from '#lib/ui/CollectionBox.svelte';
+	import WishBox from '#lib/ui/WishBox.svelte';
 	import CardImage from '#lib/ui/CardImage.svelte';
 	import {
 		allPrintingsPath,
@@ -30,6 +31,10 @@
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	/** «Desidero» without an account: the login, then back to this card (fase 10 §8). */
+	const wishLoginHref = $derived(
+		`${resolve(localized('/login'))}?next=${encodeURIComponent(localizeHref(pathOf(page.url)))}`
+	);
 
 	const locale = $derived(getLocale());
 	const legalLabel: Record<LegalStatus, () => string> = {
@@ -165,6 +170,25 @@
 						otherCopies={data.collection.otherCopies}
 					/>
 				{/key}
+			{/if}
+			{#if data.wishes}
+				{#key printing.id}
+					<WishBox
+						oracleId={detail.oracleId}
+						printingId={printing.id}
+						printing={{ set: printing.set, cn: printing.cn, lang: printing.lang }}
+						finishes={data.wishFinishes}
+						initial={data.wishes}
+					/>
+				{/key}
+			{:else if !page.data.user}
+				<p class="text-sm">
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() più la query -->
+					<a class="font-medium text-accent hover:underline" href={wishLoginHref}
+						>{m.wish_login()}</a
+					>
+					<span class="text-text-2">· {m.wish_login_hint()}</span>
+				</p>
 			{/if}
 
 			<section class="space-y-4">

@@ -1,4 +1,5 @@
-import { eq, getTableColumns, sql } from 'drizzle-orm';
+import { and, eq, getTableColumns, inArray, sql } from 'drizzle-orm';
+import { directionOf, type PriceTrend, type TrendSource } from '../../prices/history.ts';
 import type { CardFace, IndexedCard, IndexedPrinting, Localized } from '../../query/types.ts';
 import { maskFromLetters } from '../../query/colors.ts';
 import { addGrams, GRAM_WORDS } from '../../query/grams.ts';
@@ -9,6 +10,7 @@ import {
 	cardtraderPricesCurrent,
 	oracleCards,
 	priceSnapshots,
+	priceTrends,
 	printings,
 	sets,
 	type FaceImageUris,
@@ -74,6 +76,13 @@ export type Price = {
 	ct?: number | null;
 	cmFoil?: number | null;
 	ctFoil?: number | null;
+	priceTrend?: PriceTrend | null;
+	priceTrendFoil?: PriceTrend | null;
+	trendPrice?: number | null;
+	trendPriceFoil?: number | null;
+	ctNonfoil?: number | null;
+	trendPriceNonfoil?: number | null;
+	cmProduct?: number | null;
 };
 export type PriceMap = Map<string, Price>;
 
@@ -249,6 +258,13 @@ function toIndexedPrinting(p: PrintingInput, price: Price | undefined): IndexedP
 		ct: price?.ct ?? null,
 		cmFoil: price?.cmFoil ?? null,
 		ctFoil: price?.ctFoil ?? null,
+		priceTrend: price?.priceTrend ?? null,
+		trendPrice: price?.trendPrice ?? null,
+		trendPriceFoil: price?.trendPriceFoil ?? null,
+		ctNonfoil: price?.ctNonfoil ?? null,
+		trendPriceNonfoil: price?.trendPriceNonfoil ?? null,
+		cmProduct: price?.cmProduct ?? null,
+		priceTrendFoil: price?.priceTrendFoil ?? null,
 		finishes: finishesOf(p.finishes),
 		image: front ? { normal: front.normal, ...(back ? { back: back.normal } : {}) } : null,
 		promo: p.promo,
@@ -430,8 +446,11 @@ function printingColumns() {
  * prezzi dell'ultimo snapshot, e costruisce l'indice. Durante la ricarica notturna l'indice vecchio
  * resta in memoria: meno righe lette, picco di heap più basso.
  */
-export async function loadIndex(db: Db): Promise<SearchIndex> {
-	const [oracles, printingRows, priceRows, cmRows, ctRows] = await Promise.all([
+export async function loadIndex(db: Db, opts: { oracleIds?: string[] } = {}): Promise<SearchIndex> {
+	// fase 10 §9: an index of a few cards only (the new ones of the saved searches)
+	const only = opts.oracleIds;
+	if (only && only.length === 0) return buildIndex([], [], new Map());
+	const [oracles, printingRows, priceRows, cmRows, ctRows, trendRows] = await Promise.all([
 		db
 			.select({
 				...oracleColumns(),
@@ -441,6 +460,7 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 				)`
 			})
 			.from(oracleCards)
+			.where(only ? inArray(oracleCards.oracleId, only) : undefined)
 			.orderBy(oracleCards.name),
 		db
 			.select({
@@ -453,47 +473,10 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 				setType: sets.setType
 			})
 			.from(printings)
-			.leftJoin(sets, eq(sets.code, printings.setCode)),
-		db
-			.select({
-				printingId: priceSnapshots.printingId,
-				// like Scryfall: the plain price, else the foil one, else the etched one
-				eur: sql<number | null>`coalesce(${priceSnapshots.eur}, ${priceSnapshots.eurFoil})::float8`,
-				usd: sql<
-					number | null
-				>`coalesce(${priceSnapshots.usd}, ${priceSnapshots.usdFoil}, ${priceSnapshots.usdEtched})::float8`
-			})
-			.from(priceSnapshots)
-			.where(sql`${priceSnapshots.date} = (SELECT max(date) FROM price_snapshots)`),
-		// Cardmarket: one product for every language of the printing, but Scryfall puts `cardmarket_id`
-		// (almost) only on the English one: the others take it from the same set and number.
-		// In cents, for the out-of-scale lows below.
-		db.execute<{ printingId: string } & Omit<CardmarketPrice, 'idProduct'>>(sql`
-			WITH ids AS (
-				SELECT set_code, collector_number, min(cardmarket_id) AS id
-				FROM ${printings} WHERE cardmarket_id IS NOT NULL
-				GROUP BY set_code, collector_number
-			)
-			SELECT p.id AS "printingId", c.low, c.trend, c.avg30,
-				c.low_foil AS "lowFoil", c.trend_foil AS "trendFoil", c.avg30_foil AS "avg30Foil"
-			FROM ${printings} p
-			LEFT JOIN ids ON ids.set_code = p.set_code AND ids.collector_number = p.collector_number
-			JOIN ${cardmarketPricesCurrent} c ON c.id_product = coalesce(p.cardmarket_id, ids.id)`),
-		// CardTrader: already per printing (language); the plain minimum, else the foil one
-		db
-			.select({
-				printingId: cardtraderPricesCurrent.printingId,
-				ct: sql<number>`(coalesce(
-					min(${cardtraderPricesCurrent.min}) FILTER (WHERE NOT ${cardtraderPricesCurrent.foil}),
-					min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil})
-				) / 100.0)::float8`,
-				ctFoil: sql<
-					number | null
-				>`(min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil}) / 100.0)::float8`
-			})
-			.from(cardtraderPricesCurrent)
-			.groupBy(cardtraderPricesCurrent.printingId)
-	]);
+			.leftJoin(sets, eq(sets.code, printings.setCode))
+			.where(only ? inArray(printings.oracleId, only) : undefined),
+		loadPriceRows(db, only)
+	]).then(([o, p, rows]) => [o, p, ...rows] as const);
 
 	const prices: PriceMap = new Map(
 		priceRows.map((row) => [row.printingId, { eur: row.eur, usd: row.usd }])
@@ -505,13 +488,118 @@ export async function loadIndex(db: Db): Promise<SearchIndex> {
 	};
 	const euro = (cents: number | null) => (cents === null ? null : cents / 100);
 	// The plain low, else the foil one; an out-of-scale low counts as its reference (the trend).
+	// printings whose `cm` is the foil low: their `priceTrend` is the foil one
+	const foilCm = new Set<string>();
 	for (const row of cmRows) {
 		const ref = lowReferences(row);
 		const low = credibleLow(row.low, ref.plain);
 		const lowFoil = credibleLow(row.lowFoil, ref.foil);
-		Object.assign(entry(row.printingId), { cm: euro(low ?? lowFoil), cmFoil: euro(lowFoil) });
+		if (low === null && lowFoil !== null) foilCm.add(row.printingId);
+		// a zero trend is Cardmarket's "no sales"
+		const trendFoil = row.trendFoil || null;
+		Object.assign(entry(row.printingId), {
+			cm: euro(low ?? lowFoil),
+			cmFoil: euro(lowFoil),
+			trendPrice: euro(row.trend || trendFoil),
+			trendPriceFoil: euro(trendFoil),
+			trendPriceNonfoil: euro(row.trend || null),
+			cmProduct: row.product
+		});
 	}
 	for (const row of ctRows)
-		Object.assign(entry(row.printingId), { ct: row.ct, ctFoil: row.ctFoil });
+		Object.assign(entry(row.printingId), {
+			ct: row.ct,
+			ctFoil: row.ctFoil,
+			ctNonfoil: row.ctNonfoil
+		});
+	const trends = new Map<string, { normal: PriceTrend | null; foil: PriceTrend | null }>();
+	for (const row of trendRows) {
+		const t = trends.get(row.printingId) ?? { normal: null, foil: null };
+		t[row.foil ? 'foil' : 'normal'] = {
+			direction: directionOf(row.change),
+			change: row.change,
+			days: row.days,
+			source: row.source as TrendSource
+		};
+		trends.set(row.printingId, t);
+	}
+	for (const [id, t] of trends)
+		Object.assign(entry(id), {
+			priceTrend: foilCm.has(id) ? t.foil : t.normal,
+			priceTrendFoil: t.foil
+		});
 	return buildIndex(oracles, printingRows, prices);
+}
+
+/**
+ * The current prices the index reads: the last snapshot, Cardmarket, CardTrader and the trends.
+ * With `only` (oracle ids), just the prices of their printings (fase 10 §9: the nightly index of the
+ * new cards never reads the whole price tables).
+ */
+export function loadPriceRows(db: Db, only?: string[]) {
+	const ofOracles = only
+		? db.select({ id: printings.id }).from(printings).where(inArray(printings.oracleId, only))
+		: null;
+	const mine = (column: Parameters<typeof inArray>[0]) =>
+		ofOracles ? inArray(column, ofOracles) : undefined;
+	return Promise.all([
+		db
+			.select({
+				printingId: priceSnapshots.printingId,
+				// like Scryfall: the plain price, else the foil one, else the etched one
+				eur: sql<number | null>`coalesce(${priceSnapshots.eur}, ${priceSnapshots.eurFoil})::float8`,
+				usd: sql<
+					number | null
+				>`coalesce(${priceSnapshots.usd}, ${priceSnapshots.usdFoil}, ${priceSnapshots.usdEtched})::float8`
+			})
+			.from(priceSnapshots)
+			.where(
+				and(
+					sql`${priceSnapshots.date} = (SELECT max(date) FROM price_snapshots)`,
+					mine(priceSnapshots.printingId)
+				)
+			),
+		// Cardmarket: one product for every language of the printing, but Scryfall puts `cardmarket_id`
+		// (almost) only on the English one: the others take it from the same set and number.
+		// In cents, for the out-of-scale lows below.
+		db.execute<{ printingId: string; product: number } & Omit<CardmarketPrice, 'idProduct'>>(sql`
+			WITH ids AS (
+				SELECT set_code, collector_number, min(cardmarket_id) AS id
+				FROM ${printings} WHERE cardmarket_id IS NOT NULL
+				GROUP BY set_code, collector_number
+			)
+			SELECT p.id AS "printingId", c.id_product AS product, c.low, c.trend, c.avg30,
+				c.low_foil AS "lowFoil", c.trend_foil AS "trendFoil", c.avg30_foil AS "avg30Foil"
+			FROM ${printings} p
+			LEFT JOIN ids ON ids.set_code = p.set_code AND ids.collector_number = p.collector_number
+			JOIN ${cardmarketPricesCurrent} c ON c.id_product = coalesce(p.cardmarket_id, ids.id)
+			${
+				only
+					? sql`WHERE p.oracle_id IN (${sql.join(
+							only.map((id) => sql`${id}::uuid`),
+							sql`, `
+						)})`
+					: sql``
+			}`),
+		// CardTrader: already per printing (language); the plain minimum, else the foil one
+		db
+			.select({
+				printingId: cardtraderPricesCurrent.printingId,
+				ct: sql<number>`(coalesce(
+					min(${cardtraderPricesCurrent.min}) FILTER (WHERE NOT ${cardtraderPricesCurrent.foil}),
+					min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil})
+				) / 100.0)::float8`,
+				ctFoil: sql<
+					number | null
+				>`(min(${cardtraderPricesCurrent.min}) FILTER (WHERE ${cardtraderPricesCurrent.foil}) / 100.0)::float8`,
+				ctNonfoil: sql<
+					number | null
+				>`(min(${cardtraderPricesCurrent.min}) FILTER (WHERE NOT ${cardtraderPricesCurrent.foil}) / 100.0)::float8`
+			})
+			.from(cardtraderPricesCurrent)
+			.where(mine(cardtraderPricesCurrent.printingId))
+			.groupBy(cardtraderPricesCurrent.printingId),
+		// the 30-day trends of the price job (fase 10 §4)
+		db.select().from(priceTrends).where(mine(priceTrends.printingId))
+	]);
 }

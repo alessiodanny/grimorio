@@ -17,8 +17,8 @@ export function newDeckId(): string {
 
 const SLUG_MAX = 60;
 
-/** Segments of the deck routes next to the slug: `/deck/<id>/edit`, `/deck/<id>/export`. */
-const RESERVED = new Set(['edit', 'export']);
+/** Segments of the deck routes next to the slug: `/deck/<id>/edit`, `/deck/<id>/prova`, …. */
+const RESERVED = new Set(['edit', 'export', 'budget', 'prova']);
 
 /** The deck name as a URL segment: ASCII, lowercase, dashes; never one of the other deck routes. */
 export function deckSlug(name: string): string {

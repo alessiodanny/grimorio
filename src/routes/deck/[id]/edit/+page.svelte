@@ -85,6 +85,8 @@
 		await invalidateAll();
 	}
 
+	/** Key cards of the trial hand (fase 10 §6.3): at most 5. */
+	const keyCount = $derived(editor ? editor.rows.filter((r) => r.isKey).length : 0);
 	const input = 'w-full rounded border border-border bg-bg px-3 py-1.5 text-text';
 	const small =
 		'flex size-6 items-center justify-center rounded border border-border text-text-2 hover:border-accent hover:text-accent';
@@ -187,6 +189,17 @@
 								onclick={() => editor.setQuantity(row.board, row.oracleId, row.quantity + 1)}
 								>+</button
 							>
+							{#if row.board === 'main' && row.card && !row.card.types.includes('land')}
+								<button
+									type="button"
+									class="{small} aria-pressed:border-accent aria-pressed:text-accent"
+									aria-label={m.trial_key_star({ name })}
+									aria-pressed={!!row.isKey}
+									disabled={!row.isKey && keyCount >= 5}
+									onclick={() => editor.setKey(row.oracleId, !row.isKey)}
+									>{row.isKey ? '★' : '☆'}</button
+								>
+							{/if}
 							<select
 								class="h-6 w-8 rounded border border-border bg-bg text-xs text-text-2"
 								aria-label={m.editor_move({ name })}

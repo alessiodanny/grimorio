@@ -6,5 +6,7 @@ export const DECK_LIMITS = {
 	importTextBytes: 50 * 1024,
 	nameLength: 100,
 	descriptionLength: 5000,
-	importsPerHour: 30
+	importsPerHour: 30,
+	/** Key cards of the trial hand (fase 10 §6.3). */
+	keyCards: 5
 } as const;

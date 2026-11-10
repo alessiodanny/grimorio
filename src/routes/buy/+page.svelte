@@ -40,6 +40,8 @@
 				? m.buy_from_deck_missing({ name: data.deck.name })
 				: m.buy_from_deck({ name: data.deck.name })}
 		</p>
+	{:else if data.wishlist}
+		<p class="mt-2 text-sm">{m.buy_from_wishlist()}</p>
 	{/if}
 
 	<form method="POST" class="mt-6 flex flex-col gap-4">

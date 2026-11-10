@@ -3,6 +3,7 @@ import type { Condition, Finish } from '../../collection/types.ts';
 import type { ShippingMethod } from '../../buy/types.ts';
 import type { Board } from '../../deck/types.ts';
 import {
+	bigint,
 	bigserial,
 	boolean,
 	check,
@@ -13,10 +14,12 @@ import {
 	numeric,
 	pgTable,
 	primaryKey,
+	real,
 	serial,
 	smallint,
 	text,
 	timestamp,
+	unique,
 	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
@@ -96,6 +99,20 @@ export const printings = pgTable(
 	]
 );
 
+/**
+ * Il giorno in cui l'import ha visto ogni oracle per la prima volta (spec fase 10 §9): le carte nuove
+ * delle ricerche salvate. NULL: c'era già al primo avvio. Nessuna FK: l'import riscrive `oracle_cards`.
+ */
+export const oracleFirstSeen = pgTable('oracle_first_seen', {
+	oracleId: uuid('oracle_id').primaryKey(),
+	firstSeen: date('first_seen', { mode: 'string' }),
+	/**
+	 * Cresce a ogni carta registrata: le ricerche salvate ricordano fin dove hanno guardato con questo
+	 * numero, non con una data (un import rifatto a mano dopo il controllo non perde carte).
+	 */
+	seq: bigserial('seq', { mode: 'number' }).notNull()
+});
+
 export const sets = pgTable('sets', {
 	code: text('code').primaryKey(),
 	name: text('name').notNull(),
@@ -165,6 +182,27 @@ export const cardtraderPricesCurrent = pgTable(
 		date: date('date', { mode: 'string' }).notNull()
 	},
 	(t) => [primaryKey({ columns: [t.printingId, t.foil] })]
+);
+
+/**
+ * Tendenza a 30 giorni di ogni stampa e finitura (fase 10 §4.1), riscritta ogni notte dal job dei
+ * prezzi: la stessa di `priceTrendOf` sulla pagina carta, per le liste. Solo le stampe che ne hanno
+ * una; nessuna foreign key, come le altre tabelle dei prezzi.
+ */
+export const priceTrends = pgTable(
+	'price_trends',
+	{
+		printingId: uuid('printing_id').notNull(),
+		foil: boolean('foil').notNull(),
+		change: real('change').notNull(),
+		days: smallint('days').notNull(),
+		source: text('source').notNull(),
+		date: date('date', { mode: 'string' }).notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.printingId, t.foil] }),
+		check('price_trends_source', sql`${t.source} IN ('cardmarket', 'cardtrader')`)
+	]
 );
 
 /** Blueprint CardTrader (una stampa, tutte le lingue), riscritti a ogni giro del job. */
@@ -260,6 +298,30 @@ export const nlCache = pgTable(
 	(t) => [primaryKey({ columns: [t.normalizedText, t.locale, t.model, t.promptVersion] })]
 );
 
+/** Esito di una lettura della scansione (spec fase 10 parte H §4). */
+export type ScanStatus = 'recognized' | 'uncertain' | 'unrecognized' | 'error';
+
+/**
+ * Registro della scansione delle carte (spec fase 10 parte H §4): una riga per lettura, per il budget
+ * del giorno e le statistiche. Né foto né utente. Si conserva 180 giorni.
+ */
+export const scanRequests = pgTable(
+	'scan_requests',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		status: text('status').$type<ScanStatus>().notNull(),
+		model: text('model').notNull(),
+		promptVersion: text('prompt_version'),
+		inputTokens: integer('input_tokens').notNull().default(0),
+		outputTokens: integer('output_tokens').notNull().default(0),
+		costUsd: numeric('cost_usd', { precision: 10, scale: 6, mode: 'number' }).notNull().default(0),
+		latencyMs: integer('latency_ms').notNull().default(0),
+		matchMs: integer('match_ms').notNull().default(0)
+	},
+	(t) => [index('scan_requests_created_at_idx').on(t.createdAt)]
+);
+
 /**
  * Account (spec fase 4 §5.1). Nessuna email, IP o user agent. Tutto dipende da `users` con `ON DELETE
  * CASCADE`: cancellare l'utente cancella provider, sessioni e deck (§8).
@@ -270,9 +332,30 @@ export const users = pgTable(
 		id: uuid('id').primaryKey().defaultRandom(),
 		displayName: text('display_name').notNull(),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+		/** Fase 10 §7.5: i tipi di avviso; spenti, non se ne creano (e non si accumulano). */
+		alertsWishlist: boolean('alerts_wishlist').notNull().default(true),
+		alertsSearches: boolean('alerts_searches').notNull().default(true),
+		/** Il giorno dell'ultima push: al massimo una al giorno (§7.2). */
+		lastPushOn: date('last_push_on', { mode: 'string' })
 	},
 	(t) => [check('users_display_name_len', sql`char_length(${t.displayName}) BETWEEN 1 AND 40`)]
+);
+
+/**
+ * Foto lette oggi da ogni persona (spec fase 10 parte H §4: 300 al giorno). Solo il giorno in corso:
+ * il job notturno cancella i giorni passati.
+ */
+export const scanUsage = pgTable(
+	'scan_usage',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		day: date('day', { mode: 'string' }).notNull(),
+		count: integer('count').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.day] })]
 );
 
 /** Un provider OAuth collegato a un utente: al più uno per provider. */
@@ -354,6 +437,8 @@ export const deckCards = pgTable(
 		printingId: uuid('printing_id'),
 		cardName: text('card_name').notNull(),
 		quantity: smallint('quantity').notNull(),
+		/** Carta chiave della mano di prova (fase 10 §6.3): solo nel main, al massimo 5 per deck. */
+		isKey: boolean('is_key').notNull().default(false),
 		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [
@@ -361,6 +446,26 @@ export const deckCards = pgTable(
 		check('deck_cards_board', sql`${t.board} IN ('commander', 'main', 'side', 'maybe')`),
 		check('deck_cards_quantity', sql`${t.quantity} BETWEEN 1 AND 250`)
 	]
+);
+
+/**
+ * Valore di ogni collezione, salvato ogni notte dal job dei prezzi (fase 10 §5, la linea «Valore
+ * reale»): trend Cardmarket della finitura × copie, come `itemValue`. Parte dal rilascio; chi
+ * svuota la collezione ha 0.
+ */
+export const collectionValueDaily = pgTable(
+	'collection_value_daily',
+	{
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		date: date('date', { mode: 'string' }).notNull(),
+		valueCents: bigint('value_cents', { mode: 'number' }).notNull(),
+		copies: integer('copies').notNull(),
+		/** Copies without a Cardmarket price. */
+		missing: integer('missing').notNull()
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.date] })]
 );
 
 /**
@@ -400,6 +505,137 @@ export const collectionItems = pgTable(
 		check('collection_items_quantity', sql`${t.quantity} BETWEEN 1 AND 9999`)
 	]
 );
+
+/**
+ * Lista dei desideri (spec fase 10 §8): una riga per carta, stampa (NULL: qualsiasi stampa) e finitura,
+ * con le soglie facoltative e lo stato dell'avviso. `triggered_at` è l'ultima volta che una soglia è
+ * scattata: il centro avvisi della parte E parte da lì.
+ */
+export const wishlistItems = pgTable(
+	'wishlist_items',
+	{
+		id: serial('id').primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		oracleId: uuid('oracle_id').notNull(),
+		printingId: uuid('printing_id'),
+		foil: boolean('foil').notNull(),
+		cardName: text('card_name').notNull(),
+		belowCents: integer('below_cents'),
+		dropPercent: smallint('drop_percent'),
+		/** Prezzo CardTrader all'aggiunta, o il primo comparso dopo: la base del calo in percentuale. */
+		baseCents: integer('base_cents'),
+		/** L'ultimo controllo notturno. */
+		priceCents: integer('price_cents'),
+		priceDate: date('price_date', { mode: 'string' }),
+		triggered: boolean('triggered').notNull().default(false),
+		triggeredAt: timestamp('triggered_at', { withTimezone: true }),
+		/** Lo scatto già trasformato in avviso (fase 10 §7): uguale a `triggered_at` dopo il passo degli avvisi. */
+		notifiedAt: timestamp('notified_at', { withTimezone: true }),
+		addedAt: timestamp('added_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		unique('wishlist_items_key_uq')
+			.on(t.userId, t.oracleId, t.printingId, t.foil)
+			.nullsNotDistinct(),
+		check('wishlist_items_below', sql`${t.belowCents} > 0`),
+		check('wishlist_items_drop', sql`${t.dropPercent} BETWEEN 1 AND 90`)
+	]
+);
+
+export type WishlistRow = typeof wishlistItems.$inferSelect;
+
+/** Una carta nuova trovata da una ricerca salvata, per l'elenco con i link (fase 10 §9). */
+export type NewCardRef = { oracleId: string; name: string; set: string; cn: string; lang: string };
+
+/**
+ * Ricerche salvate (spec fase 10 §9): la sintassi già tradotta, un nome, l'avviso delle carte nuove.
+ * `checked_seq`: le carte registrate fino a quel numero sono già state guardate. Le carte nuove
+ * trovate restano finché la persona non le segna come viste; `new_at` è l'ultima volta che ne sono
+ * state trovate (il centro avvisi della parte E parte da lì).
+ */
+export const savedSearches = pgTable(
+	'saved_searches',
+	{
+		id: serial('id').primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		query: text('query').notNull(),
+		alert: boolean('alert').notNull().default(false),
+		/** Le carte con `oracle_first_seen.seq` fino a questo numero sono già state guardate. */
+		checkedSeq: bigint('checked_seq', { mode: 'number' }).notNull().default(0),
+		newCount: integer('new_count').notNull().default(0),
+		newCards: jsonb('new_cards').$type<NewCardRef[]>().notNull().default([]),
+		newAt: timestamp('new_at', { withTimezone: true }),
+		/** Quante delle carte nuove sono già in un avviso (fase 10 §7). */
+		notifiedCount: integer('notified_count').notNull().default(0),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [
+		index('saved_searches_user_idx').on(t.userId),
+		check('saved_searches_name_len', sql`char_length(${t.name}) BETWEEN 1 AND 60`),
+		check('saved_searches_query_len', sql`char_length(${t.query}) BETWEEN 1 AND 1000`)
+	]
+);
+
+export type SavedSearchRow = typeof savedSearches.$inferSelect;
+
+/** What an alert says (fase 10 §7): the page renders it in the reader's language. */
+export type NotificationPayload =
+	| {
+			kind: 'wishlist';
+			wishId: number;
+			name: string;
+			priceCents: number;
+			anyPrinting: boolean;
+			set: string | null;
+			cn: string | null;
+	  }
+	| { kind: 'search'; searchId: number; name: string; count: number; cards: NewCardRef[] };
+
+/** Il centro avvisi (spec fase 10 §7.1): uno per evento; si tengono 90 giorni. */
+export const notifications = pgTable(
+	'notifications',
+	{
+		id: bigserial('id', { mode: 'number' }).primaryKey(),
+		userId: uuid('user_id')
+			.notNull()
+			.references(() => users.id, { onDelete: 'cascade' }),
+		kind: text('kind').$type<NotificationPayload['kind']>().notNull(),
+		payload: jsonb('payload').$type<NotificationPayload>().notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		readAt: timestamp('read_at', { withTimezone: true }),
+		/** Già in una push (§7.2): un avviso fatto dopo la push del giorno va in quella del giorno dopo. */
+		pushedAt: timestamp('pushed_at', { withTimezone: true })
+	},
+	(t) => [
+		index('notifications_user_created_idx').on(t.userId, t.createdAt),
+		check('notifications_kind', sql`${t.kind} IN ('wishlist', 'search')`)
+	]
+);
+
+export type NotificationRow = typeof notifications.$inferSelect;
+
+/**
+ * Le iscrizioni Web Push (spec fase 10 §7.2), una per dispositivo: l'indirizzo e le chiavi che il browser
+ * dà, e la lingua della pagina che le ha attivate. Nessun user agent.
+ */
+export const pushSubscriptions = pgTable('push_subscriptions', {
+	id: serial('id').primaryKey(),
+	userId: uuid('user_id')
+		.notNull()
+		.references(() => users.id, { onDelete: 'cascade' }),
+	endpoint: text('endpoint').notNull().unique(),
+	p256dh: text('p256dh').notNull(),
+	auth: text('auth').notNull(),
+	locale: text('locale').notNull(),
+	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+});
 
 export type CollectionItemRow = typeof collectionItems.$inferSelect;
 export type NewCollectionItem = typeof collectionItems.$inferInsert;

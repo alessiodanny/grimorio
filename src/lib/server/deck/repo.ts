@@ -35,6 +35,8 @@ export interface NewDeckCard {
 	printingId: string | null;
 	cardName: string;
 	quantity: number;
+	/** Key card of the trial hand (main deck only); copies and imports carry it. */
+	isKey?: boolean;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -120,6 +122,7 @@ function mergeCards(cards: NewDeckCard[]): NewDeckCard[] {
 		if (seen) {
 			seen.quantity = Math.min(DECK_LIMITS.copiesPerRow, seen.quantity + card.quantity);
 			seen.printingId ??= card.printingId;
+			seen.isKey ||= card.isKey;
 		} else merged.set(key, { ...card });
 	}
 	return [...merged.values()];
@@ -249,7 +252,7 @@ export async function setCard(
 	id: string,
 	change: CardChange,
 	opts: { add?: boolean } = {}
-): Promise<{ result: 'ok'; quantity: number } | { result: 'not-found' | 'limit' }> {
+): Promise<{ result: 'ok'; quantity: number; isKey: boolean } | { result: 'not-found' | 'limit' }> {
 	return db.transaction(async (tx) => {
 		if (!(await lockOwned(tx, userId, id))) return { result: 'not-found' };
 		const where = and(
@@ -258,7 +261,7 @@ export async function setCard(
 			eq(deckCards.oracleId, change.oracleId)
 		);
 		const [existing] = await tx
-			.select({ q: deckCards.quantity, printingId: deckCards.printingId })
+			.select({ q: deckCards.quantity, printingId: deckCards.printingId, isKey: deckCards.isKey })
 			.from(deckCards)
 			.where(where);
 		const quantity = opts.add ? (existing?.q ?? 0) + change.quantity : change.quantity;
@@ -285,7 +288,45 @@ export async function setCard(
 			}
 		}
 		await touch(tx, id);
-		return { result: 'ok', quantity: Math.max(0, quantity) };
+		return {
+			result: 'ok',
+			quantity: Math.max(0, quantity),
+			isKey: quantity > 0 && (existing?.isKey ?? false)
+		};
+	});
+}
+
+/**
+ * Puts or takes the star of a key card (fase 10 §6.3): only on the main deck, at most
+ * `DECK_LIMITS.keyCards` per deck.
+ */
+export async function setKey(
+	db: Db,
+	userId: string,
+	id: string,
+	oracleId: string,
+	key: boolean
+): Promise<'ok' | 'not-found' | 'limit'> {
+	return db.transaction(async (tx) => {
+		if (!(await lockOwned(tx, userId, id))) return 'not-found';
+		const where = and(
+			eq(deckCards.deckId, id),
+			eq(deckCards.board, 'main'),
+			eq(deckCards.oracleId, oracleId)
+		);
+		const [row] = await tx.select({ isKey: deckCards.isKey }).from(deckCards).where(where);
+		if (!row) return 'not-found';
+		if (row.isKey === key) return 'ok';
+		if (key) {
+			const [{ n }] = await tx
+				.select({ n: count() })
+				.from(deckCards)
+				.where(and(eq(deckCards.deckId, id), eq(deckCards.isKey, true)));
+			if (n >= DECK_LIMITS.keyCards) return 'limit';
+		}
+		await tx.update(deckCards).set({ isKey: key }).where(where);
+		await touch(tx, id);
+		return 'ok';
 	});
 }
 
@@ -315,9 +356,14 @@ export async function moveCard(
 				.update(deckCards)
 				.set({ quantity, printingId: to.printingId ?? from.printingId })
 				.where(row(move.to));
+			// the star stays only where it was: on the main deck
 			await tx.delete(deckCards).where(row(move.from));
 		} else {
-			await tx.update(deckCards).set({ board: move.to }).where(row(move.from));
+			// a card that leaves the main deck is no longer a key card
+			await tx
+				.update(deckCards)
+				.set({ board: move.to, isKey: move.to === 'main' && from.isKey })
+				.where(row(move.from));
 		}
 		await touch(tx, id);
 		return 'ok';
@@ -335,11 +381,87 @@ export async function replaceCards(
 	if (rows.length > DECK_LIMITS.rowsPerDeck) return 'limit';
 	return db.transaction(async (tx) => {
 		if (!(await lockOwned(tx, userId, id))) return 'not-found';
+		// the stars of the cards that stay in the main deck survive the import
+		const starred = new Set(
+			(
+				await tx
+					.select({ oracleId: deckCards.oracleId })
+					.from(deckCards)
+					.where(and(eq(deckCards.deckId, id), eq(deckCards.isKey, true)))
+			).map((r) => r.oracleId)
+		);
 		await tx.delete(deckCards).where(eq(deckCards.deckId, id));
-		if (rows.length) await tx.insert(deckCards).values(rows.map((c) => ({ ...c, deckId: id })));
+		if (rows.length)
+			await tx.insert(deckCards).values(
+				rows.map((c) => ({
+					...c,
+					isKey: c.board === 'main' && starred.has(c.oracleId),
+					deckId: id
+				}))
+			);
 		await touch(tx, id);
 		return 'ok';
 	});
+}
+
+/**
+ * Adds scanned cards to the main deck (fase 10 parte H §3), all or nothing: copies of the same card sum
+ * and keep the first printing; a card already in the main deck keeps its printing. Over the copies
+ * per row or the rows per deck nothing is saved.
+ */
+export async function addToMain(
+	db: Db,
+	userId: string,
+	id: string,
+	cards: { oracleId: string; printingId: string | null; cardName: string; quantity: number }[]
+): Promise<'ok' | 'not-found' | 'limit'> {
+	const merged = new Map<string, (typeof cards)[number]>();
+	for (const c of cards) {
+		const seen = merged.get(c.oracleId);
+		if (seen) seen.quantity += c.quantity;
+		else merged.set(c.oracleId, { ...c });
+	}
+	const over = Symbol('over the limit');
+	try {
+		return await db.transaction(async (tx) => {
+			if (!(await lockOwned(tx, userId, id))) return 'not-found';
+			const existing = new Map(
+				(
+					await tx
+						.select({ oracleId: deckCards.oracleId, q: deckCards.quantity })
+						.from(deckCards)
+						.where(and(eq(deckCards.deckId, id), eq(deckCards.board, 'main')))
+				).map((r) => [r.oracleId, r.q])
+			);
+			for (const c of merged.values()) {
+				const before = existing.get(c.oracleId);
+				if ((before ?? 0) + c.quantity > DECK_LIMITS.copiesPerRow) throw over;
+				if (before === undefined)
+					await tx.insert(deckCards).values({ ...c, board: 'main', deckId: id });
+				else
+					await tx
+						.update(deckCards)
+						.set({ quantity: before + c.quantity })
+						.where(
+							and(
+								eq(deckCards.deckId, id),
+								eq(deckCards.board, 'main'),
+								eq(deckCards.oracleId, c.oracleId)
+							)
+						);
+			}
+			const [{ n }] = await tx
+				.select({ n: count() })
+				.from(deckCards)
+				.where(eq(deckCards.deckId, id));
+			if (n > DECK_LIMITS.rowsPerDeck) throw over;
+			await touch(tx, id);
+			return 'ok';
+		});
+	} catch (err) {
+		if (err === over) return 'limit';
+		throw err;
+	}
 }
 
 /** Copies a deck the user can see (theirs, or a public one) into a new private deck of theirs. */
@@ -366,7 +488,8 @@ export async function copyDeck(
 			oracleId: c.oracleId,
 			printingId: c.printingId,
 			cardName: c.cardName,
-			quantity: c.quantity
+			quantity: c.quantity,
+			isKey: c.isKey
 		}))
 	);
 }

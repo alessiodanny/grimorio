@@ -14,6 +14,7 @@ import { resolveNames } from '../deck/names.ts';
 import { getDeckForViewer } from '../deck/repo.ts';
 import type { SearchIndex } from '../index/build.ts';
 import { createRateLimiter } from '../rate-limit.ts';
+import { listWishlist } from '../wishlist/repo.ts';
 import {
 	loadCandidates,
 	type BuyFilters,
@@ -332,4 +333,21 @@ export async function deckBuyList(
 		.map((n) => `${n.copies} ${n.name}`)
 		.join('\n');
 	return { name: view.deck.name, text, missingOnly };
+}
+
+/**
+ * «Buy these cards» from the wishlist (spec fase 10 §8): one copy of each card, by name. The
+ * optimizer reasons by card name with one foil filter, so printing and finish are not imposed.
+ */
+export async function wishlistBuyList(
+	db: Db,
+	index: SearchIndex,
+	userId: string
+): Promise<{ text: string; count: number }> {
+	const names = new Set<string>();
+	for (const row of await listWishlist(db, userId)) {
+		const card = index.byOracleId.get(row.oracleId);
+		if (card) names.add(card.name);
+	}
+	return { text: [...names].map((name) => `1 ${name}`).join('\n'), count: names.size };
 }
