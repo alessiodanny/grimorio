@@ -7,6 +7,18 @@ import type { SearchIndex } from '../../src/lib/server/index/build.ts';
 import { useSeededDb } from './seed';
 
 const state = vi.hoisted(() => ({ index: null as SearchIndex | null, db: null as unknown }));
+// the search page reads the private environment (natural-language mode): off here, and no real .env
+vi.mock('$app/env/private', () => ({
+	ANTHROPIC_API_KEY: undefined,
+	NL_DAILY_BUDGET_USD: undefined,
+	NL_EFFORT: undefined,
+	NL_MODEL: undefined,
+	NL_RATE_LIMIT_PER_HOUR: undefined,
+	TAPPED_FAKE_TRANSLATOR: undefined,
+	SCAN_DAILY_BUDGET_USD: undefined,
+	SCAN_EFFORT: undefined,
+	SCAN_MODEL: undefined
+}));
 vi.mock('#lib/server/index/holder.ts', () => ({ getIndex: () => state.index }));
 vi.mock('#lib/server/db/index.ts', () => ({
 	get db() {
