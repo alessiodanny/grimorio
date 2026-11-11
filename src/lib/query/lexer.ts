@@ -1,4 +1,4 @@
-import type { Token, TokenType } from './ast';
+import type { Token, TokenType } from './ast.ts';
 
 const OPERATORS = ['!=', '<=', '>=', ':', '=', '<', '>'];
 

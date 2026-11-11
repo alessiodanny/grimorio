@@ -1,9 +1,9 @@
-import type { Node, Op, Value } from './ast';
-import { diagnostic, type Diagnostic } from './diagnostics';
-import { normalize } from './normalize';
-import { findOperator, knownKeys, suggestKey } from './operators/index';
-import './operators/all';
-import type { Predicate } from './types';
+import type { Node, Op, Value } from './ast.ts';
+import { diagnostic, type Diagnostic } from './diagnostics.ts';
+import { normalize } from './normalize.ts';
+import { findOperator, knownKeys, suggestKey } from './operators/index.ts';
+import './operators/all.ts';
+import type { Predicate } from './types.ts';
 
 export type OrderKey =
 	| 'name'

@@ -1,6 +1,6 @@
-import type { CompileOutput } from '../types';
-import { registerOperator } from './index';
-import { withOp } from './text';
+import type { CompileOutput } from '../types.ts';
+import { registerOperator } from './index.ts';
+import { withOp } from './text.ts';
 
 /** Operatore che confronta lo stato di legalità in un formato con un insieme di stati. */
 function legalityOperator(

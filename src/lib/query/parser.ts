@@ -1,6 +1,6 @@
-import type { Node, Op, ParseError, ParseResult, Span, Token, Value } from './ast';
-import { diagnostic, type DiagnosticCode } from './diagnostics';
-import { tokenize } from './lexer';
+import type { Node, Op, ParseError, ParseResult, Span, Token, Value } from './ast.ts';
+import { diagnostic, type DiagnosticCode } from './diagnostics.ts';
+import { tokenize } from './lexer.ts';
 
 // Niente parameter property: la libreria gira anche con il type stripping di Node (deploy/measure-p95.ts).
 class SyntaxFailure {

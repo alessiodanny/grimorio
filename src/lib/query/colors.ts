@@ -1,4 +1,4 @@
-import type { Op } from './ast';
+import type { Op } from './ast.ts';
 
 /** Maschera di 5 bit: W=1, U=2, B=4, R=8, G=16. */
 export const W = 1,

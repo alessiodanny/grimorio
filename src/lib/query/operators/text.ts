@@ -1,11 +1,11 @@
 import { RE2JS } from 're2js';
-import type { Op, Value } from '../ast';
-import { diagnostic, type Diagnostic } from '../diagnostics';
-import { gramsOf, mayContain } from '../grams';
-import { isCJK, normalize } from '../normalize';
-import { isEnglishTypeTerm } from '../type-words';
-import type { CompileOutput, IndexedCard, IndexedPrinting, Predicate } from '../types';
-import { registerOperator } from './index';
+import type { Op, Value } from '../ast.ts';
+import { diagnostic, type Diagnostic } from '../diagnostics.ts';
+import { gramsOf, mayContain } from '../grams.ts';
+import { isCJK, normalize } from '../normalize.ts';
+import { isEnglishTypeTerm } from '../type-words.ts';
+import type { CompileOutput, IndexedCard, IndexedPrinting, Predicate } from '../types.ts';
+import { registerOperator } from './index.ts';
 
 const MAX_REGEX_LENGTH = 200;
 

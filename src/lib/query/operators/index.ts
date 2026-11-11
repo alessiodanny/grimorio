@@ -1,5 +1,5 @@
-import { levenshtein } from '../levenshtein';
-import type { OperatorDef } from '../types';
+import { levenshtein } from '../levenshtein.ts';
+import type { OperatorDef } from '../types.ts';
 
 const registry = new Map<string, OperatorDef>();
 

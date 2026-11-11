@@ -1,5 +1,5 @@
-import type { Op, Value } from './ast';
-import type { Diagnostic } from './diagnostics';
+import type { Op, Value } from './ast.ts';
+import type { Diagnostic } from './diagnostics.ts';
 import type { PriceTrend } from '../prices/history.ts';
 
 export interface ImageRef {

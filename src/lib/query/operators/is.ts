@@ -1,7 +1,7 @@
-import type { CompileOutput, IndexedCard } from '../types';
-import { diagnostic } from '../diagnostics';
-import { registerOperator } from './index';
-import { withOp } from './text';
+import type { CompileOutput, IndexedCard } from '../types.ts';
+import { diagnostic } from '../diagnostics.ts';
+import { registerOperator } from './index.ts';
+import { withOp } from './text.ts';
 
 const DFC_LAYOUTS = new Set(['transform', 'modal_dfc', 'meld', 'flip']);
 

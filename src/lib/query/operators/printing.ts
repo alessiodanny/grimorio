@@ -1,8 +1,8 @@
-import type { Op } from '../ast';
-import type { CompileOutput, IndexedCard, IndexedPrinting, Predicate } from '../types';
-import { diagnostic, type Diagnostic } from '../diagnostics';
-import { registerOperator } from './index';
-import { invalidValue, numberTest, parseNumber } from './numeric';
+import type { Op } from '../ast.ts';
+import type { CompileOutput, IndexedCard, IndexedPrinting, Predicate } from '../types.ts';
+import { diagnostic, type Diagnostic } from '../diagnostics.ts';
+import { registerOperator } from './index.ts';
+import { invalidValue, numberTest, parseNumber } from './numeric.ts';
 
 /**
  * Livello stampa: con `p` valuta solo quella stampa, senza `p` basta una stampa.

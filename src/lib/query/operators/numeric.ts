@@ -1,8 +1,8 @@
-import type { Op } from '../ast';
-import { matchColor, parseColorValue } from '../colors';
-import { diagnostic, type Diagnostic } from '../diagnostics';
-import type { CardFace, CompileOutput, IndexedCard } from '../types';
-import { registerOperator } from './index';
+import type { Op } from '../ast.ts';
+import { matchColor, parseColorValue } from '../colors.ts';
+import { diagnostic, type Diagnostic } from '../diagnostics.ts';
+import type { CardFace, CompileOutput, IndexedCard } from '../types.ts';
+import { registerOperator } from './index.ts';
 
 export type NumberTest = (n: number) => boolean;
 
