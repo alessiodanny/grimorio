@@ -8,6 +8,7 @@ import { getIndex } from '#lib/server/index/holder.ts';
 import { affiliateParams } from '#lib/server/prices/affiliate.ts';
 import { EU_COUNTRIES } from '#lib/server/prices/cardtrader-offers.ts';
 import type { Actions, PageServerLoad } from './$types';
+import { usage } from '#lib/server/usage/instance.ts';
 
 /** Languages with CardTrader offers (spec fase 5 §7.2). */
 const LANGS = ['en', 'it', 'de', 'fr', 'es', 'pt', 'ja', 'ko', 'ru', 'zhs', 'zht'] as const;
@@ -107,7 +108,10 @@ export const actions: Actions = {
 			fields.text,
 			filters
 		);
-		if (outcome.status === 'ok') return { fields, outcome };
+		if (outcome.status === 'ok') {
+			usage.add('buy'); // fase 11
+			return { fields, outcome };
+		}
 		const status =
 			outcome.status === 'limited'
 				? 429

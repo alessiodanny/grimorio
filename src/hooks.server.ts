@@ -11,6 +11,8 @@ import { startIndexHolder } from '#lib/server/index/holder.ts';
 import { handleParaglide } from '#lib/server/paraglide-handle.ts';
 import { createRateLimiter } from '#lib/server/rate-limit.ts';
 import { createRateLimitHandle } from '#lib/server/rate-limit-handle.ts';
+import { createUsageHandle } from '#lib/server/usage/handle.ts';
+import { usage } from '#lib/server/usage/instance.ts';
 
 /** Avvia il caricamento dell'indice senza bloccare l'avvio del server: il holder ritenta da solo. */
 export const init: ServerInit = () => {
@@ -31,7 +33,15 @@ const handleRateLimit = createRateLimitHandle(limiter);
 // Dopo il rate limit (un IP oltre il limite non tocca il database), prima di Paraglide.
 const handleSession = createSessionHandle(() => db);
 
-export const handle: Handle = sequence(handleRateLimit, handleSession, handleParaglide);
+// fase 11: conta le pagine viste per sezione, dopo che SvelteKit ha risposto
+const handleUsage = createUsageHandle(usage);
+
+export const handle: Handle = sequence(
+	handleRateLimit,
+	handleSession,
+	handleParaglide,
+	handleUsage
+);
 
 /**
  * Errori inattesi: una riga `[error]` nel log con un codice che la pagina d'errore mostra, così una

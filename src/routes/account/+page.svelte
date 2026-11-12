@@ -125,7 +125,10 @@
 	</section>
 
 	{#if data.admin}
-		<p class="mt-8">
+		<p class="mt-8 flex flex-wrap gap-2">
+			<a class="{button} inline-block" href={resolve(localized('/admin/stats'))}
+				>{m.stats_title()}</a
+			>
 			<a class="{button} inline-block" href={resolve(localized('/admin/feedback'))}
 				>{m.admin_feedback_title()}</a
 			>

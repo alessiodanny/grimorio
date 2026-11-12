@@ -37,6 +37,11 @@
 
 <article class="mx-auto max-w-3xl">
 	<h1 class="text-2xl font-semibold">{m.admin_feedback_title()}</h1>
+	<p class="mt-1 text-sm">
+		<a class="text-accent hover:underline" href={resolve(localized('/admin/stats'))}
+			>{m.stats_title()} →</a
+		>
+	</p>
 
 	<dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
 		{#each numbers as n (n.label)}

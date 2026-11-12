@@ -159,6 +159,12 @@ const TABLE: Row[] = [
 		path: () => '/it/admin/feedback',
 		expect: { anon: 404, owner: 404, other: 404 }
 	},
+	{
+		file: 'admin/stats/+page.server.ts',
+		handler: 'load',
+		path: () => '/it/admin/stats',
+		expect: { anon: 404, owner: 404, other: 404 }
+	},
 	...(['status', 'delete'].map((action) => ({
 		file: 'admin/feedback/+page.server.ts',
 		handler: `actions.${action}`,

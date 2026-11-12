@@ -1,6 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
-import { ADMIN_ACCOUNTS } from '$app/env/private';
-import { isAdmin, parseAdminAccounts } from '#lib/server/auth/admin.ts';
+import { requireAdmin } from '#lib/server/auth/admin-guard.ts';
 import { db } from '#lib/server/db/index.ts';
 import type { FeedbackStatus } from '#lib/server/db/schema.ts';
 import {
@@ -11,12 +10,6 @@ import {
 	siteNumbers
 } from '#lib/server/feedback/repo.ts';
 import type { Actions, PageServerLoad } from './$types';
-
-/** Everyone but the owner gets a 404, as if the page did not exist (spec fase 8 §2). */
-async function requireAdmin(locals: App.Locals) {
-	if (!(await isAdmin(db, locals.user?.id, parseAdminAccounts(ADMIN_ACCOUNTS))))
-		error(404, 'Not found');
-}
 
 /** The owner's page (spec fase 8 §5): the site's numbers and the suggestions. */
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {

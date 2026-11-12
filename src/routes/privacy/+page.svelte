@@ -35,6 +35,11 @@
 			heading: m.privacy_storage_heading,
 			text: m.privacy_storage
 		},
+		// fase 11: i totali giornalieri delle pagine viste
+		{
+			heading: m.privacy_usage_heading,
+			text: m.privacy_usage
+		},
 		// fase 8: chiunque può scrivere, anche senza account
 		{
 			heading: m.privacy_feedback_heading,

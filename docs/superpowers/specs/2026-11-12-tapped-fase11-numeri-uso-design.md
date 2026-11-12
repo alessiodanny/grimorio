@@ -28,7 +28,7 @@ numeri e non a sensazione.
 Tabella `usage_daily`: `date` (date), `metric` (text), `count` (integer), chiave `(date, metric)`. Le metriche:
 
 - `page:<sezione>`: `home`, `search`, `card`, `sets`, `syntax`, `deck`, `decks`, `budget`, `collection`, `buy`,
-  `wishlist`, `scan`, `notifications`, `feedback`, `account`, `privacy`, `other`;
+  `trial` (mano di prova), `wishlist`, `scan`, `notifications`, `feedback`, `account`, `privacy`, `other`;
 - `search`: una ricerca dalla barra (pagina dei risultati con una query);
 - `buy`: un'ottimizzazione d'acquisto;
 - `bots`: le richieste di pagina dei bot.

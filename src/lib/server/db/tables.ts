@@ -682,6 +682,23 @@ export const feedback = pgTable(
 );
 export type FeedbackRow = typeof feedback.$inferSelect;
 
+/**
+ * Numeri d'uso (spec fase 11 §3): quante volte, per giorno e metrica (`page:card`, `search`, `bots`…).
+ * Nient'altro: nessun riferimento a chi, né a quale pagina precisa.
+ */
+export const usageDaily = pgTable(
+	'usage_daily',
+	{
+		date: date('date', { mode: 'string' }).notNull(),
+		metric: text('metric').notNull(),
+		count: integer('count').notNull()
+	},
+	(t) => [
+		primaryKey({ columns: [t.date, t.metric] }),
+		check('usage_daily_count', sql`${t.count} >= 0`)
+	]
+);
+
 export type OracleCardRow = typeof oracleCards.$inferSelect;
 export type NewOracleCard = typeof oracleCards.$inferInsert;
 export type PrintingRow = typeof printings.$inferSelect;
