@@ -237,6 +237,14 @@ const TABLE: Row[] = [
 		expect: { anon: 'login', owner: 400, other: 404 }
 	},
 	{
+		// fase 12: only public decks have a preview; a private one is a 404 even for its owner
+		file: 'deck/[id]/og.jpg/+server.ts',
+		handler: 'GET',
+		path: (c) => `/it/deck/${c.deckId}/og.jpg`,
+		params: id,
+		expect: { anon: 404, owner: 404, other: 404 }
+	},
+	{
 		file: 'deck/[id]/edit/+page.server.ts',
 		handler: 'load',
 		path: (c) => `/it/deck/${c.deckId}/edit`,

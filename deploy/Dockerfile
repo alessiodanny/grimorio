@@ -71,11 +71,13 @@ COPY --chown=node:node package.json ./
 #   worker/prices.ts     -> src/lib/server/prices and the shipping model in src/lib/buy
 #   worker/backfill-mtgjson.ts -> src/lib/server/prices and the history helpers in src/lib/prices
 #   deploy/measure-p95.ts -> src/lib/server/{index,search} and the query engine in src/lib/query
+#   the database schema    -> the deck tags in src/lib/deck/tags.ts (a check constraint, fase 12)
 # The app itself only needs build/: its server code, query engine included, is bundled there.
 # tests/unit/deploy/image-files.test.ts checks that these copies cover what the scripts import.
 COPY --chown=node:node src/lib/server ./src/lib/server
 COPY --chown=node:node src/lib/query ./src/lib/query
 COPY --chown=node:node src/lib/buy ./src/lib/buy
+COPY --chown=node:node src/lib/deck/tags.ts ./src/lib/deck/tags.ts
 COPY --chown=node:node src/lib/prices ./src/lib/prices
 COPY --chown=node:node src/lib/wishlist ./src/lib/wishlist
 COPY --chown=node:node src/lib/searches ./src/lib/searches

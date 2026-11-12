@@ -7,6 +7,7 @@ import { checkLegality, type LegalityResult } from '#lib/deck/legality.ts';
 import { missingCards, type Missing } from '#lib/deck/missing.ts';
 import { deckStats, type DeckStats } from '#lib/deck/stats.ts';
 import type { Board, DeckCardFacts, DeckEntry } from '#lib/deck/types.ts';
+import type { DeckTag } from '#lib/deck/tags.ts';
 
 export interface EditorRow extends DeckEntry {
 	oracleId: string;
@@ -22,6 +23,8 @@ export interface DeckFields {
 	format: string | null;
 	description: string;
 	visibility: 'private' | 'public';
+	/** Fase 12. */
+	tags: DeckTag[];
 }
 
 export type EditorError = 'limit' | 'not-found' | 'invalid' | 'network';
@@ -40,7 +43,13 @@ const MAX_COPIES = 250;
 
 export class DeckEditor {
 	rows = $state<EditorRow[]>([]);
-	fields = $state<DeckFields>({ name: '', format: null, description: '', visibility: 'private' });
+	fields = $state<DeckFields>({
+		name: '',
+		format: null,
+		description: '',
+		visibility: 'private',
+		tags: []
+	});
 	/** Requests still running (the page can say "Saving…"). */
 	saving = $state(0);
 	/** Copies owned per card (spec fase 4 §7.4); the server sends them for the cards added, too. */

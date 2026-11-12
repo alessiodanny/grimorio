@@ -5,6 +5,7 @@
  */
 import { and, asc, count, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { FORMATS } from '#lib/deck/formats.ts';
+import { cleanTags, type DeckTag } from '#lib/deck/tags.ts';
 import { BOARDS, type Board } from '#lib/deck/types.ts';
 import type { Db } from '../db/client.ts';
 import {
@@ -27,6 +28,8 @@ export interface DeckInput {
 	description: string;
 	visibility: DeckVisibility;
 	coverOracleId: string | null;
+	/** Fase 12: strategy tags, at most three. */
+	tags: DeckTag[];
 }
 
 export interface NewDeckCard {
@@ -75,6 +78,11 @@ export function cleanDeckInput(
 		if (raw.visibility !== 'private' && raw.visibility !== 'public')
 			return { ok: false, field: 'visibility' };
 		value.visibility = raw.visibility;
+	}
+	if ('tags' in raw) {
+		const tags = cleanTags(raw.tags);
+		if (!tags) return { ok: false, field: 'tags' };
+		value.tags = tags;
 	}
 	if ('coverOracleId' in raw) {
 		if (raw.coverOracleId === null) value.coverOracleId = null;
@@ -184,6 +192,45 @@ export async function listDecks(
 			)
 		);
 	return rows.map((deck) => ({ deck, cards: cards.filter((c) => c.deckId === deck.id) }));
+}
+
+/**
+ * Public decks for the community page (spec fase 12 §4), last changed first, with their cards and
+ * the author's display name. Format and tag filter in SQL; the rest needs the index.
+ */
+export async function publicDecksWithCards(
+	db: Db,
+	filters: { format: string | null; tag: DeckTag | null },
+	limit: number
+): Promise<Array<{ deck: Deck; author: string; cards: DeckCardRow[] }>> {
+	const rows = await db
+		.select({ deck: decks, author: users.displayName })
+		.from(decks)
+		.innerJoin(users, eq(users.id, decks.userId))
+		.where(
+			and(
+				eq(decks.visibility, 'public'),
+				filters.format ? eq(decks.format, filters.format) : undefined,
+				filters.tag ? sql`${filters.tag} = ANY(${decks.tags})` : undefined
+			)
+		)
+		.orderBy(desc(decks.updatedAt), asc(decks.id))
+		.limit(limit);
+	if (!rows.length) return [];
+	const cards = await db
+		.select()
+		.from(deckCards)
+		.where(
+			inArray(
+				deckCards.deckId,
+				rows.map((r) => r.deck.id)
+			)
+		);
+	return rows.map(({ deck, author }) => ({
+		deck,
+		author,
+		cards: cards.filter((c) => c.deckId === deck.id)
+	}));
 }
 
 /** The decks changed last, for the "Add to a deck" menu. */
@@ -481,7 +528,8 @@ export async function copyDeck(
 			name: name.slice(0, DECK_LIMITS.nameLength),
 			format: deck.format,
 			description: deck.description,
-			coverOracleId: deck.coverOracleId
+			coverOracleId: deck.coverOracleId,
+			tags: deck.tags
 		},
 		source.cards.map((c) => ({
 			board: c.board,

@@ -1,0 +1,2 @@
+ALTER TABLE "decks" ADD COLUMN "tags" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "decks" ADD CONSTRAINT "decks_tags" CHECK (cardinality("decks"."tags") <= 3 AND "decks"."tags" <@ ARRAY['aggro', 'midrange', 'control', 'combo', 'tempo', 'ramp', 'tribal', 'tokens', 'aristocrats', 'voltron', 'spellslinger', 'reanimator', 'burn', 'mill', 'stax', 'budget']::text[]);

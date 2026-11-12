@@ -101,6 +101,12 @@
 					<li>
 						<a
 							class="rounded px-1 py-1 text-text-2 hover:text-text sm:px-2"
+							href={resolve(localized('/community'))}>{m.nav_community()}</a
+						>
+					</li>
+					<li>
+						<a
+							class="rounded px-1 py-1 text-text-2 hover:text-text sm:px-2"
 							href={resolve(localized('/sets'))}>{m.nav_sets()}</a
 						>
 					</li>

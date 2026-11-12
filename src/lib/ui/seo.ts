@@ -6,6 +6,8 @@ export interface PageMeta {
 	title: string;
 	description: string;
 	ogImage: string | null;
+	/** L'immagine è un'anteprima larga 1200×630 (fase 12): dimensioni e card grande per X. */
+	ogImageWide?: boolean;
 	/** URL assoluto di questa pagina nella lingua corrente. */
 	url: string;
 	/** La stessa pagina in ciascuna lingua del sito, con URL assoluti. */

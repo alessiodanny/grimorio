@@ -4,6 +4,8 @@
 	import { page } from '$app/state';
 	import * as m from '#lib/paraglide/messages.js';
 	import { formatName } from '#lib/deck/format-names.ts';
+	import { DECK_TAGS, MAX_DECK_TAGS } from '#lib/deck/tags.ts';
+	import { DECK_TAG_LABELS } from '#lib/ui/deck-tags.ts';
 	import { FORMAT_RULES } from '#lib/deck/formats.ts';
 	import { BOARDS, type Board } from '#lib/deck/types.ts';
 	import { DeckEditor, type EditorError, type EditorRow } from '#lib/ui/deck-editor.svelte.ts';
@@ -150,6 +152,29 @@
 			>
 		</div>
 	</header>
+	<fieldset class="mt-3 text-sm">
+		<legend>{m.editor_tags()}</legend>
+		<p class="text-xs text-text-2">{m.editor_tags_hint()}</p>
+		<div class="mt-1.5 flex flex-wrap gap-1.5">
+			{#each DECK_TAGS as tag (tag)}
+				{@const on = editor.fields.tags.includes(tag)}
+				<button
+					type="button"
+					class="rounded-full border px-2.5 py-0.5 text-xs disabled:opacity-40 {on
+						? 'border-accent bg-surface text-text'
+						: 'border-border text-text-2 hover:border-accent'}"
+					aria-pressed={on}
+					disabled={!on && editor.fields.tags.length >= MAX_DECK_TAGS}
+					onclick={() =>
+						editor.saveFields({
+							tags: on
+								? editor.fields.tags.filter((t) => t !== tag)
+								: DECK_TAGS.filter((t) => t === tag || editor.fields.tags.includes(t))
+						})}>{DECK_TAG_LABELS[tag]()}</button
+				>
+			{/each}
+		</div>
+	</fieldset>
 	<label class="mt-3 flex flex-col gap-1 text-sm">
 		{m.editor_description()}
 		<textarea

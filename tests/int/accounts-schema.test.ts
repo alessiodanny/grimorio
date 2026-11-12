@@ -67,7 +67,9 @@ describe('account and deck tables', () => {
 				'visibility text',
 				'cover_oracle_id uuid',
 				'created_at timestamp with time zone',
-				'updated_at timestamp with time zone'
+				'updated_at timestamp with time zone',
+				// fase 12, added at the end
+				'tags ARRAY'
 			]);
 			expect(await columnsOf(ctx, 'deck_cards')).toEqual([
 				'deck_id text',

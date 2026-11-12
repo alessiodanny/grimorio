@@ -31,6 +31,7 @@
 		syntax: m.stats_section_syntax,
 		deck: m.stats_section_deck,
 		decks: m.stats_section_decks,
+		community: m.stats_section_community,
 		budget: m.stats_section_budget,
 		trial: m.stats_section_trial,
 		collection: m.stats_section_collection,

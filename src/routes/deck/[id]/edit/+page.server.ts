@@ -30,7 +30,8 @@ export const load: PageServerLoad = async ({ params, locals, url, setHeaders }) 
 			name: deck.name,
 			format: deck.format,
 			description: deck.description,
-			visibility: deck.visibility
+			visibility: deck.visibility,
+			tags: deck.tags
 		},
 		rows: deckEntries(index, view.cards),
 		formats: FORMATS,

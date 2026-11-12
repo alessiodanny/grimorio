@@ -58,6 +58,7 @@ export interface DeckPage {
 		description: string;
 		visibility: Deck['visibility'];
 		updatedAt: string;
+		tags: Deck['tags'];
 	};
 	owner: { displayName: string };
 	isOwner: boolean;
@@ -67,7 +68,7 @@ export interface DeckPage {
 }
 
 /** The cover card (§6.6): the chosen one, else the commander, else the first creature of the main deck. */
-function coverOf(deck: Deck, entries: DeckRowView[]): string | null {
+export function coverOf(deck: Deck, entries: DeckRowView[]): string | null {
 	const pick =
 		entries.find((e) => deck.coverOracleId && e.oracleId === deck.coverOracleId && e.card) ??
 		entries.find((e) => e.board === 'commander' && e.card) ??
@@ -88,7 +89,8 @@ export function deckPage(index: SearchIndex, view: DeckView): DeckPage {
 			format: deck.format,
 			description: deck.description,
 			visibility: deck.visibility,
-			updatedAt: deck.updatedAt.toISOString()
+			updatedAt: deck.updatedAt.toISOString(),
+			tags: deck.tags
 		},
 		owner: view.owner,
 		isOwner: view.isOwner,

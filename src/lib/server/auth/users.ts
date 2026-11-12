@@ -132,6 +132,8 @@ export interface UserExport {
 		format: string | null;
 		description: string;
 		visibility: string;
+		/** Phase 12. */
+		tags: string[];
 		createdAt: string;
 		updatedAt: string;
 		cards: Array<{
@@ -286,6 +288,7 @@ export async function exportUser(
 			format: d.format,
 			description: d.description,
 			visibility: d.visibility,
+			tags: d.tags,
 			createdAt: d.createdAt.toISOString(),
 			updatedAt: d.updatedAt.toISOString(),
 			cards: cardRows

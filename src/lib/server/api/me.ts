@@ -62,6 +62,7 @@ export const deckJson = (deck: Deck) => ({
 	description: deck.description,
 	visibility: deck.visibility,
 	coverOracleId: deck.coverOracleId,
+	tags: deck.tags,
 	updatedAt: deck.updatedAt.toISOString()
 });
 

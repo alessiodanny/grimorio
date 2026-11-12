@@ -16,6 +16,7 @@
 	import { siteOrigin } from '#lib/ui/site-origin.ts';
 	import { useToasts } from '#lib/ui/toast.svelte.ts';
 	import type { PageProps } from './$types';
+	import { DECK_TAG_LABELS } from '#lib/ui/deck-tags.ts';
 
 	let { data, form }: PageProps = $props();
 
@@ -55,11 +56,29 @@
 						}))
 		};
 		const base = pageMeta(`/deck/${deck.id}/${deck.slug}`, getLocale(), siteOrigin(), text);
+		// fase 12: un deck pubblico ha la sua anteprima; la versione cambia con il deck
+		if (deck.visibility === 'public')
+			return {
+				...base,
+				ogImage: `${siteOrigin()}/${getLocale()}/deck/${deck.id}/og.jpg?v=${Date.parse(deck.updatedAt)}`,
+				ogImageWide: true
+			};
 		return { ...base, ogImage: ready.cover ?? base.ogImage };
 	});
 
+	/** fase 12: la condivisione del telefono quando c'è (WhatsApp, Telegram…), altrimenti il link copiato. */
 	async function share() {
-		await navigator.clipboard.writeText(location.href.split('?')[0]);
+		const url = location.href.split('?')[0];
+		if (navigator.share) {
+			try {
+				await navigator.share({ title: document.title, url });
+				return;
+			} catch (err) {
+				// closed by the user: nothing to do; anything else falls back to copying
+				if ((err as DOMException).name === 'AbortError') return;
+			}
+		}
+		await navigator.clipboard.writeText(url);
 		toasts.show(m.deck_link_copied());
 	}
 
@@ -102,6 +121,19 @@
 				{m.deck_updated({ date: date.format(new Date(deck.updatedAt)) })}
 				{#if deck.visibility === 'private'}· {m.decks_private()}{/if}
 			</p>
+			{#if deck.tags.length}
+				<ul class="mt-2 flex flex-wrap gap-1.5" aria-label={m.editor_tags()}>
+					{#each deck.tags as tag (tag)}
+						<li>
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() più la query -->
+							<a
+								class="rounded-full border border-border px-2.5 py-0.5 text-xs text-text-2 hover:border-accent hover:text-accent"
+								href="{resolve(localized('/community'))}?tag={tag}">{DECK_TAG_LABELS[tag]()}</a
+							>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		</div>
 		<div class="flex flex-wrap items-center gap-2">
 			{#if ready.isOwner}

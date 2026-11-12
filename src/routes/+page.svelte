@@ -4,6 +4,7 @@
 	import * as m from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { localized } from '#lib/ui/localized.ts';
+	import DeckCard from '#lib/ui/DeckCard.svelte';
 	import FilterPanel from '#lib/ui/FilterPanel.svelte';
 	import { goToSearch } from '#lib/ui/go-search.ts';
 	import ManaPips from '#lib/ui/ManaPips.svelte';
@@ -256,6 +257,22 @@
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				</p>
 			{/if}
+		</section>
+	{/if}
+
+	{#if data.community.length}
+		<section aria-labelledby="home-community">
+			<div class="mb-3 flex items-baseline justify-between gap-4">
+				<h2 id="home-community" class="text-sm text-text-2 uppercase">{m.community_title()}</h2>
+				<a class="text-sm text-accent hover:underline" href={resolve(localized('/community'))}
+					>{m.home_community_all()} →</a
+				>
+			</div>
+			<ul class="grid gap-4 sm:grid-cols-3">
+				{#each data.community as deck (deck.id)}
+					<li><DeckCard {deck} /></li>
+				{/each}
+			</ul>
 		</section>
 	{/if}
 </div>

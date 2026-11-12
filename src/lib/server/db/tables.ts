@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import type { Condition, Finish } from '../../collection/types.ts';
 import type { ShippingMethod } from '../../buy/types.ts';
+import { DECK_TAGS, MAX_DECK_TAGS, type DeckTag } from '../../deck/tags.ts';
 import type { Board } from '../../deck/types.ts';
 import {
 	bigint,
@@ -409,6 +410,12 @@ export const decks = pgTable(
 		description: text('description').notNull().default(''),
 		visibility: text('visibility').$type<DeckVisibility>().notNull().default('private'),
 		coverOracleId: uuid('cover_oracle_id'),
+		/** Fase 12: strategie scelte dall'autore, dalla lista di `src/lib/deck/tags.ts`. */
+		tags: text('tags')
+			.array()
+			.$type<DeckTag[]>()
+			.notNull()
+			.default(sql`'{}'::text[]`),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 	},
@@ -418,7 +425,11 @@ export const decks = pgTable(
 		check('decks_id_format', sql`${t.id} ~ '^[0-9A-Za-z]{10}$'`),
 		check('decks_name_len', sql`char_length(${t.name}) BETWEEN 1 AND 100`),
 		check('decks_description_len', sql`char_length(${t.description}) <= 5000`),
-		check('decks_visibility', sql`${t.visibility} IN ('private', 'public')`)
+		check('decks_visibility', sql`${t.visibility} IN ('private', 'public')`),
+		check(
+			'decks_tags',
+			sql`cardinality(${t.tags}) <= ${sql.raw(String(MAX_DECK_TAGS))} AND ${t.tags} <@ ARRAY[${sql.raw(DECK_TAGS.map((tag) => `'${tag}'`).join(', '))}]::text[]`
+		)
 	]
 );
 

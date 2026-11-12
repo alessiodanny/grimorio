@@ -21,6 +21,11 @@
 		<meta property="og:url" content={meta.url} />
 		{#if meta.ogImage}
 			<meta property="og:image" content={meta.ogImage} />
+			{#if meta.ogImageWide}
+				<meta property="og:image:width" content="1200" />
+				<meta property="og:image:height" content="630" />
+				<meta name="twitter:card" content="summary_large_image" />
+			{/if}
 		{/if}
 	{:else}
 		<title>{m.app_name()}</title>

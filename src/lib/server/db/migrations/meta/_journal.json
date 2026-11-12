@@ -141,6 +141,13 @@
 			"when": 1794473697713,
 			"tag": "0019_usage",
 			"breakpoints": true
+		},
+		{
+			"idx": 20,
+			"version": "7",
+			"when": 1794477117486,
+			"tag": "0020_deck_tags",
+			"breakpoints": true
 		}
 	]
 }

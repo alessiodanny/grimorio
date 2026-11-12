@@ -67,8 +67,18 @@ describe('/ → /it | /en', () => {
 	});
 
 	it('non reindirizza la home localizzata: senza indice mostra il caricamento, senza carta', async () => {
-		expect(await load(event('/it', 'en'))).toEqual({ loading: true, card: null, shortcuts: null });
-		expect(await load(event('/en', 'it'))).toEqual({ loading: true, card: null, shortcuts: null });
+		expect(await load(event('/it', 'en'))).toEqual({
+			loading: true,
+			card: null,
+			shortcuts: null,
+			community: []
+		});
+		expect(await load(event('/en', 'it'))).toEqual({
+			loading: true,
+			card: null,
+			shortcuts: null,
+			community: []
+		});
 	});
 
 	it('la home non si conserva in cache (la carta cambia a ogni richiesta)', async () => {

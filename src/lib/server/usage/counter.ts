@@ -11,6 +11,7 @@ export type Section =
 	| 'syntax'
 	| 'deck'
 	| 'decks'
+	| 'community'
 	| 'budget'
 	| 'trial'
 	| 'collection'
@@ -38,6 +39,7 @@ export function sectionOf(routeId: string | null): Section | null {
 		syntax: 'syntax',
 		deck: 'deck',
 		decks: 'decks',
+		community: 'community',
 		collection: 'collection',
 		buy: 'buy',
 		wishlist: 'wishlist',

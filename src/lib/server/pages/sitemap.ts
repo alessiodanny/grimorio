@@ -116,21 +116,25 @@ export function renderSetsSitemap(origin: string, codes: readonly string[]): str
 /** Deck pubblici per `decks.xml` (fase 4 §6.6): uno solo file, al massimo `SITEMAP_CHUNK_SIZE`. */
 export const DECKS_SITEMAP_MAX = SITEMAP_CHUNK_SIZE;
 
-/** `decks.xml`: i deck pubblici, i più recenti per primi, con la data dell'ultima modifica. */
+/**
+ * `decks.xml`: la pagina dei deck della community (fase 12), poi i deck pubblici, i più recenti per
+ * primi, con la data dell'ultima modifica.
+ */
 export function renderDecksSitemap(
 	origin: string,
 	decks: ReadonlyArray<{ id: string; slug: string; updatedAt: Date }>
 ): string {
 	return urlset(
-		decks
-			.map((d) =>
+		[
+			urlEntries(origin, '/community', decks[0]?.updatedAt.toISOString().slice(0, 10)),
+			...decks.map((d) =>
 				urlEntries(
 					origin,
 					`/deck/${d.id}/${encodeURIComponent(d.slug)}`,
 					d.updatedAt.toISOString().slice(0, 10)
 				)
 			)
-			.join('\n')
+		].join('\n')
 	);
 }
 

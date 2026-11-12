@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { getIndex } from '#lib/server/index/holder.ts';
 import { db } from '#lib/server/db/index.ts';
+import { communityDecks, readCommunityFilters } from '#lib/server/pages/community.ts';
 import { homeShortcuts, pickRandomCard } from '#lib/server/pages/home.ts';
 import { pickLocale } from '#lib/ui/locale.ts';
 import type { PageServerLoad } from './$types';
@@ -19,6 +20,13 @@ export const load: PageServerLoad = async ({ url, request, setHeaders, locals })
 	const index = getIndex();
 	// fase 4: per chi è entrato, gli ultimi deck e la collezione in breve
 	const shortcuts = locals.user ? await homeShortcuts(db, index, locals.user.id) : null;
-	if (!index) return { loading: true as const, card: null, shortcuts };
-	return { loading: false as const, card: pickRandomCard(index), shortcuts };
+	if (!index) return { loading: true as const, card: null, shortcuts, community: [] };
+	// fase 12: gli ultimi deck pubblici
+	const { items: community } = await communityDecks(
+		db,
+		index,
+		readCommunityFilters(new URLSearchParams()),
+		3
+	);
+	return { loading: false as const, card: pickRandomCard(index), shortcuts, community };
 };
