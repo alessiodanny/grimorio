@@ -178,7 +178,9 @@
 		{/if}
 		<li>
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() in reportHref, più la query -->
-			<a class="underline hover:text-accent" href={reportHref}>{m.feedback_report_link()}</a>
+			<a class="underline hover:text-accent" href={reportHref} rel="nofollow"
+				>{m.feedback_report_link()}</a
+			>
 		</li>
 	</ul>
 </section>

@@ -1,13 +1,35 @@
 <script lang="ts">
+	import { afterNavigate } from '$app/navigation';
+	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import * as m from '#lib/paraglide/messages.js';
-	import { localized } from '#lib/ui/localized.ts';
+	import { localized, pathOf } from '#lib/ui/localized.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 
 	const fields = $derived((form && 'fields' in form ? form.fields : undefined) ?? data.fields);
 	const sent = $derived(form && 'sent' in form ? form : null);
+
+	/**
+	 * The page the visitor came from, when the address does not say it (the footer link has none, so
+	 * crawlers find one address only): the previous page of a navigation in the browser, else the
+	 * referrer of this site.
+	 */
+	let cameFrom = $state('');
+	afterNavigate(({ from }) => {
+		if (from?.url) {
+			if (from.url.pathname !== page.url.pathname) cameFrom = pathOf(from.url);
+			return;
+		}
+		try {
+			const referrer = new URL(document.referrer);
+			if (referrer.origin === location.origin) cameFrom = pathOf(referrer);
+		} catch {
+			// no referrer
+		}
+	});
+	const fromPage = $derived(fields.page || cameFrom);
 	const KINDS = [
 		{ value: 'idea', label: m.feedback_kind_idea },
 		{ value: 'problem', label: m.feedback_kind_problem },
@@ -27,6 +49,8 @@
 <svelte:head>
 	<title>{m.feedback_title()} · {m.app_name()}</title>
 	<meta name="description" content={m.feedback_help()} />
+	<!-- a form, not content: never in the search engines -->
+	<meta name="robots" content="noindex, nofollow" />
 </svelte:head>
 
 <article class="mx-auto max-w-2xl">
@@ -95,7 +119,7 @@
 				<span id="contact-hint" class="text-xs text-text-2">{m.feedback_contact_hint()}</span>
 			</label>
 
-			<input type="hidden" name="page" value={fields.page} />
+			<input type="hidden" name="page" value={fromPage} />
 			<!-- decoy for bots (spec fase 8 §2): hidden from people and from screen readers -->
 			<div class="hidden" aria-hidden="true">
 				<label>
@@ -104,8 +128,8 @@
 				</label>
 			</div>
 
-			{#if fields.page}
-				<p class="text-xs text-text-2">{m.feedback_from({ page: fields.page })}</p>
+			{#if fromPage}
+				<p class="text-xs text-text-2">{m.feedback_from({ page: fromPage })}</p>
 			{/if}
 			{#if data.signedIn}
 				<p class="text-xs text-text-2">{m.feedback_signed_in()}</p>

@@ -15,12 +15,14 @@ const get = (origin = 'http://internal.test:5173') =>
 	GET({ url: new URL('/robots.txt', origin) } as never) as Response;
 
 describe('robots.txt', () => {
-	it('points to the sitemap and keeps crawlers off the search result pages', () => {
+	it('points to the sitemap and keeps crawlers off the search results and the suggestions page', () => {
 		expect(renderRobotsTxt('https://tapped.example')).toBe(
 			[
 				'User-agent: *',
 				'Disallow: /it/search',
 				'Disallow: /en/search',
+				'Disallow: /it/feedback',
+				'Disallow: /en/feedback',
 				'',
 				'Sitemap: https://tapped.example/sitemap.xml',
 				''

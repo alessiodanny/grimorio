@@ -25,7 +25,8 @@ test("dal footer si manda un'idea; il proprietario la legge e la segna fatta", a
 	const visitor = await browser.newPage();
 	await open(visitor, '/it/buy');
 	await visitor.getByRole('link', { name: "Proponi un'idea" }).click();
-	await visitor.waitForURL(/\/it\/feedback\?from=%2Fit%2Fbuy/);
+	// one address for crawlers; the page knows where the visitor came from
+	await visitor.waitForURL((url) => url.pathname === '/it/feedback' && url.search === '');
 	await expect(visitor.locator('html')).toHaveAttribute('data-hydrated', '');
 	await expect(visitor.getByText('Dalla pagina /it/buy')).toBeVisible();
 	await visitor.getByLabel('Messaggio').fill(message);
