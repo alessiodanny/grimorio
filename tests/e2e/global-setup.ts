@@ -131,6 +131,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
 			TAPPED_FAKE_TRANSLATOR: '1',
 			// sign-in with the fake provider (phase 4): no Google or Discord in the tests
 			TAPPED_FAKE_OAUTH: '1',
+			// every worker is 127.0.0.1: with the 120 requests a minute of one visitor, a suite (or a
+			// `--repeat-each`) gets 429s and fails at random points
+			TAPPED_API_LIMIT_PER_MINUTE: '100000',
 			// the owner of the suggestions page (phase 8): a fake account the tests sign in with
 			ADMIN_ACCOUNTS: 'fake:e2e-admin'
 		};
